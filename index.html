@@ -649,6 +649,12 @@ body.sheet-on .fab{display:none}
 .pw-wrap input{flex:1;min-width:0}
 .pw-btn{flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink-2)}
 .pw-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#newOrderBanner{position:fixed;top:12px;left:50%;transform:translate(-50%,-140%);z-index:9999;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(60,30,10,.18);padding:12px 14px;min-width:250px;max-width:92vw;transition:transform .25s ease;cursor:pointer}
+#newOrderBanner.on{transform:translate(-50%,0)}
+#newOrderBanner .nb-dot{width:10px;height:10px;border-radius:50%;background:var(--brand);flex:0 0 auto;animation:nbpulse 1.2s infinite}
+#newOrderBanner .nb-x{opacity:.5;display:grid;place-items:center}
+#newOrderBanner .nb-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+@keyframes nbpulse{0%{box-shadow:0 0 0 0 rgba(180,71,42,.5)}70%{box-shadow:0 0 0 10px rgba(180,71,42,0)}100%{box-shadow:0 0 0 0 rgba(180,71,42,0)}}
 
 </style>
 </head>
@@ -909,7 +915,8 @@ async function loadOrders(){
   const prev=S.orders||[];
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
   S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
-  if(fresh.length&&prev.length){alertNewOrder(fresh[0])}
+  if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0])}
+  S.ordersSeen=true;
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
   if(!sheetOpen()&&!typingInDash())renderAdmin();
 }
@@ -925,10 +932,22 @@ function subscribeOrders(){
   loadOrders();
   ordersTimer=setInterval(()=>{if(S.role)loadOrders()},8000);
 }
+let __actx=null;
+function unlockAudio(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    if(!__actx)__actx=new C();
+    if(__actx.state==='suspended')__actx.resume();
+  }catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>{
+  window.addEventListener(ev,()=>{ unlockAudio() }, {once:true, passive:true});
+});
 function beep(){
   try{
     const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
-    const ctx=new C(); const o=ctx.createOscillator(), g=ctx.createGain();
+    unlockAudio();
+    const ctx=__actx||new C(); const o=ctx.createOscillator(), g=ctx.createGain();
     o.type='sine'; o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
     g.gain.setValueAtTime(.001,ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.02);
@@ -937,8 +956,22 @@ function beep(){
     setTimeout(()=>{try{ctx.close()}catch(e){}},700);
   }catch(e){}
 }
+function orderBanner(o){
+  try{
+    let el=document.getElementById('newOrderBanner');
+    if(!el){ el=document.createElement('div'); el.id='newOrderBanner'; document.body.appendChild(el); }
+    const nm=(o.customer&&o.customer.name)||'';
+    const lines=(o.lines&&o.lines.length)||0;
+    el.innerHTML=`<span class="nb-dot"></span><div class="col" style="gap:0"><div class="b sm">${esc(L('طلب جديد','New order'))} #${esc(String(o.no||''))}</div><div class="tiny">${esc(nm)} · ${lines} ${L('صنف','items')}</div></div><span class="spacer"></span><span class="nb-x">${ICON('x',14)}</span>`;
+    el.classList.add('on');
+    el.onclick=(ev)=>{ if(ev.target.closest('.nb-x')){ el.classList.remove('on'); return } el.classList.remove('on'); S.tab='orders'; S.ofilter='all'; renderAdmin(); };
+    clearTimeout(window.__nbT);
+    window.__nbT=setTimeout(()=>{ el.classList.remove('on') }, 15000);
+  }catch(e){}
+}
 function alertNewOrder(o){
   beep();
+  orderBanner(o);
   try{
     if('Notification' in window && Notification.permission==='granted'){
       new Notification('طلب جديد #'+o.no,{body:(o.customer&&o.customer.name||'')+' · '+o.lines.length+' صنف',tag:o.id});
