@@ -277,7 +277,7 @@ a{color:inherit;text-decoration:none}
 .sheet-hero{position:relative;height:190px;background:#e9dcc9}
 .sheet-hero .pic{position:absolute;inset:0;background-image:var(--sprite);background-size:600% 700%;background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%)}
 .sheet-hero .fade-out{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(255,253,250,.9) 92%,var(--card) 100%)}
-.sheet-close{position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:16px;box-shadow:var(--shadow-sm)}
+.sheet-close{position:absolute;top:12px;inset-inline-end:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 14px -4px rgba(0,0,0,.35);border:1px solid rgba(0,0,0,.06)}
 .sheet-body{padding:0 18px}
 .sheet h3{font-size:19px}
 .mod-label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.02em;margin:16px 0 8px}
@@ -493,6 +493,7 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .tk-name{font-size:19px;font-weight:800;line-height:1.25}
 .tk-mod{margin-top:5px;font-size:16px;font-weight:800;color:#111;border:2px solid #111;border-radius:4px;padding:3px 8px;display:inline-block}
 .tk-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@page{margin:14mm}
 @media print{
   body{background:#fff}
   #app>*{display:none !important}
@@ -575,7 +576,7 @@ const CUR={
   ILS:{sym:'₪',dp:2,pos:'pre'}, GBP:{sym:'£',dp:2,pos:'pre'}
 };
 function fmtNum(v,dp,lang){
-  const loc=lang==='ar'?'ar-EG':'fr-FR';
+  const loc='en-US';
   try{return new Intl.NumberFormat(loc,{minimumFractionDigits:dp,maximumFractionDigits:dp}).format(v)}catch(e){return String(v)}
 }
 function fmtCur(v,code,lang){
@@ -672,9 +673,11 @@ async function fetchRemoteMenu(){
   return null;
 }
 async function publishOrder(order){
-  try{await ntfySend(S.entry.topics.orders,{k:'o',order})}catch(e){}
+  let sent=false;
+  try{await ntfySend(S.entry.topics.orders,{k:'o',order});sent=true}catch(e){sent=false}
   const list=LS.get(keyOf('orders'),[]);
   if(!list.some(o=>o.id===order.id)){list.unshift(order);LS.set(keyOf('orders'),list.slice(0,200))}
+  return sent;
 }
 function subscribeOrders(){
   if(S.es) return;
@@ -683,12 +686,44 @@ function subscribeOrders(){
     es.onmessage=ev=>{
       try{
         const m=JSON.parse(ev.data); if(m.event!=='message')return;
-        const p=JSON.parse(m.message); if(p.k!=='o'||!p.order)return;
+        const p=JSON.parse(m.message);
+        if(p.k==='s'&&p.id){applyStatusEvent(p.id,p.st);return}
+        if(p.k!=='o'||!p.order)return;
         addOrder(p.order);
       }catch(e){}
     };
     S.es=es;
   }catch(e){}
+}
+function beep(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    const ctx=new C(); const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(.001,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.45);
+    o.start(); o.stop(ctx.currentTime+.5);
+    setTimeout(()=>{try{ctx.close()}catch(e){}},700);
+  }catch(e){}
+}
+function alertNewOrder(o){
+  beep();
+  try{
+    if('Notification' in window && Notification.permission==='granted'){
+      new Notification('طلب جديد #'+o.no,{body:(o.customer&&o.customer.name||'')+' · '+o.lines.length+' صنف',tag:o.id});
+    }
+  }catch(e){}
+}
+function applyStatusEvent(id,st){
+  const list=LS.get(keyOf('orders'),[]);
+  const i=list.findIndex(o=>o.id===id);
+  if(i<0)return false;
+  if(list[i].status===st)return false;
+  list[i].status=st; LS.set(keyOf('orders'),list); S.orders=list;
+  if(S.track&&S.track.id===id){S.track.status=st;renderTrack()}
+  if(S.view==='admin')renderAdmin();
+  return true;
 }
 function addOrder(order){
   if(!order||order.slug!==S.slug)return;
@@ -696,6 +731,7 @@ function addOrder(order){
   if(list.some(o=>o.id===order.id))return;
   list.unshift(order); LS.set(keyOf('orders'),list.slice(0,200));
   S.orders=list;
+  if(S.role) alertNewOrder(order);
   if(S.view==='admin') renderAdmin();
 }
 
@@ -882,7 +918,7 @@ function orderTotal(){const m=S.menu;const sub=cartSubtotal();const fee=sub>0?(s
 const AR_DIGITS='٠١٢٣٤٥٦٧٨٩';
 function toArDigits(str){return String(str).replace(/[0-9]/g,d=>AR_DIGITS[+d])}
 function applyDigits(){
-  if(S.lang!=='ar')return;
+  return;  /* Western digits in both languages: Lebanese staff read 1,041.00 not ١٬٠٤١ */
   const skip='input,textarea,code,script,style,select,[data-nodigits],a[href^="tel:"],a[href^="mailto:"],.pub-link';
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
     acceptNode(n){
@@ -999,6 +1035,7 @@ function renderPublic(){
     </div>
   </header>
 
+  <div class="wrap"><div id="track"></div></div>
   <div class="wrap"><div class="layout">
     <div class="col">
       <div class="catbar"><div class="chips-scroll">
@@ -1090,7 +1127,7 @@ function renderCheckout(){
         </div>
         <div style="margin-top:14px">
           <div class="field"><label>${t('name')}</label><input id="fName" value="${esc(c.name)}" autocomplete="name"></div>
-          <div class="field"><label>${t('phone')}</label><input id="fPhone" value="${esc(c.phone)}" inputmode="tel" placeholder="03 123 456"></div>
+          <div class="field"><label>${t('phone')}</label><input id="fPhone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456"></div>
           <div class="field"><label>${t('area')}</label><div class="mod-grid" id="areaChips">
             ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
           <div class="field"><label>${t('street')}</label><input id="fStreet" value="${esc(c.street)}" autocomplete="street-address"></div>
@@ -1104,7 +1141,8 @@ function renderCheckout(){
 function closeCheckout(){S.checkout=null;const h=$('#sheet');if(h)h.innerHTML=''}
 
 function nextOrderNo(){
-  const k=keyOf('seq'); let n=LS.get(k,1041); LS.set(k,n+1); return String(n);
+  const t=Date.now();
+  return String(t).slice(-6);
 }
 async function placeOrder(){
   const c=S.checkout.customer;
@@ -1114,22 +1152,37 @@ async function placeOrder(){
   c.note=($('#fNote')||{}).value?.trim()||c.note;
   if(!c.name||!c.phone||!c.area||!c.street){toast(t('required'));return}
   if(c.phone.replace(/\D/g,'').length<7){toast(t('badPhone'));return}
+  const M=S.menu;
+  if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Commandes suspendues : '+M.paused.reason));return}
+  if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'Le restaurant est fermé. '+M.hours_fr));return}
+  const tot0=orderTotal();
+  if(tot0.sub<M.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(M.delivery.min,M,S.lang)+' — زيد '+priceBase(M.delivery.min-tot0.sub,M,S.lang),'Minimum de commande '+priceBase(M.delivery.min,M,S.lang)));return}
   const m=S.menu, tot=orderTotal(), no=nextOrderNo();
   const order={
-    id:S.slug+'-'+no, no, tok:Math.random().toString(16).slice(2,10), slug:S.slug, at:now(), status:'new', lang:S.lang,
+    id:S.slug+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7), no, tok:Math.random().toString(16).slice(2,10), slug:S.slug, at:now(), status:'new', lang:S.lang,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     customer:{name:c.name,phone:c.phone,area:c.area,street:c.street,note:c.note},
     lines:S.cart.map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
     subtotal:tot.sub, fee:tot.fee, total:tot.total
   };
   LS.set(keyOf('cust'),c);
+  const cartBackup=S.cart.slice();
   S.cart=[];LS.set(keyOf('cart'),[]);
-  S.lastOrder=order; closeCheckout(); trackOrder(order);
-  await publishOrder(order);
+  closeCheckout();
+  const sent=await publishOrder(order);
+  if(!sent){
+    S.cart=cartBackup; LS.set(keyOf('cart'),S.cart);
+    S.msgs.push({who:'bot',html:L('ما قدرنا نرسل الطلب عالمطعم — يمكن النت انقطع. سلتك محفوظة، جرّب مرة تانية.','La commande n\'est pas partie (réseau). Votre panier est gardé, réessayez.')});
+    S.chips=[{label:L('جرّب مرة تانية','Réessayer'),act:'checkout'}];
+    toast(L('ما انبعث الطلب — جرّب كمان مرة','Envoi échoué — réessayez'));
+    renderPublic(); return;
+  }
+  S.lastOrder=order; trackOrder(order);
   S.msgs.push({order});
   S.chips=[{label:L(' رجوع للمنيو',' Retour au menu'),act:'menu'}];
   toast(L('تم إرسال طلبك ','Commande envoyée '));
   renderPublic();
+  renderTrack();
   const b=$('#chatBody'); if(b)b.scrollTop=b.scrollHeight;
 }
 
@@ -1216,6 +1269,8 @@ async function login(){
   const role=await roleFor(code);
   if(!role){toast(t('wrongCode'));return}
   S.role=role; SS.set(keyOf('role'),role);
+  try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+  beep();
   S.tab=role==='owner'?'orders':'orders';
   renderAdmin(); subscribeOrders();
 }
@@ -1443,7 +1498,12 @@ function viewSettings(){
       <div class="field"><label>${t('deliveryFee')}</label><input id="setFee" type="number" step="0.25" value="${m.delivery.fee}"></div>
       <div class="field"><label>${t('minOrder')}</label><input id="setMin" type="number" step="0.5" value="${m.delivery.min}"></div>
     </div>
-    <div class="field"><label>${L('رقم المطعم','Téléphone')}</label><input id="setPhone" value="${esc(m.phone)}"></div>
+    <div class="field"><label>${L('رقم المطعم','Téléphone')}</label><input id="setPhone" value="${esc(m.phone)}" dir="ltr"></div>
+    <div class="field"><label>${L('إيقاف الطلبات مؤقتاً','Suspendre les commandes')}</label>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <button class="sw ${m.paused&&m.paused.on?'on':''}" data-act="togglepause" aria-label="pause"></button>
+        <input id="pauseReason" placeholder="${L('السبب (مثلاً: مطبخ مليان)','Motif')}" value="${esc(m.paused&&m.paused.reason||'')}" style="flex:1;min-width:140px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
+      </div></div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>`;
 }
@@ -1592,6 +1652,10 @@ function handleAct(act,val){
         m.delivery.fee=fee;m.delivery.min=min;m.phone=phone}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
+    case 'togglepause': {const cur=S.menu.paused&&S.menu.paused.on;
+      const reason=($('#pauseReason')||{}).value||'';
+      API.saveMenu(m=>{m.paused={on:!cur,reason:reason||L('مشغولين حالياً','trop de commandes'),until:null}}).then(ok=>{if(ok)renderAdmin()});
+      return}
     case 'copy': {try{navigator.clipboard.writeText(location.origin+location.pathname+'?r='+S.slug);toast(t('copied'))}catch(e){} return}
     default: return;
   }
@@ -1648,6 +1712,11 @@ async function boot(){
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   document.title=(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)+' · Sofra';
+  const og=(p,v)=>{let e=document.querySelector('meta[property="'+p+'"]');if(!e){e=document.createElement('meta');e.setAttribute('property',p);document.head.appendChild(e)}e.setAttribute('content',v)};
+  og('og:title',(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr));
+  og('og:description',(S.lang==='ar'?S.menu.tagline_ar:S.menu.tagline_fr));
+  og('og:type','website');
+  let d=document.createElement('meta');d.name='description';d.content=(S.lang==='ar'?S.menu.tagline_ar:S.menu.tagline_fr);document.head.appendChild(d);
   const oid=q.get('o'), tok=q.get('t');
   if(q.get('v')==='admin'){
     S.role=SS.get(keyOf('role'),'');
@@ -1685,4 +1754,4 @@ boot();
 
 </script>
 </body>
-  </html>
+             </html>
