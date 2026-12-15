@@ -1333,9 +1333,11 @@ const AI={
     const cs=findCats(raw,m);
     if(cs.length){this.run('cat',cs[0].id);return}
     /* ---- a dish we do not sell: say so, and show what we do have ---- */
-    if(has('بدي','بدنا','بديلي','بغيت','want','i want','give me','اطلب')){
+    if(has('بدي','بدنا','بديلي','زيدلي','بغيت','want','i want','give me','اطلب')){
       const word=(squash(raw).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d+$/.test(w))[0])||'';
-      say(L(`ما عندنا ${esc(word)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(word)} on the menu. Here is what we do have:`),cats);return
+      if(word){
+        say(L(`ما عندنا ${esc(word)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(word)} on the menu. Here is what we do have:`),cats);return
+      }
     }
     /* ---- never a dead end ---- */
     say(L(`ما فهمت عليك تماماً. جرّب مثلاً: «بدي شاورما دجاج» أو «قديش التوصيل؟» — أو اختار من الأقسام:`,
