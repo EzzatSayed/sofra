@@ -74,7 +74,7 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
     return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
@@ -84,6 +84,13 @@ async function handle(req, env){
     if (!mr) return J({error:'nomenu'}, 409, req);
     const menu = JSON.parse(mr.json), byId = {};
     const dp = dpOf(menu);
+    /* the restaurant owns its payment methods: cash on by default, pay-by-link when it pasted a link */
+    const pc = (menu.pay && typeof menu.pay === 'object') ? menu.pay : {};
+    const linkUrl = (typeof pc.link === 'string' && /^https?:\/\//i.test(pc.link.trim())) ? pc.link.trim() : '';
+    const wantPay = String(b.pay || 'cash');
+    const pay = (wantPay === 'cash' && pc.cash !== false) ? 'cash'
+              : (wantPay === 'link' && linkUrl) ? 'link' : '';
+    if (!pay) return J({error:'pay'}, 409, req);
     (menu.items||[]).forEach(i=>{ byId[i.id]=i });
     const lines = []; let sub = 0;
     for (const l of b.lines){
@@ -104,16 +111,22 @@ async function handle(req, env){
     const cnt = await db.prepare('SELECT COUNT(*) AS c FROM orders WHERE rest=? AND day=?').bind(b.rest, day).first();
     const no = ((cnt && cnt.c) || 0) + 1;
     const id = 'o'+rnd(8), tok = rnd(12), at = Date.now();
-    await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
             String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
-            JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD').run();
-    return J({ok:true, id, tok, no, at, total, day}, 200, req);
+            JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+    return J({ok:true, id, tok, no, at, total, day, pay, paid:0}, 200, req);
   }
   const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
   if (om && m === 'PATCH'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     const b = await req.json().catch(()=>null);
+    if (b && b.paid !== undefined){
+      const paid = b.paid ? 1 : 0;
+      const r2 = await db.prepare('UPDATE orders SET paid=? WHERE id=? AND rest=?').bind(paid, om[1], s.rest).run();
+      if (!r2.meta || !r2.meta.changes) return J({error:'notfound'}, 404, req);
+      return J({ok:true, id:om[1], paid, at:Date.now()}, 200, req);
+    }
     const st = b && b.status;
     if (!STATUS.includes(st)) return J({error:'status'}, 400, req);
     const r = await db.prepare('UPDATE orders SET status=? WHERE id=? AND rest=?').bind(st, om[1], s.rest).run();
@@ -123,7 +136,7 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,no,day,at,status,total,cur FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    const r = await db.prepare('SELECT id,no,day,at,status,total,cur,pay,paid FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
     return r ? J({order:r}, 200, req) : J({error:'auth'}, 401, req);
   }
   return J({error:'notfound'}, 404, req);
