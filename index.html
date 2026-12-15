@@ -1802,7 +1802,8 @@ async function placeOrderInner(){
   c.phone=($('#fPhone')||{}).value?.trim()||c.phone;
   c.street=($('#fStreet')||{}).value?.trim()||c.street;
   c.note=($('#fNote')||{}).value?.trim()||c.note;
-  if(!c.name||!c.phone||!c.area||!c.street){toast(t('required'));return}
+  if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
+  if(!c.phone||!c.area||!c.street){toast(t('required'));return}
   if(c.phone.replace(/\D/g,'').length<7){toast(t('badPhone'));return}
   const M=S.menu;
   if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Orders paused: '+M.paused.reason));return}
