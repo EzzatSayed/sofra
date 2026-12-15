@@ -2183,8 +2183,8 @@ function viewMenu(){
     ${m.items.filter(i=>i.cat===c.id).map(it=>`<div class="ed-row">
       <div class="ed-thumb" ${imgAttrs(it)}></div>
       <div style="min-width:0">
-        <div class="ed-name">${esc(it.ar)} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
-        <div class="ed-sub">${esc(it.fr)}</div>
+        <div class="ed-name">${esc(nameOf(it))} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
+        <div class="ed-sub">${esc(S.lang==='ar'?(it.en||it.fr||''):it.ar)}</div>
       </div>
       <div class="row" style="gap:8px">
         <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}"><span class="tiny muted">${m.currency.code}</span></div>
@@ -2834,4 +2834,4 @@ boot();
 
 </script>
 </body>
-           </html>
+             </html>
