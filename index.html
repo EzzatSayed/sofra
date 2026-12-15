@@ -1072,10 +1072,11 @@ function zoneList(){return zonePairs().map(p=>S.lang==='ar'?p.ar:(p.en||p.ar))}
 const ZONE_SKIP=new Set(['توصيل','دليفري','رسوم','طلب','طلبية','منيو','سلتي','delivery','fee','order','منطقه','areas'].map(x=>anorm(x)));
 function zoneAsk(text){
   const n=anorm(text);
-  for(const z of zonePairs()){
-    if(anorm(z.ar)&&n.includes(anorm(z.ar)))return {ok:true,area:z.ar};
-    if(z.en&&n.includes(anorm(z.en)))return {ok:true,area:z.ar};
-  }
+  const d=S.menu.delivery||{};
+  const arList=String(d.zone_ar||'').split(/[،,\/]/).map(x=>x.trim()).filter(Boolean);
+  const enList=String(d.zone_en||'').split(/[,，\/]/).map(x=>x.trim()).filter(Boolean);
+  for(const a of arList)if(anorm(a)&&n.includes(anorm(a)))return {ok:true,area:a};
+  for(const e of enList)if(e&&n.includes(anorm(e)))return {ok:true,area:arList[enList.indexOf(e)]||e};
   const mm=n.match(/(?:^|\s)(?:عال|على|علي|ل|to|in)\s*([\p{L}]{3,})/u);
   if(!mm)return null;
   const cap=bare(mm[1]);
@@ -1331,6 +1332,11 @@ const AI={
     /* ---- category by name ---- */
     const cs=findCats(raw,m);
     if(cs.length){this.run('cat',cs[0].id);return}
+    /* ---- a dish we do not sell: say so, and show what we do have ---- */
+    if(has('بدي','بدنا','بديلي','بغيت','want','i want','give me','اطلب')){
+      const word=(squash(raw).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d+$/.test(w))[0])||'';
+      say(L(`ما عندنا ${esc(word)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(word)} on the menu. Here is what we do have:`),cats);return
+    }
     /* ---- never a dead end ---- */
     say(L(`ما فهمت عليك تماماً. جرّب مثلاً: «بدي شاورما دجاج» أو «قديش التوصيل؟» — أو اختار من الأقسام:`,
           `I did not quite catch that. Try “two chicken shawarma” or “how much is delivery?” — or pick a category:`),cats);
@@ -2716,4 +2722,4 @@ boot();
 
 </script>
 </body>
-  </html>
+                         </html>
