@@ -286,7 +286,9 @@ async function handle(req, env){
     const cur = String(b.current||''), pw = String(b.password||'');
     if (!cur) return J({error:'current'}, 400, req);
     if (pw.length < 10) return J({error:'password'}, 400, req);
-    const row = await db.prepare("SELECT id,pw FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
+    const row = s.user_id
+      ? await db.prepare("SELECT id,pw FROM users WHERE id=?").bind(s.user_id).first()
+      : await db.prepare("SELECT id,pw FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
     if (!row) return J({error:'nouser'}, 404, req);
     const q = String(row.pw||'').split('$');
     const okCur = q.length===4 && (await pbkdf2(cur, q[2], Number(q[1])||PBK_ITER)) === q[3];
