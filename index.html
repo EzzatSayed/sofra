@@ -1515,7 +1515,7 @@ function chatHTML(){
       <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</div>
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
-      <button class="icon-btn" data-act="lang" title="AR/FR">${S.lang==='ar'?'EN':'ع'}</button>
+      <button class="icon-btn" data-act="lang" title="AR/EN">${S.lang==='ar'?'EN':'ع'}</button>
       <button class="icon-btn" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
     </div>
     <div class="chat-body">${chatMsgsHTML()}</div>
@@ -2255,9 +2255,9 @@ function renderItemForm(it){
         <div class="row-between"><h3>${isNew?L('صنف جديد','New dish'):L('تعديل الصنف','Edit dish')}</h3>
           <button class="icon-btn" data-act="closeform" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="field" style="margin-top:12px"><label>${L('الاسم بالعربي','Arabic name')}</label><input id="fAr" value="${esc(S.form&&S.form.ar!=null?S.form.ar:(it?it.ar:''))}"></div>
-        <div class="field"><label>${L('الاسم بالفرنسي','English name')}</label><input id="fFr" value="${esc(S.form&&S.form.en!=null?S.form.en:(it?(it.en||it.fr):''))}" dir="ltr"></div>
+        <div class="field"><label>${L('الاسم بالإنكليزي','English name')}</label><input id="fFr" value="${esc(S.form&&S.form.en!=null?S.form.en:(it?(it.en||it.fr):''))}" dir="ltr"></div>
         <div class="field"><label>${L('الوصف بالعربي','Arabic description')}</label><input id="fDar" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
-        <div class="field"><label>${L('الوصف بالفرنسي','English description')}</label><input id="fDfr" value="${esc(S.form&&S.form.den!=null?S.form.den:(it?(it.desc_en||it.desc_fr):''))}" dir="ltr"></div>
+        <div class="field"><label>${L('الوصف بالإنكليزي','English description')}</label><input id="fDfr" value="${esc(S.form&&S.form.den!=null?S.form.den:(it?(it.desc_en||it.desc_fr):''))}" dir="ltr"></div>
         <div class="field-2">
           <div class="field"><label>${L('السعر','Price')} (${m.currency.code})</label><input id="fPrice" type="number" step="0.25" min="0" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"></div>
           <div class="field"><label>${L('القسم','Category')}</label><select id="fCat">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
@@ -2380,7 +2380,7 @@ function viewSettings(){
     <div class="tiny muted" style="margin-bottom:10px">${L('رقم المحفظة تبعت المطعم — الزبون بيحوّل عليه المبلغ، وانت بتأكد الدفع من الطلبات.','The restaurant number — the customer sends the amount there, and you confirm from the orders.')}</div>
     <div class="field-2">
       <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note to the customer (AR)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
-      <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note to the customer (EN)')}</label><input id="payNoteFr" value="${esc(m.payment_en||m.payment_fr||'')}"></div>
+      <div class="field"><label>${L('ملاحظة للزبون (إنكليزي)','Note to the customer (EN)')}</label><input id="payNoteFr" value="${esc(m.payment_en||m.payment_fr||'')}"></div>
     </div>
     <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصله لصفحة الدفع تبعتك، وانت بتأكد الدفع من الطلبات لما توصلك الفلوس.','If you paste a payment link, the customer can pay online after confirming — the link takes them to your payment page, and you confirm the payment from the orders when the money arrives.')}</div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
