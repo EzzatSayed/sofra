@@ -642,6 +642,9 @@ const HEROES=window.__HEROES||{};
 const __REG__={"product":"Sofra","version":1,"restaurants":[{"slug":"abou-khalil","seed":"data/abou-khalil.json","topics":{"menu":"sofra-mn-2fbb664bf381","orders":"sofra-od-f5833d927b3c"},"roles":["owner","cashier"]},{"slug":"chark","seed":"data/chark.json","topics":{"menu":"sofra-mn-8e7fcfe997a7","orders":"sofra-od-43c2c7f804b0"}}]};
 </script>
 <script>
+window.__errs=[];
+window.addEventListener('error',e=>{try{window.__errs.push('ERR: '+String(e.message)+' @'+e.lineno+':'+e.colno)}catch(_){}});
+window.addEventListener('unhandledrejection',e=>{try{window.__errs.push('REJ: '+String((e.reason&&e.reason.message)||e.reason))}catch(_){}});
 /* ================= Sofra v1 — restaurant ordering platform ================= */
 const NT='https://ntfy.sh';
 const API_BASE='https://sofra-7jd.pages.dev/api';
