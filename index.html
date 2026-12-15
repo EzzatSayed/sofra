@@ -1780,7 +1780,7 @@ function renderWelcome(){
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="closesheet">${L('بس بدي شوف المنيو أول','Just looking at the menu first')}</button>`;
   const step2=`
     <div class="field" style="margin-top:14px"><label>${L('المنطقة','Area')}</label>
-      <div class="mod-grid">${areas.map(a=>`<button class="mod ${w.area===a?'on':''}" data-act="warea" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
+      ${areas.length?`<div class="mod-grid">${areas.map(a=>`<button class="mod ${w.area===a?'on':''}" data-act="warea" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="wArea" value="${esc(w.area||'')}" placeholder="${L('مثلاً: طرابلس، الميناء','e.g. Tripoli, El Mina')}" autocomplete="address-level2">`}</div>
     <div class="field"><label>${L('الشارع والمبنى','Street and building')}</label>
       <input id="wStreet" value="${esc(w.street||'')}" autocomplete="street-address" placeholder="${L('مثلاً: شارع الميناء، بناية ٤، طابق ٢','e.g. El Mina street, building 4, floor 2')}"></div>
     ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل إلى '+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
@@ -1887,8 +1887,8 @@ function renderCheckout(){
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')}</label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name"></div>
           <div class="field"><label for="fPhone">${t('phone')}</label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456"></div>
-          <div class="field"><label>${t('area')}</label><div class="mod-grid" id="areaChips">
-            ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
+          <div class="field"><label for="fArea">${t('area')}</label>${areas.length?`<div class="mod-grid" id="areaChips">
+            ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fStreet">${t('street')}</label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="street-address"></div>
           <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
         </div>
@@ -1920,6 +1920,7 @@ async function placeOrderInner(){
   const c=S.checkout.customer;
   c.name=($('#fName')||{}).value?.trim()||c.name;
   c.phone=($('#fPhone')||{}).value?.trim()||c.phone;
+  { const fa=$('#fArea'); if(fa&&fa.value.trim())c.area=fa.value.trim(); }
   c.street=($('#fStreet')||{}).value?.trim()||c.street;
   c.note=($('#fNote')||{}).value?.trim()||c.note;
   if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
@@ -2879,6 +2880,7 @@ function handleAct(act,val){
     case 'wback': {const w=welcomeSave(); S.welcome=w; S.welcome.step=1; renderWelcome(); return}
     case 'wdone': {
       const w=welcomeSave();
+      { const fa=$('#wArea'); if(fa&&fa.value.trim())w.area=fa.value.trim(); }
       if(!w.area){toast(L('اختار المنطقة','Pick your area'));return}
       if(String(w.street||'').trim().length<3){toast(L('اكتب الشارع والمبنى','Add the street and building'));return}
       LS.set(keyOf('cust'),{name:String(w.name||'').trim(),phone:String(w.phone||'').trim(),area:w.area,street:String(w.street||'').trim(),note:''});
