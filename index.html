@@ -849,11 +849,11 @@ async function publishOrder(order){
 let ordersTimer=null;
 async function loadOrders(){
   const r=await api('/orders?rest='+encodeURIComponent(S.slug));
-  if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;S.ordersReady=false;renderAdmin();return}
+  if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;S.ordersReady=false;if(!sheetOpen())renderAdmin();return}
   if(!r.ok){
     S.netFail=true;
     if(!S.orders.length)S.ordersReady=true;   /* a failed load is not a blank "no orders" state */
-    renderAdmin();
+    if(!sheetOpen())renderAdmin();
     return;
   }
   S.netFail=false;
@@ -863,8 +863,10 @@ async function loadOrders(){
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
   S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
   if(fresh.length&&prev.length){alertNewOrder(fresh[0])}
-  renderAdmin();
+  /* never rebuild the screen under an open sheet: a tap would land on a dead button */
+  if(!sheetOpen())renderAdmin();
 }
+function sheetOpen(){const s=document.querySelector('#sheet .sheet');return !!s}
 function subscribeOrders(){
   if(ordersTimer)clearInterval(ordersTimer);
   loadOrders();
@@ -2856,4 +2858,4 @@ boot();
 
 </script>
 </body>
-  </html>
+    </html>
