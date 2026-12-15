@@ -635,6 +635,9 @@ body.sheet-on .fab{display:none}
 .empty-menu h2{font-size:17px}
 .empty-menu p{max-width:34ch}
 .empty-menu .em-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.ptabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+.ptab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px}
+.ptab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 
 </style>
 </head>
@@ -2072,10 +2075,21 @@ function renderSetup(){
 }
 function renderPlatform(){
   const rows=S.platRestaurants||[];
+  const tab=S.platTab||'rests';
+  const TABS=[['rests',L('المطاعم','Restaurants')],['users',L('المستخدمين','Users')],['orders',L('الطلبات','Orders')],['nums',L('أرقام','Numbers')],['acct',L('حسابك','Account')]];
+  if(tab==='orders'&&!S.platOrdersLoaded){ api('/admin/orders',{}).then(r=>{ if(r.ok&&r.data){S.platOrders=r.data.orders||[];S.platOrdersLoaded=1;renderPlatform()} }); }
+  const orders=S.platOrders||[];
+  const today=new Date().toISOString().slice(0,10);
+  const todayOrders=orders.filter(o=>o.day===today);
+  const todaySales=todayOrders.reduce((a,o)=>a+(Number(o.total)||0),0);
+  const weekAgo=Date.now()-7*86400000;
+  const weekOrders=orders.filter(o=>o.at>=weekAgo);
+  const weekSales=weekOrders.reduce((a,o)=>a+(Number(o.total)||0),0);
   $('#app').innerHTML=`<div class="dash"><main class="dash-main" style="padding:16px">
     <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
-    <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
+    <div class="ptabs">${TABS.map(x=>`<button class="ptab ${tab===x[0]?'on':''}" data-act="plattab" data-val="${x[0]}">${x[1]}</button>`).join('')}</div>
+    ${tab==='rests'?`<div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
       ${rows.length?rows.map(r=>`<div class="u-row">
         <div class="img-thumb logo" style="${r.logo?`background-image:url('${esc(r.logo)}')`:'background-image:none'}">${r.logo?'':esc(initials({name_ar:r.name,name_en:r.name_en}))}</div>
         <div class="col" style="gap:0;flex:1 1 120px"><div class="b sm">${esc(r.name)}${r.active===false?` <span class="tiny" style="color:#8e2e1c">· ${L('موقوف','paused')}</span>`:''}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div>
@@ -2106,8 +2120,8 @@ function renderPlatform(){
       <div id="nrErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-bottom:8px"></div>
       <button class="btn btn-primary btn-block" data-act="platnewrest">${L('أضيف المطعم','Add the restaurant')}</button>
       <div id="nrDone" style="display:none"></div>
-    </div>
-    <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('المستخدمين','Users')}</h2></div>
+    </div>`:''}
+    ${tab==='users'?`<div class="card"><div class="card-head"><h2>${L('المستخدمين','Users')}</h2></div>
       ${(S.platUsers||[]).length?(S.platUsers||[]).map(u=>`<div class="u-row"><div class="col" style="gap:0"><div class="b sm">${esc(u.username)}</div><div class="tiny muted">${esc(u.rest||'')} · ${esc(u.role)} · ${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="platreset" data-val="${esc(u.id)}">${L('كلمة سر','Password')}</button><button class="btn btn-ghost btn-sm" data-act="plattoggle" data-val="${esc(u.id)}">${u.active?L('وقّف','Off'):L('رجّع','On')}</button></div>`).join(''):`<div class="sm muted">${L('ما في مستخدمين','No users yet')}</div>`}
     </div>
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('مستخدم جديد','New user')}</h2></div>
@@ -2117,7 +2131,25 @@ function renderPlatform(){
       <div class="field"><label for="puPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="puPw" type="password" dir="ltr" autocomplete="new-password"></div>
       <div id="puErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
       <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
-    </div></main></div>`;
+    </div>`:''}
+    ${tab==='orders'?`<div class="card"><div class="card-head"><h2>${L('آخر الطلبات','Recent orders')}</h2></div>
+      ${orders.length?orders.map(o=>`<div class="u-row"><div class="col" style="gap:0;flex:1 1 130px"><div class="b sm">${esc(o.rest_name||o.rest)} · #${o.no}</div><div class="tiny muted">${esc(o.name||'')} · ${esc(o.phone||'')} · ${esc(o.day||'')}</div></div><div class="spacer"></div><div class="b sm">${(Number(o.total)||0).toLocaleString('en-US')} ${esc(o.cur||'')}</div><div class="tiny muted">${esc(o.status||'')}</div></div>`).join(''):`<div class="sm muted">${L('ما في طلبات','No orders yet')}</div>`}
+    </div>`:''}
+    ${tab==='nums'?`<div class="stats">
+      <div class="stat"><div class="k">${L('المطاعم','Restaurants')}</div><div class="v">${rows.length}</div></div>
+      <div class="stat"><div class="k">${L('طلبات اليوم','Orders today')}</div><div class="v">${todayOrders.length}</div></div>
+      <div class="stat"><div class="k">${L('مبيعات اليوم','Sales today')}</div><div class="v">${Math.round(todaySales).toLocaleString('en-US')}</div></div>
+      <div class="stat"><div class="k">${L('طلبات ٧ أيام','Orders 7 days')}</div><div class="v">${weekOrders.length}</div></div>
+      <div class="stat"><div class="k">${L('مبيعات ٧ أيام','Sales 7 days')}</div><div class="v">${Math.round(weekSales).toLocaleString('en-US')}</div></div>
+    </div>`:''}
+    ${tab==='acct'?`<div class="card"><div class="card-head"><h2>${L('حسابك','Your account')}</h2></div>
+      <div class="field"><label for="ppPw">${L('كلمة سر جديدة (١٠ خانات عالاقل)','New password (at least 10 characters)')}</label><input id="ppPw" type="password" dir="ltr" autocomplete="new-password"></div>
+      <div class="field"><label for="ppPw2">${L('أعد كتابة كلمة السر','Repeat the password')}</label><input id="ppPw2" type="password" dir="ltr" autocomplete="new-password"></div>
+      <div id="ppErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-bottom:8px"></div>
+      <button class="btn btn-primary btn-block" data-act="platpw">${L('غيّر كلمة السر','Change the password')}</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="platoutall">${L('اطلع من كل الأجهزة','Sign out everywhere')}</button>
+    </div>`:''}
+    </main></div>`;
   if(!S.platLoaded){ api('/admin/restaurants',{}).then(r=>{ if(r.ok&&r.data&&r.data.restaurants){S.platRestaurants=r.data.restaurants;S.platLoaded=1;renderPlatform()} }); }
   if(!S.platUsersLoaded){ api('/admin/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){S.platUsers=r.data.users;S.platUsersLoaded=1;renderPlatform()} }); }
 }
@@ -2771,6 +2803,15 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'plattab': { S.platTab=val; renderPlatform(); return; }
+    case 'platpw': {
+      const a=($('#ppPw')||{}).value||'', b2=($('#ppPw2')||{}).value||'';
+      const e=$('#ppErr'); const fail=m=>{if(e){e.textContent=m;e.style.display='block'}};
+      if(a.length<10)return fail(L('كلمة السر لازم ١٠ خانات عالاقل','The password must be at least 10 characters'));
+      if(a!==b2)return fail(L('كلمتين السر ما متطابقين','The two passwords do not match'));
+      api('/admin/password',{method:'POST',body:{password:a}}).then(r=>{ if(r.ok)toast(L('تبدّلت كلمة السر','Password changed')); else fail(L('ما زبط','That did not work')) });
+      return; }
+    case 'platoutall': { api('/admin/logout-all',{method:'POST',body:{}}).then(r=>{ if(r.ok){ toast(L('طلعنا من كل الأجهزة','Signed out everywhere')); SS.del(SESS); S.role=''; S.view=''; renderPlatform(); } else toast(L('ما زبط','That did not work')) }); return; }
     case 'platcopy': { const u=location.origin+'/?r='+val; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(L('انسخ الرابط','Link copied'))).catch(()=>toast(u)); return; }
     case 'platpause': { const on=document.querySelector('[data-act="platpause"][data-val="'+val+'"]'); const cur=on&&on.getAttribute('data-on')==='1';
       api('/admin/restaurants/'+encodeURIComponent(val),{method:'PATCH',body:{active:!cur}}).then(r=>{ if(r.ok){S.platRestaurants=null;S.platLoaded=0;renderPlatform()} else toast(L('ما زبط','That did not work')) }); return; }
@@ -3153,6 +3194,9 @@ async function boot(){
   const oid=q.get('o'), tok=q.get('t');
   if(q.get('v')==='admin'){
     S.role=SS.get(keyOf('role'),'');
+    { const tk=SS.get(SESS,'');
+      if(tk){ try{ const me=await api('/auth/me',{}); if(me.ok&&me.data&&me.data.role==='platform'){ S.role='platform'; S.view='platform'; SS.set('sofra:role:platform','platform'); renderPlatform(); return } }catch(e){} }
+    }
     S.view='admin'; renderAdmin(); if(S.role)subscribeOrders();
     return;
   }
