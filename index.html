@@ -1029,9 +1029,22 @@ function modsIn(text){
   }
   return {mods,rest:keep.join(' ').trim()};
 }
+function splitGlued(s){
+  const t=String(s);
+  for(let i=1;i<t.length-1;i++){
+    if(t[i]==='و'&&(i===0||/\s/.test(t[i-1]))&&!/\s/.test(t[i+1])){
+      const L=t.slice(0,i).trim(), R=t.slice(i+1).trim();
+      if(L.length>2&&R.length>2&&matchDish(L)&&matchDish(R))return [L].concat(splitGlued(R));
+    }
+  }
+  return [t];
+}
 function segments(raw){
-  const parts=String(raw||'').split(/\s+(?:و|ويا|مع|plus|and|with|\+|,)\s+/i).map(x=>x.trim()).filter(Boolean);
-  return parts.length?parts:[String(raw||'').trim()];
+  const t=String(raw||'').trim();
+  const parts=t.split(/\s+(?:و|ويا|مع|plus|and|with|\+|,)\s+/i).map(x=>x.trim()).filter(Boolean);
+  const out=[];
+  for(const p of (parts.length?parts:[t]))out.push(...splitGlued(p));
+  return out.length?out:[t];
 }
 let AI_IDX=null;
 function aiIndex(){
@@ -1526,7 +1539,7 @@ function updateCartBar(){
   if(!S.menu)return;
   document.querySelectorAll('.cartbar').forEach(bar=>{
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
-    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(cartSubtotal(),S.menu,S.lang);
+    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(orderTotal().total,S.menu,S.lang);
     const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
   });
 }
@@ -1595,7 +1608,7 @@ function renderPublic(){
   <div class="cartbar"><div class="cartbar-in">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
-      <div class="tiny" style="opacity:.75">${priceBase(cartSubtotal(),m,S.lang)}</div></div>
+      <div class="tiny" style="opacity:.75">${priceBase(orderTotal().total,m,S.lang)}</div></div>
     <div class="spacer"></div>
     <button class="btn" data-act="cartbtn">${cartCount()?t('checkout'):t('browse')}</button>
   </div></div>
@@ -2734,7 +2747,9 @@ async function loadMenuFor(entry){
   if(remote&&r.data.at&&(!remote.at||r.data.at>remote.at))remote.at=r.data.at;
   if(remote)LS.set(keyOf('menu'),remote);
   const cands=[seed,local,remote].filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));
-  return cands[cands.length-1]||seed;
+  const pick=cands[cands.length-1]||seed;
+  if(pick&&pick.delivery)delete pick.delivery.min;
+  return pick;
 }
 function applySprite(){
   try{
@@ -2808,6 +2823,7 @@ async function applyMenuUpdate(){
   if(r.data.at&&(!next.at||r.data.at>next.at))next.at=r.data.at;
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
+  if(S.menu.delivery)delete S.menu.delivery.min;   /* no minimum order, ever */
   const dropped=sanitizeCart();
   if(S.checkout){
     if(!S.cart.length){closeCheckout()}
@@ -2837,4 +2853,4 @@ boot();
 
 </script>
 </body>
-  </html>
+    </html>
