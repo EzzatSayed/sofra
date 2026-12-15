@@ -1840,12 +1840,12 @@ function renderCheckout(){
           <div class="oc-total"><span>${t('total')}</span><span>${priceBase(tot.total,m,S.lang)}</span></div>
         </div>
         <div style="margin-top:14px">
-          <div class="field"><label>${t('name')}</label><input id="fName" value="${esc(c.name)}" autocomplete="name"></div>
-          <div class="field"><label>${t('phone')}</label><input id="fPhone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456"></div>
+          <div class="field"><label for="fName">${t('name')}</label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name"></div>
+          <div class="field"><label for="fPhone">${t('phone')}</label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456"></div>
           <div class="field"><label>${t('area')}</label><div class="mod-grid" id="areaChips">
             ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
-          <div class="field"><label>${t('street')}</label><input id="fStreet" value="${esc(c.street)}" autocomplete="street-address"></div>
-          <div class="field"><label>${t('noteForOrder')}</label><input id="fNote" value="${esc(c.note)}"></div>
+          <div class="field"><label for="fStreet">${t('street')}</label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="street-address"></div>
+          <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
         </div>
         ${payBlockHTML(m)}
         <button class="btn btn-primary btn-block" data-act="placeorder" ${!payReady(m)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
@@ -1994,14 +1994,53 @@ function renderTrack(){
 /* ================= admin dashboard ================= */
 /* staff codes are checked by the server only; the page never holds them */
 function renderGate(){
+  const mode=S.gateMode||'code';
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
     <div class="brandmark" style="margin-bottom:14px">${esc(initials(S.menu))}</div>
     <h2 style="font-size:20px">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</h2>
     <p class="sm muted" style="margin:4px 0 16px">${t('login')} — ${t('owner')} / ${t('cashier')}</p>
-    <div class="field"><label>${t('code')}</label><input id="code" inputmode="numeric" autocomplete="one-time-code"></div>
+    ${mode==='code'?`<div class="field"><label for="code">${t('code')}</label><input id="code" inputmode="numeric" autocomplete="one-time-code"></div>
     <button class="btn btn-primary btn-block" data-act="login">${t('login')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gatemode" data-val="user">${L('دخول باسم مستخدم','Sign in with a username')}</button>`
+    :`<div class="field"><label for="guUser">${L('اسم المستخدم','Username')}</label><input id="guUser" autocomplete="username" dir="ltr"></div>
+    <div class="field"><label for="guPw">${L('كلمة السر','Password')}</label><input id="guPw" type="password" autocomplete="current-password" dir="ltr"></div>
+    <div id="guErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
+    <button class="btn btn-primary btn-block" data-act="loginuser">${t('login')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gatemode" data-val="code">${L('رجوع لرمز الدخول','Back to the access code')}</button>`}
   </div></div>`;
   const i=$('#code'); if(i){i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('login')})}
+  const p=$('#guPw'); if(p)p.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('loginuser')});
+}
+function renderSetup(){
+  document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  $('#app').innerHTML=`<div class="gate"><div class="gate-card">
+    <div class="brandmark" style="margin-bottom:14px">س</div>
+    <h2 style="font-size:20px">${L('إعداد حساب المنصة','Platform setup')}</h2>
+    <p class="sm muted" style="margin:4px 0 16px">${L('هالحساب بينعمل مرة وحدة. بعد ما ينعمل، هالصفحة بتسكّر للأبد.','This account is created once. After it exists, this page closes for good.')}</p>
+    <div class="field"><label for="suUser">${L('اسم المستخدم','Username')}</label><input id="suUser" autocomplete="username" dir="ltr"></div>
+    <div class="field"><label for="suPw">${L('كلمة السر (١٠ خانات عالاقل)','Password (at least 10 characters)')}</label><input id="suPw" type="password" autocomplete="new-password" dir="ltr"></div>
+    <div class="field"><label for="suPw2">${L('أعد كتابة كلمة السر','Repeat the password')}</label><input id="suPw2" type="password" autocomplete="new-password" dir="ltr"></div>
+    <div id="suErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="dosetup">${L('إنشاء الحساب','Create the account')}</button>
+  </div></div>`;
+}
+function renderPlatform(){
+  const rows=S.platRestaurants||[];
+  $('#app').innerHTML=`<div class="dash"><main class="dash-main" style="padding:16px">
+    <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
+    <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
+      ${rows.length?rows.map(r=>`<div class="ed-row"><div class="col" style="gap:0"><div class="b sm">${esc(r.name)}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button></div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('مستخدم جديد','New user')}</h2></div>
+      <div class="field"><label for="puRest">${L('المطعم','Restaurant')}</label><select id="puRest">${rows.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="puRole">${L('الدور','Role')}</label><select id="puRole"><option value="owner">${t('owner')}</option><option value="cashier">${t('cashier')}</option></select></div>
+      <div class="field"><label for="puUser">${L('اسم المستخدم','Username')}</label><input id="puUser" dir="ltr" autocomplete="off"></div>
+      <div class="field"><label for="puPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="puPw" type="password" dir="ltr" autocomplete="new-password"></div>
+      <div id="puErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
+    </div></main></div>`;
+  if(!S.platLoaded){ api('/admin/restaurants',{}).then(r=>{ if(r.ok&&r.data&&r.data.restaurants){S.platRestaurants=r.data.restaurants;S.platLoaded=1;renderPlatform()} }); }
 }
 async function login(){
   const code=($('#code')||{}).value?.trim()||'';
@@ -2288,7 +2327,7 @@ function renderItemForm(it){
             <button class="mod ${!f.img&&!f.photo?'on':''}" data-act="pickphoto" data-val="none">${L('بلا صورة','None')}</button>
             ${lib.map(i=>`<button class="mod ${f.img===i&&!f.photo?'on':''}" data-act="pickphoto" data-val="${i}" style="padding:0;width:44px;height:36px;border-radius:8px;overflow:hidden;background-image:var(--sprite);background-size:600% 700%;background-position:calc(${i%6} * 20%) calc(${Math.floor(i/6)} * 16.6667%)"></button>`).join('')}
           </div>
-          <input id="fPhoto" placeholder="${L('أو رابط صورة (https://…)','or image URL')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
+          <input id="fPhoto" name="photo_url" aria-label="${L('رابط الصورة','Image URL')}" placeholder="${L('أو رابط صورة (https://…)','or image URL')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
         </div>
         <div class="row" style="gap:8px;margin-top:6px">
           <button class="btn btn-primary" data-act="saveitem">${t('save')}</button>
@@ -2559,6 +2598,48 @@ function handleAct(act,val){
       return;
     }
     case 'closesheet': closeTopSheet(); return;
+    case 'gatemode': { S.gateMode=val; renderGate(); return }
+    case 'loginuser': {
+      const u=(($('#guUser')||{}).value||'').trim(), pw=(($('#guPw')||{}).value||'');
+      const e=$('#guErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
+      api('/auth/login',{method:'POST',auth:false,body:{username:u,password:pw}}).then(r=>{
+        if(r.status===429)return fail(L('محاولات كتير — استنى ربع ساعة','Too many attempts — wait 15 minutes'));
+        if(!r.ok||!r.data||!r.data.token)return fail(t('wrongCode'));
+        SS.set(SESS,r.data.token);
+        if(r.data.role==='platform'){ S.role='platform'; SS.set('sofra:role:platform','platform'); S.view='platform'; S.platRestaurants=null; S.platLoaded=0; renderPlatform(); return }
+        SS.set(keyOf('role'), r.data.role);
+        S.role=r.data.role; S.view='admin'; S.tab='orders'; renderAdmin(); subscribeOrders();
+      });
+      return;
+    }
+    case 'dosetup': {
+      const u=(($('#suUser')||{}).value||'').trim(), p1=(($('#suPw')||{}).value||''), p2=(($('#suPw2')||{}).value||'');
+      const e=$('#suErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
+      if(p1.length<10)return fail(L('كلمة السر لازم ١٠ خانات عالاقل','The password must be at least 10 characters'));
+      if(p1!==p2)return fail(L('كلمتين السر ما متطابقتين','The two passwords do not match'));
+      api('/setup',{method:'POST',auth:false,body:{username:u,password:p1}}).then(r=>{
+        if(r.ok){ $('#app').innerHTML='<div class="gate"><div class="gate-card"><h2 style="font-size:20px">'+L('تم','Done')+'</h2><p class="sm muted" style="margin-top:8px">'+L('الحساب جاهز. سكّر هالصفحة وافتح لوحة المنصة من نفس الرابط.','The account is ready. Close this page and open the platform dashboard.')+'</p></div></div>'; return }
+        fail(r.status===404?L('الإعداد مسكّر — في حساب موجود','Setup is closed — an account already exists'):L('ما زبط — جرّب تاني','That did not work — try again'));
+      });
+      return;
+    }
+    case 'platout': { api('/auth/logout',{method:'POST',body:{}}).then(()=>{}); SS.del(SESS); SS.del('sofra:role:platform'); S.role=''; location.href=location.pathname+'?r='+(S.slug||'abou-khalil')+'&v=admin'; return }
+    case 'impersonate': {
+      api('/admin/impersonate',{method:'POST',body:{rest:val}}).then(r=>{
+        if(r.ok&&r.data&&r.data.token){ SS.set(SESS,r.data.token); SS.set(keyOf('role'),'owner'); location.href=location.pathname+'?r='+encodeURIComponent(val)+'&v=admin'; }
+      });
+      return;
+    }
+    case 'platnewuser': {
+      const rest=($('#puRest')||{}).value, role=($('#puRole')||{}).value, u=(($('#puUser')||{}).value||'').trim(), pw=(($('#puPw')||{}).value||'');
+      const e=$('#puErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
+      if(pw.length<8)return fail(L('كلمة السر لازم ٨ خانات عالاقل','The password must be at least 8 characters'));
+      api('/admin/users',{method:'POST',body:{rest:rest,role:role,username:u,password:pw}}).then(r=>{
+        if(r.ok){ toast(L('انعمل المستخدم','User created')); const el=$('#puUser'); if(el)el.value=''; const e2=$('#puPw'); if(e2)e2.value=''; return }
+        fail(r.status===409?L('الاسم مستعمل','That username is taken'):L('ما زبط','That did not work'));
+      });
+      return;
+    }
     case 'delorder': {
       const o=(S.orders||[]).find(x=>x.id===val); if(!o)return;
       if(!confirm(L('حذف الطلب #'+dailyNo(o)+' نهائياً؟','Delete order #'+dailyNo(o)+' for good?')))return;
@@ -2823,6 +2904,7 @@ function renderShell(entry){
 async function boot(){
   applySprite();
   const q=new URLSearchParams(location.search);
+  if(q.get('v')==='setup'){ S.view='setup'; renderSetup(); return }
   S.slug=q.get('r')||'';
   const entry=REG.restaurants.find(r=>r.slug===S.slug);
   if(!entry){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';renderLanding();return}
