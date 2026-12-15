@@ -1632,6 +1632,50 @@ window.addEventListener('popstate',()=>{
 });
 
 /* ---------- checkout sheet ---------- */
+function custOf(){return LS.get(keyOf('cust'),{})||{}}
+function needWelcome(){const c=custOf();return !(c.phone&&c.area&&c.street)}
+function openWelcome(){
+  const h=$('#sheet'); if(!h)return;
+  sheetPush();
+  const c=custOf();
+  S.welcome={step:(c.phone&&!c.area)?2:1,phone:c.phone||'',name:c.name||'',area:c.area||'',street:c.street||''};
+  renderWelcome();
+}
+function renderWelcome(){
+  const m=S.menu, w=S.welcome||{step:1}, h=$('#sheet'); if(!h)return;
+  const areas=(m.areas&&m.areas.length?m.areas:zonePairs().map(z=>z.ar));
+  const brand=`<div class="row" style="gap:10px;align-items:center">
+      <div class="brandmark">${esc(initials(m))}</div>
+      <div class="col"><div class="b">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
+      <div class="tiny muted">${esc(S.lang==='ar'?m.area_ar:(m.area_en||m.area_ar))}</div></div></div>`;
+  const head=`<div style="padding:18px 18px 0">${brand}
+    <h3 style="margin-top:16px">${L('أهلاً فيك','Welcome')}</h3>
+    <div class="sm muted" style="margin-top:6px">${L('منحتاج رقمك وعنوانك للتوصيل — دقيقة وبتبلش تطلب.','We need your number and address for delivery — a minute and you can order.')}</div></div>`;
+  const step1=`
+    <div class="field" style="margin-top:14px"><label>${L('رقم الموبايل','Mobile number')}</label>
+      <input id="wPhone" inputmode="tel" dir="ltr" value="${esc(w.phone||'')}" placeholder="03 123 456"></div>
+    <div class="field"><label>${L('اسمك (اختياري)','Your name (optional)')}</label>
+      <input id="wName" value="${esc(w.name||'')}" autocomplete="name"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="wnext">${L('كمّل','Continue')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="closesheet">${L('بس بدي شوف المنيو أول','Just looking at the menu first')}</button>`;
+  const step2=`
+    <div class="field" style="margin-top:14px"><label>${L('المنطقة','Area')}</label>
+      <div class="mod-grid">${areas.map(a=>`<button class="mod ${w.area===a?'on':''}" data-act="warea" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
+    <div class="field"><label>${L('الشارع والمبنى','Street and building')}</label>
+      <input id="wStreet" value="${esc(w.street||'')}" autocomplete="street-address" placeholder="${L('مثلاً: شارع الميناء، بناية ٤، طابق ٢','e.g. El Mina street, building 4, floor 2')}"></div>
+    ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل لـ'+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="wdone">${L('يلا نطلب','Start ordering')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="wback">${L('رجوع','Back')}</button>`;
+  h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
+    <div class="sheet" style="max-width:520px"><div class="sheet-body" style="padding:0 0 20px">${head}
+      <div style="padding:0 18px">${w.step===2?step2:step1}</div></div></div></div>`;
+}
+function welcomeSave(){
+  const w=S.welcome||{};
+  const p=($('#wPhone')||{}).value, n=($('#wName')||{}).value, st=($('#wStreet')||{}).value;
+  if(p!=null)w.phone=p; if(n!=null)w.name=n; if(st!=null)w.street=st;
+  S.welcome=w; return w;
+}
 function openCheckout(){
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
@@ -1709,7 +1753,7 @@ function openPaySheet(o){
 function renderCheckout(){
   const host=$('#sheet'); if(!host||!S.checkout)return;
   const m=S.menu, tot=orderTotal(), c=S.checkout.customer;
-  const areas=(m.areas||['الميناء','القبة','أبو سمرة','الزاهرية','طرابلس']);
+  const areas=(m.areas&&m.areas.length?m.areas:zonePairs().map(z=>z.ar));
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closecheckout"></div>
     <div class="sheet" role="dialog">
@@ -2426,6 +2470,23 @@ function handleAct(act,val){
     }
     case 'closesheet': closeTopSheet(); return;
     case 'chatsheet': openChatSheet(); return;
+    case 'wnext': {
+      const w=welcomeSave();
+      const digits=String(w.phone||'').replace(/\D/g,'');
+      if(digits.length<7||digits.length>15){toast(L('الرقم مش كامل — جرّب تكتبه مع رمز البلد','That number looks incomplete — include the country code if you can'));return}
+      S.welcome.step=2; renderWelcome(); return;
+    }
+    case 'warea': {const w=welcomeSave(); w.area=val; S.welcome=w; renderWelcome(); return}
+    case 'wback': {const w=welcomeSave(); S.welcome=w; S.welcome.step=1; renderWelcome(); return}
+    case 'wdone': {
+      const w=welcomeSave();
+      if(!w.area){toast(L('اختار المنطقة','Pick your area'));return}
+      if(String(w.street||'').trim().length<3){toast(L('اكتب الشارع والمبنى','Add the street and building'));return}
+      LS.set(keyOf('cust'),{name:String(w.name||'').trim(),phone:String(w.phone||'').trim(),area:w.area,street:String(w.street||'').trim(),note:''});
+      S.welcome=null; closeTopSheet();
+      toast(L('تسلم! صرنا نعرف وين نوصلّك','Saved — we know where to deliver'));
+      return;
+    }
     case 'cartbtn': if(!S.cart.length){AI.run('menu'); openChatSheet()} else openCheckout(); return;
     case 'cart': AI.run('cart'); return;
     case 'checkout': openCheckout(); return;
@@ -2686,6 +2747,7 @@ async function boot(){
   S.view='public';
   AI.greet();
   renderPublic();
+  if(needWelcome()&&!q.get('o'))openWelcome();
   if(S.dropped&&S.dropped.length){
     toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(S.dropped)+' — no longer available'));
     S.dropped=[];
@@ -2739,4 +2801,4 @@ boot();
 
 </script>
 </body>
-  </html>
+    </html>
