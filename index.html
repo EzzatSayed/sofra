@@ -2272,7 +2272,7 @@ function renderItemForm(it){
         <div class="field"><label>${L('الوصف بالعربي','Arabic description')}</label><input id="fDar" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
         <div class="field"><label>${L('الوصف بالإنكليزي','English description')}</label><input id="fDfr" value="${esc(S.form&&S.form.den!=null?S.form.den:(it?(it.desc_en||it.desc_fr):''))}" dir="ltr"></div>
         <div class="field-2">
-          <div class="field"><label>${L('السعر','Price')} (${m.currency.code})</label><input id="fPrice" type="number" step="0.25" min="0" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"></div>
+          <div class="field"><label for="fPrice">${L('السعر','Price')} (${m.currency.code}) <span style="color:#b23b22">*</span></label><input id="fPrice" type="number" step="0.25" min="0" inputmode="decimal" required aria-required="true" aria-describedby="fPriceErr" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"><div id="fPriceErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div></div>
           <div class="field"><label>${L('القسم','Category')}</label><select id="fCat">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>${L('وسم','Tag')}</label><select id="fTag">
@@ -2319,7 +2319,13 @@ function saveItemForm(){
   const desc_en=($('#fDfr')||{}).value?.trim()||'';
   if(!ar){toast(t('required'));return}
   if(photo&&!/^https?:\/\//i.test(photo)){toast(L('رابط الصورة لازم يبلّش بـ https','The link must start with https'));return}
-  if(!isFinite(price)||price<=0){toast(L('السعر لازم يكون رقم أكبر من صفر','The price must be a positive number'));return}
+  {const e=$('#fPriceErr'), f=$('#fPrice'); if(e)e.style.display='none'; if(f)f.removeAttribute('aria-invalid')}
+  if(!isFinite(price)||price<=0){
+    const e=$('#fPriceErr'), f=$('#fPrice');
+    if(e){e.textContent=L('السعر مطلوب — لازم رقم أكبر من صفر','Price is required — it must be a number above zero');e.style.display='block'}
+    if(f){f.setAttribute('aria-invalid','true');f.focus()}
+    return
+  }
   const dp=(CUR[S.menu.currency.code]||{dp:2}).dp;
   const rounded=Number(price.toFixed(dp));
   if(Math.abs(rounded-price)>1e-9){
@@ -2890,4 +2896,4 @@ boot();
 
 </script>
 </body>
-                               </html>
+                                               </html>
