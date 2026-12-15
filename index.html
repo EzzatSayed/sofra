@@ -590,6 +590,9 @@ body.sheet-on .fab{display:none}
   .ord-actions{flex-wrap:wrap;gap:8px}
   .filters{flex-wrap:wrap;overflow:visible;gap:6px}
   .filters .chip{padding:7px 11px;font-size:12.5px}
+  /* the status filter row wraps onto a second line instead of clipping a chip */
+  .seg{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;max-width:100%;border-radius:16px}
+  .seg button{white-space:nowrap;flex:0 0 auto;padding:7px 10px;font-size:12.5px}
   .tabbar{grid-template-columns:repeat(5,1fr)}
   .tabbar button{font-size:10.5px;padding:6px 2px}
   img,.ed-thumb,.dish-img{max-width:100%}
@@ -2834,4 +2837,4 @@ boot();
 
 </script>
 </body>
-             </html>
+  </html>
