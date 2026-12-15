@@ -645,6 +645,10 @@ body.sheet-on .fab{display:none}
 .plat .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
 .plat .stat .k{font-size:12px;color:var(--muted)}
 .plat .stat .v{font-size:22px;font-weight:800;margin-top:4px}
+.pw-wrap{display:flex;gap:6px;align-items:center}
+.pw-wrap input{flex:1;min-width:0}
+.pw-btn{flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink-2)}
+.pw-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 </style>
 </head>
@@ -748,6 +752,8 @@ const SS={get(k,d){try{const raw=localStorage.getItem(k);if(raw==null)return d;c
           del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const ICON=(n,sz=18)=>{const P={
+  eye:'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  copy:'M9 9h10v10H9zM5 15V5h10',
  send:'M3 11l18-8-8 18-2-7-8-3z',
  orders:'M7 3h10a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z',
  bell:'M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2zM10 21h4',
@@ -2080,6 +2086,19 @@ function renderSetup(){
     <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="dosetup">${L('إنشاء الحساب','Create the account')}</button>
   </div></div>`;
 }
+function pwRow(id,label,min){
+  return `<div class="field"><label for="${id}">${label}</label>
+    <div class="pw-wrap"><input id="${id}" type="password" dir="ltr" autocomplete="new-password">
+      <button type="button" class="pw-btn" data-act="pweye" data-val="${id}" aria-label="${L('إظهار كلمة السر','Show password')}">${ICON('eye',16)}</button>
+      <button type="button" class="pw-btn" data-act="pwcopy" data-val="${id}" aria-label="${L('انسخ','Copy')}">${ICON('copy',16)}</button>
+    </div></div>`;
+}
+function userRow(id,label){
+  return `<div class="field"><label for="${id}">${label}</label>
+    <div class="pw-wrap"><input id="${id}" dir="ltr" autocomplete="off">
+      <button type="button" class="pw-btn" data-act="pwcopy" data-val="${id}" aria-label="${L('انسخ','Copy')}">${ICON('copy',16)}</button>
+    </div></div>`;
+}
 function renderPlatform(){
   const rows=S.platRestaurants||[];
   const tab=S.platTab||'rests';
@@ -2103,6 +2122,8 @@ function renderPlatform(){
         <button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platcopy" data-val="${esc(r.slug)}">${L('انسخ الرابط','Copy link')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platpause" data-val="${esc(r.slug)}" data-on="${r.active===false?'0':'1'}">${r.active===false?L('رجّع','Resume'):L('وقّف','Pause')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platimg" data-val="${esc(r.slug)}" data-kind="logo">${L('شعار','Logo')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platimg" data-val="${esc(r.slug)}" data-kind="cover">${L('غلاف','Cover')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platdel" data-val="${esc(r.slug)}">${L('احذف','Delete')}</button>
       </div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
     </div>
@@ -2120,8 +2141,8 @@ function renderPlatform(){
         <div class="field"><label for="nrCur">${L('العملة','Currency')}</label><select id="nrCur"><option value="LBP">LBP</option><option value="USD">USD</option></select></div>
       </div>
       <div class="field-2">
-        <div class="field"><label for="nrUser">${L('اسم مستخدم صاحب المطعم','Owner username')}</label><input id="nrUser" dir="ltr" autocomplete="off"></div>
-        <div class="field"><label for="nrPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="nrPw" type="password" dir="ltr" autocomplete="new-password"></div>
+        ${userRow('nrUser', L('اسم مستخدم صاحب المطعم','Owner username'))}
+        ${pwRow('nrPw', L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)'), 8)}
       </div>
       <div class="tiny muted" style="margin-bottom:8px">${L('بعد ما تنشئ، بيطلعلك رابط صفحة الزبون وبيانات صاحب المطعم — هيدول بتمرقهم للمطعم.','After saving you get the customer link and the owner credentials to hand over.')}</div>
       <div id="nrErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-bottom:8px"></div>
@@ -2134,8 +2155,8 @@ function renderPlatform(){
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('مستخدم جديد','New user')}</h2></div>
       <div class="field"><label for="puRest">${L('المطعم','Restaurant')}</label><select id="puRest">${rows.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="puRole">${L('الدور','Role')}</label><select id="puRole"><option value="owner">${t('owner')}</option><option value="cashier">${t('cashier')}</option></select></div>
-      <div class="field"><label for="puUser">${L('اسم المستخدم','Username')}</label><input id="puUser" dir="ltr" autocomplete="off"></div>
-      <div class="field"><label for="puPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="puPw" type="password" dir="ltr" autocomplete="new-password"></div>
+      ${userRow('puUser', L('اسم المستخدم','Username'))}
+      ${pwRow('puPw', L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)'), 8)}
       <div id="puErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
       <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
     </div>`:''}
@@ -2522,8 +2543,8 @@ function renderUsers(){
     </div>`).join(''):`<div class="sm muted">${L('ما في كاشير بعد','No cashiers yet')}</div>`}
   </div>
   <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('كاشير جديد','New cashier')}</h2></div>
-    <div class="field"><label for="nuUser">${L('اسم المستخدم','Username')}</label><input id="nuUser" dir="ltr" autocomplete="off" name="new_username"></div>
-    <div class="field"><label for="nuPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="nuPw" type="password" dir="ltr" autocomplete="new-password" name="new_password"></div>
+    ${userRow('nuUser', L('اسم المستخدم','Username'))}
+    ${pwRow('nuPw', L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)'), 8)}
     <div id="nuErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
     <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="newcashier">${L('أنشئ الكاشير','Create the cashier')}</button>
   </div>`;
@@ -2551,11 +2572,19 @@ function resizeImg(file,kind){
 document.addEventListener('change',async ev=>{
   const t=ev.target;
   if(!t||t.id!=='imgPick')return;
-  const kind=S.__pick||'logo'; const file=t.files&&t.files[0]; t.value='';
+  const pick=S.__pick||'logo'; const file=t.files&&t.files[0]; t.value='';
   if(!file)return;
+  const isPlat=pick.indexOf('plat:')===0; const kind=isPlat?pick.slice(5):pick;
   let url;
   try{ url=await resizeImg(file,kind) }
   catch(e){ toast(e==='big'?L('الصورة كبيرة كتير','That image is too large'):L('ما انقرت الصورة','Could not read that image')); return }
+  if(isPlat){
+    const slug=S.__pickSlug||''; const body={}; body[kind]=url;
+    const r=await api('/admin/restaurants/'+encodeURIComponent(slug),{method:'PATCH',body:body});
+    if(r.ok){ toast(L('انحفظت الصورة','Image saved')); S.platRestaurants=null; S.platLoaded=0; renderPlatform(); }
+    else toast(L('ما زبط','That did not work'));
+    return;
+  }
   const ok=await API.saveMenu(d=>{ d[kind]=url });
   if(ok&&S.tab==='settings')renderAdmin();
 });
@@ -2810,6 +2839,10 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'pweye': { const el=document.getElementById(val); if(el){ el.type = el.type==='password'?'text':'password'; } return; }
+    case 'pwcopy': { const el=document.getElementById(val); const v=el?el.value:''; if(!v){ toast(L('الحقل فاضي','That field is empty')); return; }
+      (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(L('انسخ','Copied'))).catch(()=>toast(v)); return; }
+    case 'platimg': { const kind=el.dataset.kind||'logo'; S.__pick='plat:'+kind; S.__pickSlug=val; const f=$('#imgPick'); if(f)f.click(); return; }
     case 'plattab': { S.platTab=val; renderPlatform(); return; }
     case 'platpw': {
       const a=($('#ppPw')||{}).value||'', b2=($('#ppPw2')||{}).value||'';
