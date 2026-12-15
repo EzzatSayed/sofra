@@ -1928,8 +1928,8 @@ function toast(msg){
 
 /* ---------- customer order tracking (no account, status token in the link) ---------- */
 const ST={new:'received',preparing:'preparing',ready:'ready',onway:'onway',delivered:'delivered'};
-const ST_LABEL={ar:{received:'تم استلام الطلب',preparing:'قيد التحضير',ready:'جاهز',onway:'بالطريق إليك',delivered:'تم التسليم'},
-                en:{received:'Order received',preparing:'Being prepared',ready:'Ready',onway:'On the way',delivered:'Delivered'}};
+const ST_LABEL={ar:{received:'تم استلام الطلب',new:'طلب جديد',preparing:'قيد التحضير',ready:'جاهز',onway:'بالطريق إليك',delivered:'تم التسليم',canceled:'ملغى'},
+                en:{received:'Order received',new:'New order',preparing:'Being prepared',ready:'Ready',onway:'On the way',delivered:'Delivered',canceled:'Canceled'}};
 function stLabel(st){return (ST_LABEL[S.lang]||ST_LABEL.ar)[ST[st]||st]||st}
 function trackOrder(order){
   S.track=order;
@@ -2858,4 +2858,4 @@ boot();
 
 </script>
 </body>
-    </html>
+</html>
