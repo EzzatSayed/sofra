@@ -440,6 +440,7 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 @media (min-width:760px){.lp-feats{grid-template-columns:repeat(3,1fr)}}
 .feat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-sm)}
 .feat .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--brand-soft);margin-bottom:10px}
+.feat .ic svg{width:20px;height:20px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .feat h3{font-size:15px;margin-bottom:6px}
 .feat p{font-size:13px;color:var(--ink-2)}
 .demo-card{background:#221b16;color:#f6ece1;border-radius:26px;padding:24px;margin:20px 0 40px;display:grid;gap:18px}
@@ -448,7 +449,7 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 .demo-card p{color:#d9cabb;font-size:13.5px;margin-top:6px}
 .demo-links{display:flex;flex-direction:column;gap:9px}
 .demo-links a,.demo-links button{
-  display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  display:flex;align-items:center;gap:10px;min-width:0;white-space:normal;text-align:start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
   border-radius:14px;padding:12px 14px;font-weight:700;font-size:13.5px;color:#fff;
 }
 .demo-links a:hover{background:rgba(255,255,255,.14)}
@@ -623,6 +624,7 @@ body.sheet-on .fab{display:none}
   .u-row .col{flex:1 1 100%}
   .u-row .btn{flex:1 1 calc(50% - 5px);justify-content:center;padding-left:8px;padding-right:8px}
 }
+@media (max-width:430px){.demo-card{padding:18px 16px}.demo-links a,.demo-links button{font-size:12.5px;padding:11px 12px}}
 
 </style>
 </head>
@@ -2563,12 +2565,12 @@ function renderLanding(){
     </div></div>
   </section>
   <section class="lp-feats">
-    <div class="feat"><div class="ic"></div><h3>${L('بوت بيطلب بكبسات','Order in taps')}</h3>
+    <div class="feat"><div class="ic">${ICON('send',20)}</div><h3>${L('بوت بيطلب بكبسات','Order in taps')}</h3>
       <p>${L('الزبون ما بيحتاج يكتب ولا حرف: أقسام، أصناف، كمية، تعديلات، وتأكيد.','The customer types nothing: categories, dishes, quantity, changes, confirmation.')}</p></div>
-    <div class="feat"><div class="ic"></div><h3>${L('لوحة تحكم وتذاكر مطبخ','Dashboard and tickets')}</h3>
+    <div class="feat"><div class="ic">${ICON('kitchen',20)}</div><h3>${L('لوحة تحكم وتذاكر مطبخ','Dashboard and tickets')}</h3>
       <p>${L('الطلبات توصل فوراً، تنقبل، تنطبع كتذكرة مطبخ واضحة، وتتابع حالتها.','Orders arrive, are accepted, printed on a clear kitchen ticket.')}</p></div>
-    <div class="feat"><div class="ic"></div><h3>${L('إشعارات ما بتضيع','Reliable notifications')}</h3>
-      <p>${L('كل طلب إله إشعار لصاحب المطعم، بيضل غير مقروء لحتى ينفتح.','Every order creates a notification for the owner, unread until opened.')}</p></div>
+    <div class="feat"><div class="ic">${ICON('bell',20)}</div><h3>${L('إشعارات ما بتضيع','Reliable notifications')}</h3>
+      <p>${L('كل طلب بيوصل عاللوحة فوراً، وبيضل غير مقروء لحتى ينفتح.','Every order lands on the dashboard at once and stays unread until opened.')}</p></div>
   </section>
   <section class="demo-card">
     <div><h2>${L('شوفها عالحي','Live')}</h2>
