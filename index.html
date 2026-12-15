@@ -1035,7 +1035,7 @@ function chatMsgsHTML(){
 function orderCardHTML(o){
   const m=S.menu;
   return `<div class="order-card-in-chat">
-    <div class="oc-head"><span>${t('orderNo')} ${esc(o.no)}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
+    <div class="oc-head"><span>${L('طلبك','Votre commande')}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
     ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:l.fr)}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
     <div class="oc-total"><span>${t('total')}</span><span>${priceBase(o.total,m,S.lang)}</span></div>
@@ -1270,7 +1270,7 @@ function renderTrack(){
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
   const idx=steps.indexOf(o.status);
   host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
-    <div class="row-between"><div class="b">${t('orderNo')} ${esc(o.no)}</div>
+    <div class="row-between"><div class="b">${L('طلبك','Votre commande')}</div>
       <span class="status-pill ${o.status==='new'?'st-new':o.status==='preparing'?'st-preparing':o.status==='ready'?'st-ready':'st-delivered'}">${esc(stLabel(o.status))}</span></div>
     <div class="row" style="margin-top:12px;gap:6px">
       ${steps.map((s,i)=>`<div style="flex:1;height:5px;border-radius:99px;background:${i<=idx?'var(--brand)':'#eee3d5'}"></div>`).join('')}
@@ -1930,4 +1930,4 @@ boot();
 
 </script>
 </body>
-                            </html>
+                                 </html>
