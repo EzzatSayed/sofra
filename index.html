@@ -3068,7 +3068,7 @@ window.addEventListener('beforeunload',e=>{
 
 /* ================= boot ================= */
 async function loadMenuFor(entry){
-  const seed=clone(SEEDS[S.slug]);
+  const seed=SEEDS[S.slug]?clone(SEEDS[S.slug]):null;
   const local=LS.get(keyOf('menu'),null);
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
   const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
