@@ -574,7 +574,7 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 <script src="s7.js"></script>
 <script src="s8.js"></script>
 <script>
-const SEEDS={"abou-khalil":{"at":0,"slug":"abou-khalil","name_ar":"مطعم أبو خليل","name_fr":"Abou Khalil — Grill & Mezze","tagline_ar":"مشاوي على الفحم ومازة لبنانية، من الميناء لعندك","tagline_fr":"Grillades au charbon et mezzés libanais, livrés chez vous","area_ar":"الميناء، طرابلس","area_fr":"El Mina, Tripoli","phone":"+961 70 000 000","openHour":11,"closeHour":23.5,"hours_ar":"يومياً من 11:00 صباحاً حتى 11:30 مساءً","hours_fr":"Tous les jours de 11h00 à 23h30","delivery":{"fee":1.5,"min":8,"time_ar":"35–45 دقيقة","time_fr":"35 à 45 minutes","zone_ar":"طرابلس، الميناء، القبة، أبو سمراء، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"AK","categories":[{"id":"mezze","ar":"مقبلات ومازة","fr":"Mezzés","kw":{"ar":["مقبلات","مازة","مزه","مقبلة","مززة"],"fr":["mezze","mezzes","entree","entrees","hors","oeuvre"]},"mods_ar":["بدون ثوم","بدون ليمون","حار","زيت زيتون زيادة","بدون خبز"],"mods_fr":["sans ail","sans citron","épicé","plus d'huile d'olive","sans pain"]},{"id":"grill","ar":"مشاوي","fr":"Grillades","kw":{"ar":["مشاوي","مشوي","شوي","فحم","كريل"],"fr":["grillade","grillades","grille","grilles","barbecue"]},"mods_ar":["بدون بصل","بدون ثوم","حار","خبز زيادة","بدون خبز"],"mods_fr":["sans oignon","sans ail","épicé","plus de pain","sans pain"]},{"id":"sandwich","ar":"ساندويش","fr":"Sandwichs","kw":{"ar":["ساندويش","ساندويتش","سندويش","لفة","لفاف","خبز"],"fr":["sandwich","sandwichs","wrap","pain"]},"mods_ar":["بدون بصل","بدون مخلل","بدون ثوم","حار","جبنة زيادة","بدون خبز"],"mods_fr":["sans oignon","sans cornichons","sans ail","épicé","plus de fromage","sans pain"]},{"id":"plates","ar":"أطباق","fr":"Plats","kw":{"ar":["طبق","أطباق","اطباق","وجبة","وجبات"],"fr":["plat","plats","assiette","assiettes"]},"mods_ar":["بدون بصل","بدون ثوم","حار","أرز زيادة","بدون لبن"],"mods_fr":["sans oignon","sans ail","épicé","plus de riz","sans yaourt"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","مشروبات","شرب","عصير","شراب"],"fr":["boisson","boissons","jus","boire","drink"]},"mods_ar":["بدون سكر","بدون ثلج","حليب زيادة","حار"],"mods_fr":["sans sucre","sans glace","plus de lait","chaud"]},{"id":"desserts","ar":"حلويات","fr":"Desserts","kw":{"ar":["حلو","حلويات","تحلية","حلا","حلوة"],"fr":["dessert","desserts","sucrerie","gateau"]},"mods_ar":["بدون قطر","بدون مكسرات","فستق زيادة"],"mods_fr":["sans sirop","sans fruits secs","plus de pistaches"]}],"items":[{"id":"houmous","cat":"mezze","ar":"حمص بالطحينة","fr":"Houmous","desc_ar":"حمص مطحون مع طحينة وليمون وزيت زيتون","desc_fr":"Pois chiches, tahini, citron et huile d'olive","price":3.5,"available":true,"tag":"veg","alias":["حمص","حمص بطحينة","houmous","hommos","hummus","homs"],"img":0},{"id":"moutabal","cat":"mezze","ar":"متبل باذنجان","fr":"Moutabal","desc_ar":"باذنجان مشوي على الفحم مع طحينة وليمون","desc_fr":"Aubergines grillées au charbon, tahini et citron","price":3.5,"available":true,"tag":"veg","alias":["متبل","بابا غنوج","باذنجان","moutabal","mtabal","baba ganoush"],"img":1},{"id":"tabbouleh","cat":"mezze","ar":"تبولة","fr":"Taboulé","desc_ar":"بقدونس وبرغل وطماطم وليمون","desc_fr":"Persil, boulgour, tomate et citron","price":4,"available":true,"tag":"veg","alias":["تبولة","تبوله","tabboule","taboule","taboula"],"img":2},{"id":"fattouche","cat":"mezze","ar":"فتوش","fr":"Fattouche","desc_ar":"خضار مقطعة مع خبز مقلي ودبس رمان","desc_fr":"Salade de crudités, pain frit et mélasse de grenade","price":4.5,"available":true,"tag":"veg","alias":["فتوش","فتوشة","سلطة","fattouche","fattoush","salade"],"img":3},{"id":"warak","cat":"mezze","ar":"ورق عنب","fr":"Feuilles de vigne","desc_ar":"ورق عنب محشي أرز وخضار، ٨ قطع","desc_fr":"Feuilles de vigne farcies au riz, 8 pièces","price":4.5,"available":true,"tag":"veg","alias":["ورق عنب","ورق","يبرق","warak","feuilles de vigne","vigne"],"img":4},{"id":"kibbeh","cat":"mezze","ar":"كبة مقلية","fr":"Kibbeh frit","desc_ar":"٤ قطع كبة برغل محشية لحمة مفرومة","desc_fr":"4 pièces de kibbeh au boulgour farci à la viande","price":4,"available":true,"tag":"","alias":["كبة","كبة مقلية","kibbeh","kibbe","kebbe"],"img":5},{"id":"muhammara","cat":"mezze","ar":"محمرة","fr":"Muhammara","desc_ar":"فليفلة حمراء مشوية مع جوز ودبس رمان","desc_fr":"Poivrons rouges grillés, noix et mélasse de grenade","price":3.75,"available":true,"tag":"spicy","alias":["محمرة","محمّرة","muhammara","mhammara"],"img":6},{"id":"halloumi","cat":"mezze","ar":"جبنة حلوم مشوية","fr":"Halloumi grillé","desc_ar":"٤ قطع حلوم مشوية مع بندورة وزعتر","desc_fr":"4 pièces de halloumi grillé, tomate et thym","price":5,"available":true,"tag":"veg","alias":["حلوم","جبنة","جبنة حلوم","halloumi","halloum","fromage"],"img":7},{"id":"fries","cat":"mezze","ar":"بطاطا مقلية","fr":"Frites","desc_ar":"بطاطا مقلية مقرمشة مع كاتشب","desc_fr":"Frites croustillantes, ketchup","price":2.5,"available":true,"tag":"veg","alias":["بطاطا","بطاطس","فريت","fries","frites","batata"],"img":8},{"id":"taouk","cat":"grill","ar":"شيش طاووق","fr":"Chich taouk","desc_ar":"أسياخ دجاج متبلة مع ثوم وخبز وطحينة","desc_fr":"Brochettes de poulet marinées, ail, pain et tahini","price":9,"available":true,"tag":"popular","alias":["طاووق","شيش طاووق","دجاج مشوي","taouk","chich taouk","chicken"],"img":9},{"id":"kebab","cat":"grill","ar":"كباب لحم","fr":"Kebab d'agneau","desc_ar":"أسياخ لحمة غنم مفرومة مع بقدونس وبصل","desc_fr":"Brochettes d'agneau haché, persil et oignon","price":10,"available":true,"tag":"","alias":["كباب","كباب لحم","لحمة","kebab","kabab","agneau"],"img":10},{"id":"kefta","cat":"grill","ar":"كفتة مشوية","fr":"Kefta grillée","desc_ar":"لحمة مفرومة بالبهار على الفحم مع بندورة مشوية","desc_fr":"Viande hachée épicée au charbon, tomate grillée","price":9.5,"available":true,"tag":"","alias":["كفتة","كفتة مشوية","kefta","kafta","kofta"],"img":11},{"id":"lamb-chops","cat":"grill","ar":"ضلوع غنم","fr":"Côtes d'agneau","desc_ar":"٤ ضلوع غنم مشوية على الفحم","desc_fr":"4 côtes d'agneau grillées au charbon","price":14,"available":true,"tag":"","alias":["ضلوع","ريش","ضلوع غنم","lamb chops","cotes","cotes d agneau","agneau"],"img":12},{"id":"half-chicken","cat":"grill","ar":"نصف فروج مشوي","fr":"Demi-poulet grillé","desc_ar":"نصف فروج متبل بالثوم والليمون مع بطاطا","desc_fr":"Demi-poulet mariné ail-citron avec pommes de terre","price":8.5,"available":true,"tag":"","alias":["فروج","فروج مشوي","دجاج","نصف فروج","poulet","demi poulet"],"img":13},{"id":"mixed-grill","cat":"grill","ar":"مشاوي مشكلة لشخصين","fr":"Grillade mixte (2 pers.)","desc_ar":"طاووق وكباب وكفتة مع خضار وخبز وطحينة","desc_fr":"Taouk, kebab et kefta, légumes, pain et tahini","price":24,"available":true,"tag":"popular","alias":["مشاوي مشكلة","مشكل","مشاوي لشخصين","grillade mixte","mixte","mixed grill"],"img":14,"mods_ar":["بدون بصل","حار","خبز زيادة","بدون ثوم"],"mods_fr":["sans oignon","épicé","plus de pain","sans ail"]},{"id":"chawarma-chicken","cat":"sandwich","ar":"شاورما دجاج","fr":"Chawarma poulet","desc_ar":"شاورما دجاج مع ثوم ومخلل بخبز صاج","desc_fr":"Chawarma poulet, sauce à l'ail, cornichons, pain saj","price":4,"available":true,"tag":"popular","alias":["شاورما","شاورما دجاج","شاورمة","chawarma","shawarma","chawerma"],"img":15},{"id":"chawarma-meat","cat":"sandwich","ar":"شاورما لحم","fr":"Chawarma viande","desc_ar":"شاورما لحم مع طحينة وبندورة ومخلل","desc_fr":"Chawarma viande, tahini, tomate et cornichons","price":4.5,"available":true,"tag":"","alias":["شاورما لحم","شاورمة لحمة","chawarma viande","shawarma meat"],"img":16},{"id":"sand-kefta","cat":"sandwich","ar":"ساندويش كفتة","fr":"Sandwich kefta","desc_ar":"كفتة مشوية مع طحينة وبقدونس وبصل","desc_fr":"Kefta grillée, tahini, persil et oignon","price":4,"available":true,"tag":"","alias":["ساندويش كفتة","sandwich kefta","sandwich kafta"],"img":17},{"id":"sand-halloumi","cat":"sandwich","ar":"ساندويش حلوم","fr":"Sandwich halloumi","desc_ar":"حلوم مشوي مع بندورة وزعتر وخيار","desc_fr":"Halloumi grillé, tomate, thym et concombre","price":4.5,"available":true,"tag":"veg","alias":["ساندويش حلوم","sandwich halloumi","sandwich fromage"],"img":18},{"id":"sand-fries","cat":"sandwich","ar":"ساندويش بطاطا","fr":"Sandwich frites","desc_ar":"بطاطا مقلية مع ثوم ومخلل","desc_fr":"Frites, sauce à l'ail et cornichons","price":2.5,"available":true,"tag":"veg","alias":["ساندويش بطاطا","sandwich frites","sandwich batata"],"img":19},{"id":"burger","cat":"plates","ar":"برجر لحم","fr":"Burger maison","desc_ar":"برجر لحم ١٨٠ غ مع جبنة وخس وبطاطا","desc_fr":"Burger 180 g, fromage, salade, frites","price":7.5,"available":true,"tag":"","alias":["برجر","برغر","burger","hamburger"],"img":20,"mods_ar":["بدون بصل","جبنة زيادة","بدون مخلل","حار"],"mods_fr":["sans oignon","plus de fromage","sans cornichons","épicé"]},{"id":"maqlouba","cat":"plates","ar":"مقلوبة دجاج","fr":"Maqlouba poulet","desc_ar":"أرز باذنجان ودجاج مقلوب مع لبن","desc_fr":"Riz, aubergine et poulet renversé, yaourt","price":8,"available":true,"tag":"","alias":["مقلوبة","maqlouba","makloubeh"],"img":21},{"id":"kibbeh-labanieh","cat":"plates","ar":"كبة لبنية","fr":"Kibbeh labanieh","desc_ar":"كبة مطبوخة بلبن مطبوخ مع نعنع","desc_fr":"Kibbeh au yaourt cuit, menthe","price":8.5,"available":true,"tag":"","alias":["كبة لبنية","لبنية","kibbeh labanieh","kibbe labanieh"],"img":22},{"id":"fish","cat":"plates","ar":"سمك مشوي (حسب السوق)","fr":"Poisson grillé (selon marché)","desc_ar":"سمك طازج مشوي مع طحينة وسلطة","desc_fr":"Poisson frais grillé, tahini et salade","price":12,"available":false,"tag":"","alias":["سمك","سمكة","poisson","fish"],"img":23,"mods_ar":["بدون ثوم","حار","ليمون زيادة"],"mods_fr":["sans ail","épicé","plus de citron"]},{"id":"ayran","cat":"drinks","ar":"عيران","fr":"Ayran","desc_ar":"لبن مخفوق بارد مع نعنع","desc_fr":"Yaourt battu froid à la menthe","price":1.5,"available":true,"tag":"","alias":["عيران","لبن","ayran","laban"],"img":24},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":2.5,"available":true,"tag":"","alias":["ليموناضة","ليمون","عصير ليمون","lemonade","citron"],"img":25},{"id":"jallab","cat":"drinks","ar":"جلاب","fr":"Jallab","desc_ar":"شراب جلاب مع صنوبر وزبيب","desc_fr":"Sirop de jallab, pignons et raisins secs","price":2.5,"available":true,"tag":"","alias":["جلاب","jallab"],"img":26},{"id":"water","cat":"drinks","ar":"مياه معدنية","fr":"Eau minérale","desc_ar":"قنينة ٦٠٠ مل","desc_fr":"Bouteille 600 ml","price":1,"available":true,"tag":"","alias":["مياه","مي","ماء","water","eau"],"img":27,"mods_ar":["بارد","بدون ثلج"],"mods_fr":["froid","sans glace"]},{"id":"soda","cat":"drinks","ar":"مشروب غازي","fr":"Boisson gazeuse","desc_ar":"علبة ٣٣٠ مل","desc_fr":"Canette 330 ml","price":1.5,"available":true,"tag":"","alias":["بيبسي","كوكا","غازي","soda","pepsi","coca","gazeuse"],"img":28},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":1.5,"available":true,"tag":"","alias":["قهوة","كافي","coffee","cafe"],"img":29,"mods_ar":["بدون سكر","سكر زيادة","حار"],"mods_fr":["sans sucre","plus de sucre","chaud"]},{"id":"kneffeh","cat":"desserts","ar":"كنافة","fr":"Kneffeh","desc_ar":"كنافة بالجبنة مع قطر","desc_fr":"Kneffeh au fromage, sirop de sucre","price":4,"available":true,"tag":"popular","alias":["كنافة","كنافه","kneffeh","knafeh","kunafa"],"img":30,"mods_ar":["بدون قطر","جبنة زيادة","فستق زيادة"],"mods_fr":["sans sirop","plus de fromage","plus de pistaches"]},{"id":"mouhalabieh","cat":"desserts","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب بارد مع فستق","desc_fr":"Flan au lait froid, pistaches","price":3,"available":true,"tag":"","alias":["مهلبية","mouhalabieh","mhalabieh"],"img":31},{"id":"baklava","cat":"desserts","ar":"بقلاوة","fr":"Baklava","desc_ar":"٤ قطع بقلاوة بالفستق","desc_fr":"4 pièces de baklava aux pistaches","price":3.5,"available":true,"tag":"","alias":["بقلاوة","حلاوة","baklava","baqlawa"],"img":32}],"currency":{"code":"USD","dp":2},"secondary":{"enabled":true,"code":"LBP","rate":89500,"dp":0},"hero":14,"tz":"Asia/Beirut","country":"LB"},"chark":{"at":0,"slug":"chark","name_ar":"حلويات الشرق","name_fr":"Chark — Pâtisserie orientale","tagline_ar":"حلويات عربية طازجة كل يوم، من قلب طرابلس","tagline_fr":"Pâtisseries orientales fraîches, tous les jours","area_ar":"سوق الطويلة، طرابلس","area_fr":"Souk El Tawileh, Tripoli","phone":"+961 71 000 000","openHour":8,"closeHour":23,"hours_ar":"يومياً من 8:00 صباحاً حتى 11:00 مساءً","hours_fr":"Tous les jours de 8h00 à 23h00","currency":{"code":"LBP","dp":0},"secondary":{"enabled":true,"code":"USD","rate":1.12e-05,"dp":2},"delivery":{"fee":150000,"min":400000,"time_ar":"45–60 دقيقة","time_fr":"45 à 60 minutes","zone_ar":"طرابلس، الميناء، القبة، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"CH","categories":[{"id":"sweets","ar":"حلويات شرقية","fr":"Pâtisseries","kw":{"ar":["حلويات","حلو","بقلاوة","كنافة"],"fr":["patisserie","douceurs","baklava"]},"mods_ar":["بدون قطر","فستق زيادة","بدون مكسرات"],"mods_fr":["sans sirop","plus de pistaches","sans fruits secs"]},{"id":"bakery","ar":"كعك ومعجنات","fr":"Biscuits et pains","kw":{"ar":["كعك","معجنات","بسكوت"],"fr":["biscuits","pain","kaak"]},"mods_ar":["بدون سمسم","سكر زيادة"],"mods_fr":["sans sésame","plus de sucre"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","قهوة","عصير"],"fr":["boisson","cafe","jus"]},"mods_ar":["بدون سكر","بدون ثلج"],"mods_fr":["sans sucre","sans glace"]}],"items":[{"id":"kneffeh","cat":"sweets","ar":"كنافة بالجبنة","fr":"Kneffeh au fromage","desc_ar":"كنافة طازجة بالجبنة مع قطر وفستق","desc_fr":"Kneffeh fraîche au fromage, sirop et pistaches","price":120000,"available":true,"tag":"popular","img":30,"alias":["كنافة","kneffeh","knafeh"]},{"id":"baklava","cat":"sweets","ar":"بقلاوة بالفستق","fr":"Baklava pistache","desc_ar":"٤ قطع بقلاوة بالفستق الحلبي","desc_fr":"4 pièces de baklava aux pistaches","price":150000,"available":true,"tag":"","img":32,"alias":["بقلاوة","baklava"]},{"id":"maamoul","cat":"sweets","ar":"معمول بالتمر","fr":"Maamoul dattes","desc_ar":"٦ قطع معمول محشي تمر","desc_fr":"6 pièces de maamoul aux dattes","price":90000,"available":true,"tag":"","img":33,"alias":["معمول","maamoul"]},{"id":"siwar","cat":"sweets","ar":"سوار العسل","fr":"Siwar el asal","desc_ar":"شعيرات مقرمشة بالقطر والفستق","desc_fr":"Cheveux croustillants au sirop et pistaches","price":110000,"available":true,"tag":"","img":34,"alias":["سوار","siwar"]},{"id":"halawet","cat":"sweets","ar":"حلاوة الجبن","fr":"Halawet el jibn","desc_ar":"لفائف جبنة مع قشطة وفستق","desc_fr":"Rouleaux de fromage, crème et pistaches","price":130000,"available":true,"tag":"popular","img":35,"alias":["حلاوة الجبن","halawet"]},{"id":"om-ali","cat":"sweets","ar":"أم علي","fr":"Om Ali","desc_ar":"حلوى حليب ساخنة مع مكسرات","desc_fr":"Dessert chaud au lait et fruits secs","price":140000,"available":true,"tag":"","img":38,"alias":["ام علي","om ali"]},{"id":"mouhalabieh","cat":"sweets","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب باردة بالفستق","desc_fr":"Flan au lait froid, pistaches","price":80000,"available":true,"tag":"","img":31,"alias":["مهلبية","mouhalabieh"]},{"id":"kaak","cat":"bakery","ar":"كعك بالسمسم","fr":"Kaak au sésame","desc_ar":"كعك طرابلسي بالسمسم، ٣ حبات","desc_fr":"Kaak de Tripoli au sésame, 3 pièces","price":35000,"available":true,"tag":"","img":36,"alias":["كعك","kaak"]},{"id":"ghoraybeh","cat":"bakery","ar":"غريبة","fr":"Ghoraybeh","desc_ar":"٦ قطع غريبة بالسميد والفستق","desc_fr":"6 pièces de ghoraybeh au semoule","price":60000,"available":true,"tag":"","img":37,"alias":["غريبة","ghoraybeh"]},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":25000,"available":true,"tag":"","img":29,"alias":["قهوة","cafe","coffee"]},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":45000,"available":true,"tag":"","img":25,"alias":["ليمون","limonade"]}],"hero":30,"tz":"Asia/Beirut","country":"LB"}};
+const SEEDS={"abou-khalil":{"at":0,"slug":"abou-khalil","name_ar":"مطعم أبو خليل","name_fr":"Abou Khalil — Grill & Mezze","tagline_ar":"مشاوي على الفحم ومازة لبنانية، من الميناء لعندك","tagline_fr":"Grillades au charbon et mezzés libanais, livrés chez vous","area_ar":"الميناء، طرابلس","area_fr":"El Mina, Tripoli","phone":"+961 70 000 000","openHour":11,"closeHour":23.5,"hours_ar":"يومياً من 11:00 صباحاً حتى 11:30 مساءً","hours_fr":"Tous les jours de 11h00 à 23h30","delivery":{"fee":1.5,"min":8,"time_ar":"35–45 دقيقة","time_fr":"35 à 45 minutes","zone_ar":"طرابلس، الميناء، القبة، أبو سمراء، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh","time_en":"35–45 minutes","zone_en":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"AK","categories":[{"id":"mezze","ar":"مقبلات ومازة","fr":"Mezzés","kw":{"ar":["مقبلات","مازة","مزه","مقبلة","مززة"],"fr":["mezze","mezzes","entree","entrees","hors","oeuvre"],"en":["mezze","starters","appetizers"]},"mods_ar":["بدون ثوم","بدون ليمون","حار","زيت زيتون زيادة","بدون خبز"],"mods_fr":["sans ail","sans citron","épicé","plus d'huile d'olive","sans pain"],"en":"Mezze","mods_en":["no garlic","no lemon","spicy","extra olive oil","no bread"]},{"id":"grill","ar":"مشاوي","fr":"Grillades","kw":{"ar":["مشاوي","مشوي","شوي","فحم","كريل"],"fr":["grillade","grillades","grille","grilles","barbecue"],"en":["grill","grills","grilled","barbecue"]},"mods_ar":["بدون بصل","بدون ثوم","حار","خبز زيادة","بدون خبز"],"mods_fr":["sans oignon","sans ail","épicé","plus de pain","sans pain"],"en":"Grills","mods_en":["no onion","no garlic","spicy","extra bread","no bread"]},{"id":"sandwich","ar":"ساندويش","fr":"Sandwichs","kw":{"ar":["ساندويش","ساندويتش","سندويش","لفة","لفاف","خبز"],"fr":["sandwich","sandwichs","wrap","pain"],"en":["sandwich","sandwiches","wrap","bread"]},"mods_ar":["بدون بصل","بدون مخلل","بدون ثوم","حار","جبنة زيادة","بدون خبز"],"mods_fr":["sans oignon","sans cornichons","sans ail","épicé","plus de fromage","sans pain"],"en":"Sandwiches","mods_en":["no onion","no pickles","no garlic","spicy","extra cheese","no bread"]},{"id":"plates","ar":"أطباق","fr":"Plats","kw":{"ar":["طبق","أطباق","اطباق","وجبة","وجبات"],"fr":["plat","plats","assiette","assiettes"],"en":["plate","plates","dish","dishes","main"]},"mods_ar":["بدون بصل","بدون ثوم","حار","أرز زيادة","بدون لبن"],"mods_fr":["sans oignon","sans ail","épicé","plus de riz","sans yaourt"],"en":"Plates","mods_en":["no onion","no garlic","spicy","extra rice","no yoghurt"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","مشروبات","شرب","عصير","شراب"],"fr":["boisson","boissons","jus","boire","drink"],"en":["drink","drinks","juice","beverage"]},"mods_ar":["بدون سكر","بدون ثلج","حليب زيادة","حار"],"mods_fr":["sans sucre","sans glace","plus de lait","chaud"],"en":"Drinks","mods_en":["no sugar","no ice","extra milk","hot"]},{"id":"desserts","ar":"حلويات","fr":"Desserts","kw":{"ar":["حلو","حلويات","تحلية","حلا","حلوة"],"fr":["dessert","desserts","sucrerie","gateau"],"en":["dessert","desserts","sweet","sweets"]},"mods_ar":["بدون قطر","بدون مكسرات","فستق زيادة"],"mods_fr":["sans sirop","sans fruits secs","plus de pistaches"],"en":"Desserts","mods_en":["no syrup","no nuts","extra pistachio"]}],"items":[{"id":"houmous","cat":"mezze","ar":"حمص بالطحينة","fr":"Houmous","desc_ar":"حمص مطحون مع طحينة وليمون وزيت زيتون","desc_fr":"Pois chiches, tahini, citron et huile d'olive","price":3.5,"available":true,"tag":"veg","alias":["حمص","حمص بطحينة","houmous","hommos","hummus","homs"],"img":0,"en":"Houmous","desc_en":"Chickpeas blended with tahini, lemon and olive oil"},{"id":"moutabal","cat":"mezze","ar":"متبل باذنجان","fr":"Moutabal","desc_ar":"باذنجان مشوي على الفحم مع طحينة وليمون","desc_fr":"Aubergines grillées au charbon, tahini et citron","price":3.5,"available":true,"tag":"veg","alias":["متبل","بابا غنوج","باذنجان","moutabal","mtabal","baba ganoush","mutabal"],"img":1,"en":"Moutabal","desc_en":"Charcoal-grilled aubergine with tahini and lemon"},{"id":"tabbouleh","cat":"mezze","ar":"تبولة","fr":"Taboulé","desc_ar":"بقدونس وبرغل وطماطم وليمون","desc_fr":"Persil, boulgour, tomate et citron","price":4,"available":true,"tag":"veg","alias":["تبولة","تبوله","tabboule","taboule","taboula","tabbouleh"],"img":2,"en":"Tabbouleh","desc_en":"Parsley, bulgur, tomato and lemon"},{"id":"fattouche","cat":"mezze","ar":"فتوش","fr":"Fattouche","desc_ar":"خضار مقطعة مع خبز مقلي ودبس رمان","desc_fr":"Salade de crudités, pain frit et mélasse de grenade","price":4.5,"available":true,"tag":"veg","alias":["فتوش","فتوشة","سلطة","fattouche","fattoush","salade"],"img":3,"en":"Fattouche","desc_en":"Mixed greens with fried bread and pomegranate molasses"},{"id":"warak","cat":"mezze","ar":"ورق عنب","fr":"Feuilles de vigne","desc_ar":"ورق عنب محشي أرز وخضار، ٨ قطع","desc_fr":"Feuilles de vigne farcies au riz, 8 pièces","price":4.5,"available":true,"tag":"veg","alias":["ورق عنب","ورق","يبرق","warak","feuilles de vigne","vigne","vine leaves","stuffed vine leaves"],"img":4,"en":"Vine leaves","desc_en":"Vine leaves stuffed with rice and vegetables, 8 pieces"},{"id":"kibbeh","cat":"mezze","ar":"كبة مقلية","fr":"Kibbeh frit","desc_ar":"٤ قطع كبة برغل محشية لحمة مفرومة","desc_fr":"4 pièces de kibbeh au boulgour farci à la viande","price":4,"available":true,"tag":"","alias":["كبة","كبة مقلية","kibbeh","kibbe","kebbe","fried kibbeh"],"img":5,"en":"Fried kibbeh","desc_en":"4 pieces of bulgur kibbeh stuffed with minced meat"},{"id":"muhammara","cat":"mezze","ar":"محمرة","fr":"Muhammara","desc_ar":"فليفلة حمراء مشوية مع جوز ودبس رمان","desc_fr":"Poivrons rouges grillés, noix et mélasse de grenade","price":3.75,"available":true,"tag":"spicy","alias":["محمرة","محمّرة","muhammara","mhammara","muhammarra"],"img":6,"en":"Muhammara","desc_en":"Roasted red pepper with walnut and pomegranate molasses"},{"id":"halloumi","cat":"mezze","ar":"جبنة حلوم مشوية","fr":"Halloumi grillé","desc_ar":"٤ قطع حلوم مشوية مع بندورة وزعتر","desc_fr":"4 pièces de halloumi grillé, tomate et thym","price":5,"available":true,"tag":"veg","alias":["حلوم","جبنة","جبنة حلوم","halloumi","halloum","fromage","grilled cheese"],"img":7,"en":"Grilled halloumi","desc_en":"4 pieces of grilled halloumi with tomato and thyme"},{"id":"fries","cat":"mezze","ar":"بطاطا مقلية","fr":"Frites","desc_ar":"بطاطا مقلية مقرمشة مع كاتشب","desc_fr":"Frites croustillantes, ketchup","price":2.5,"available":true,"tag":"veg","alias":["بطاطا","بطاطس","فريت","fries","frites","batata","chips","french fries"],"img":8,"en":"French fries","desc_en":"Crispy fries with ketchup"},{"id":"taouk","cat":"grill","ar":"شيش طاووق","fr":"Chich taouk","desc_ar":"أسياخ دجاج متبلة مع ثوم وخبز وطحينة","desc_fr":"Brochettes de poulet marinées, ail, pain et tahini","price":9,"available":true,"tag":"popular","alias":["طاووق","شيش طاووق","دجاج مشوي","taouk","chich taouk","chicken","shish taouk","chicken skewers","shish tawook"],"img":9,"en":"Shish taouk","desc_en":"Marinated chicken skewers with garlic, bread and tahini"},{"id":"kebab","cat":"grill","ar":"كباب لحم","fr":"Kebab d'agneau","desc_ar":"أسياخ لحمة غنم مفرومة مع بقدونس وبصل","desc_fr":"Brochettes d'agneau haché, persil et oignon","price":10,"available":true,"tag":"","alias":["كباب","كباب لحم","لحمة","kebab","kabab","agneau","lamb kebab","kofta kebab"],"img":10,"en":"Lamb kebab","desc_en":"Minced lamb skewers with parsley and onion"},{"id":"kefta","cat":"grill","ar":"كفتة مشوية","fr":"Kefta grillée","desc_ar":"لحمة مفرومة بالبهار على الفحم مع بندورة مشوية","desc_fr":"Viande hachée épicée au charbon, tomate grillée","price":9.5,"available":true,"tag":"","alias":["كفتة","كفتة مشوية","kefta","kafta","kofta","grilled kefta"],"img":11,"en":"Grilled kefta","desc_en":"Spiced minced meat on charcoal with tomato"},{"id":"lamb-chops","cat":"grill","ar":"ضلوع غنم","fr":"Côtes d'agneau","desc_ar":"٤ ضلوع غنم مشوية على الفحم","desc_fr":"4 côtes d'agneau grillées au charbon","price":14,"available":true,"tag":"","alias":["ضلوع","ريش","ضلوع غنم","lamb chops","cotes","cotes d agneau","agneau","chops","lamb"],"img":12,"en":"Lamb chops","desc_en":"4 charcoal-grilled lamb chops"},{"id":"half-chicken","cat":"grill","ar":"نصف فروج مشوي","fr":"Demi-poulet grillé","desc_ar":"نصف فروج متبل بالثوم والليمون مع بطاطا","desc_fr":"Demi-poulet mariné ail-citron avec pommes de terre","price":8.5,"available":true,"tag":"","alias":["فروج","فروج مشوي","دجاج","نصف فروج","poulet","demi poulet","half chicken","grilled chicken","chicken"],"img":13,"en":"Half grilled chicken","desc_en":"Half chicken marinated in garlic and lemon with potatoes"},{"id":"mixed-grill","cat":"grill","ar":"مشاوي مشكلة لشخصين","fr":"Grillade mixte (2 pers.)","desc_ar":"طاووق وكباب وكفتة مع خضار وخبز وطحينة","desc_fr":"Taouk, kebab et kefta, légumes, pain et tahini","price":24,"available":true,"tag":"popular","alias":["مشاوي مشكلة","مشكل","مشاوي لشخصين","grillade mixte","mixte","mixed grill","mix grill","mixed grill for two"],"img":14,"mods_ar":["بدون بصل","حار","خبز زيادة","بدون ثوم"],"mods_fr":["sans oignon","épicé","plus de pain","sans ail"],"en":"Mixed grill for two","desc_en":"Taouk, kebab and kefta with vegetables, bread and tahini"},{"id":"chawarma-chicken","cat":"sandwich","ar":"شاورما دجاج","fr":"Chawarma poulet","desc_ar":"شاورما دجاج مع ثوم ومخلل بخبز صاج","desc_fr":"Chawarma poulet, sauce à l'ail, cornichons, pain saj","price":4,"available":true,"tag":"popular","alias":["شاورما","شاورما دجاج","شاورمة","chawarma","shawarma","chawerma","chicken shawarma","shwarma"],"img":15,"en":"Chicken shawarma","desc_en":"Chicken shawarma with garlic and pickles in saj bread"},{"id":"chawarma-meat","cat":"sandwich","ar":"شاورما لحم","fr":"Chawarma viande","desc_ar":"شاورما لحم مع طحينة وبندورة ومخلل","desc_fr":"Chawarma viande, tahini, tomate et cornichons","price":4.5,"available":true,"tag":"","alias":["شاورما لحم","شاورمة لحمة","chawarma viande","shawarma meat","meat shawarma","beef shawarma","shawarma"],"img":16,"en":"Meat shawarma","desc_en":"Meat shawarma with tahini, tomato and pickles"},{"id":"sand-kefta","cat":"sandwich","ar":"ساندويش كفتة","fr":"Sandwich kefta","desc_ar":"كفتة مشوية مع طحينة وبقدونس وبصل","desc_fr":"Kefta grillée, tahini, persil et oignon","price":4,"available":true,"tag":"","alias":["ساندويش كفتة","sandwich kefta","sandwich kafta","kefta sandwich","kofta sandwich"],"img":17,"en":"Kefta sandwich","desc_en":"Grilled kefta with tahini, parsley and onion"},{"id":"sand-halloumi","cat":"sandwich","ar":"ساندويش حلوم","fr":"Sandwich halloumi","desc_ar":"حلوم مشوي مع بندورة وزعتر وخيار","desc_fr":"Halloumi grillé, tomate, thym et concombre","price":4.5,"available":true,"tag":"veg","alias":["ساندويش حلوم","sandwich halloumi","sandwich fromage","halloumi sandwich","cheese sandwich"],"img":18,"en":"Halloumi sandwich","desc_en":"Grilled halloumi with tomato, thyme and cucumber"},{"id":"sand-fries","cat":"sandwich","ar":"ساندويش بطاطا","fr":"Sandwich frites","desc_ar":"بطاطا مقلية مع ثوم ومخلل","desc_fr":"Frites, sauce à l'ail et cornichons","price":2.5,"available":true,"tag":"veg","alias":["ساندويش بطاطا","sandwich frites","sandwich batata","fries sandwich","chips sandwich"],"img":19,"en":"Fries sandwich","desc_en":"Fries with garlic and pickles"},{"id":"burger","cat":"plates","ar":"برجر لحم","fr":"Burger maison","desc_ar":"برجر لحم ١٨٠ غ مع جبنة وخس وبطاطا","desc_fr":"Burger 180 g, fromage, salade, frites","price":7.5,"available":true,"tag":"","alias":["برجر","برغر","burger","hamburger","beef burger"],"img":20,"mods_ar":["بدون بصل","جبنة زيادة","بدون مخلل","حار"],"mods_fr":["sans oignon","plus de fromage","sans cornichons","épicé"],"en":"Beef burger","desc_en":"180 g beef burger with cheese, lettuce and fries"},{"id":"maqlouba","cat":"plates","ar":"مقلوبة دجاج","fr":"Maqlouba poulet","desc_ar":"أرز باذنجان ودجاج مقلوب مع لبن","desc_fr":"Riz, aubergine et poulet renversé, yaourt","price":8,"available":true,"tag":"","alias":["مقلوبة","maqlouba","makloubeh","maqluba"],"img":21,"en":"Chicken maqlouba","desc_en":"Upside-down rice with aubergine and chicken, served with yoghurt"},{"id":"kibbeh-labanieh","cat":"plates","ar":"كبة لبنية","fr":"Kibbeh labanieh","desc_ar":"كبة مطبوخة بلبن مطبوخ مع نعنع","desc_fr":"Kibbeh au yaourt cuit, menthe","price":8.5,"available":true,"tag":"","alias":["كبة لبنية","لبنية","kibbeh labanieh","kibbe labanieh","kibbeh in yoghurt"],"img":22,"en":"Kibbeh labanieh","desc_en":"Kibbeh cooked in yoghurt sauce with mint"},{"id":"fish","cat":"plates","ar":"سمك مشوي (حسب السوق)","fr":"Poisson grillé (selon marché)","desc_ar":"سمك طازج مشوي مع طحينة وسلطة","desc_fr":"Poisson frais grillé, tahini et salade","price":12,"available":false,"tag":"","alias":["سمك","سمكة","poisson","fish","grilled fish"],"img":23,"mods_ar":["بدون ثوم","حار","ليمون زيادة"],"mods_fr":["sans ail","épicé","plus de citron"],"en":"Grilled fish (market)","desc_en":"Fresh grilled fish with tahini and salad"},{"id":"ayran","cat":"drinks","ar":"عيران","fr":"Ayran","desc_ar":"لبن مخفوق بارد مع نعنع","desc_fr":"Yaourt battu froid à la menthe","price":1.5,"available":true,"tag":"","alias":["عيران","لبن","ayran","laban","yoghurt drink"],"img":24,"en":"Ayran","desc_en":"Chilled whipped yoghurt with mint"},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":2.5,"available":true,"tag":"","alias":["ليموناضة","ليمون","عصير ليمون","lemonade","citron","lemon juice"],"img":25,"en":"Lemonade","desc_en":"Fresh lemon with mint"},{"id":"jallab","cat":"drinks","ar":"جلاب","fr":"Jallab","desc_ar":"شراب جلاب مع صنوبر وزبيب","desc_fr":"Sirop de jallab, pignons et raisins secs","price":2.5,"available":true,"tag":"","alias":["جلاب","jallab"],"img":26,"en":"Jallab","desc_en":"Jallab syrup with pine nuts and raisins"},{"id":"water","cat":"drinks","ar":"مياه معدنية","fr":"Eau minérale","desc_ar":"قنينة ٦٠٠ مل","desc_fr":"Bouteille 600 ml","price":1,"available":true,"tag":"","alias":["مياه","مي","ماء","water","eau","mineral water","bottle of water"],"img":27,"mods_ar":["بارد","بدون ثلج"],"mods_fr":["froid","sans glace"],"en":"Mineral water","desc_en":"600 ml bottle"},{"id":"soda","cat":"drinks","ar":"مشروب غازي","fr":"Boisson gazeuse","desc_ar":"علبة ٣٣٠ مل","desc_fr":"Canette 330 ml","price":1.5,"available":true,"tag":"","alias":["بيبسي","كوكا","غازي","soda","pepsi","coca","gazeuse","soft drink","coke","cola"],"img":28,"en":"Soft drink","desc_en":"330 ml can"},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":1.5,"available":true,"tag":"","alias":["قهوة","كافي","coffee","cafe","arabic coffee"],"img":29,"mods_ar":["بدون سكر","سكر زيادة","حار"],"mods_fr":["sans sucre","plus de sucre","chaud"],"en":"Arabic coffee","desc_en":"Arabic coffee with cardamom"},{"id":"kneffeh","cat":"desserts","ar":"كنافة","fr":"Kneffeh","desc_ar":"كنافة بالجبنة مع قطر","desc_fr":"Kneffeh au fromage, sirop de sucre","price":4,"available":true,"tag":"popular","alias":["كنافة","كنافه","kneffeh","knafeh","kunafa","kunefe"],"img":30,"mods_ar":["بدون قطر","جبنة زيادة","فستق زيادة"],"mods_fr":["sans sirop","plus de fromage","plus de pistaches"],"en":"Kneffeh","desc_en":"Cheese kneffeh with syrup"},{"id":"mouhalabieh","cat":"desserts","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب بارد مع فستق","desc_fr":"Flan au lait froid, pistaches","price":3,"available":true,"tag":"","alias":["مهلبية","mouhalabieh","mhalabieh","muhallebi","milk pudding"],"img":31,"en":"Mouhalabieh","desc_en":"Chilled milk pudding with pistachio"},{"id":"baklava","cat":"desserts","ar":"بقلاوة","fr":"Baklava","desc_ar":"٤ قطع بقلاوة بالفستق","desc_fr":"4 pièces de baklava aux pistaches","price":3.5,"available":true,"tag":"","alias":["بقلاوة","حلاوة","baklava","baqlawa","baklawa"],"img":32,"en":"Baklava","desc_en":"4 pieces of pistachio baklava"}],"currency":{"code":"USD","dp":2},"secondary":{"enabled":true,"code":"LBP","rate":89500,"dp":0},"hero":14,"tz":"Asia/Beirut","country":"LB","name_en":"Abou Khalil — Grill & Mezze","tagline_en":"Charcoal grills and Lebanese mezze, from El Mina to your door","area_en":"El Mina, Tripoli","hours_en":"Every day from 11:00 to 23:30","payment_en":"Cash on delivery","time_en":"35–45 minutes","zone_en":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"chark":{"at":0,"slug":"chark","name_ar":"حلويات الشرق","name_fr":"Chark — Pâtisserie orientale","tagline_ar":"حلويات عربية طازجة كل يوم، من قلب طرابلس","tagline_fr":"Pâtisseries orientales fraîches, tous les jours","area_ar":"سوق الطويلة، طرابلس","area_fr":"Souk El Tawileh, Tripoli","phone":"+961 71 000 000","openHour":8,"closeHour":23,"hours_ar":"يومياً من 8:00 صباحاً حتى 11:00 مساءً","hours_fr":"Tous les jours de 8h00 à 23h00","currency":{"code":"LBP","dp":0},"secondary":{"enabled":true,"code":"USD","rate":1.12e-05,"dp":2},"delivery":{"fee":150000,"min":400000,"time_ar":"45–60 دقيقة","time_fr":"45 à 60 minutes","zone_ar":"طرابلس، الميناء، القبة، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Zahriyeh","time_en":"45–60 minutes","zone_en":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"CH","categories":[{"id":"sweets","ar":"حلويات شرقية","fr":"Pâtisseries","kw":{"ar":["حلويات","حلو","بقلاوة","كنافة"],"fr":["patisserie","douceurs","baklava"],"en":["sweet","sweets","oriental sweets","dessert"]},"mods_ar":["بدون قطر","فستق زيادة","بدون مكسرات"],"mods_fr":["sans sirop","plus de pistaches","sans fruits secs"],"en":"Sweets","mods_en":["no syrup","no nuts","extra pistachio"]},{"id":"bakery","ar":"كعك ومعجنات","fr":"Biscuits et pains","kw":{"ar":["كعك","معجنات","بسكوت"],"fr":["biscuits","pain","kaak"],"en":["bakery","bread","pastry","kaak"]},"mods_ar":["بدون سمسم","سكر زيادة"],"mods_fr":["sans sésame","plus de sucre"],"en":"Bakery","mods_en":["no sesame","extra sesame"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","قهوة","عصير"],"fr":["boisson","cafe","jus"],"en":["drink","drinks","juice","beverage"]},"mods_ar":["بدون سكر","بدون ثلج"],"mods_fr":["sans sucre","sans glace"],"en":"Drinks","mods_en":["no sugar","no ice","extra milk","hot"]}],"items":[{"id":"kneffeh","cat":"sweets","ar":"كنافة بالجبنة","fr":"Kneffeh au fromage","desc_ar":"كنافة طازجة بالجبنة مع قطر وفستق","desc_fr":"Kneffeh fraîche au fromage, sirop et pistaches","price":120000,"available":true,"tag":"popular","img":30,"alias":["كنافة","kneffeh","knafeh","kunefe"],"en":"Cheese kneffeh","desc_en":"Fresh cheese kneffeh with syrup and pistachio"},{"id":"baklava","cat":"sweets","ar":"بقلاوة بالفستق","fr":"Baklava pistache","desc_ar":"٤ قطع بقلاوة بالفستق الحلبي","desc_fr":"4 pièces de baklava aux pistaches","price":150000,"available":true,"tag":"","img":32,"alias":["بقلاوة","baklava","baklawa"],"en":"Pistachio baklava","desc_en":"4 pieces of Aleppo pistachio baklava"},{"id":"maamoul","cat":"sweets","ar":"معمول بالتمر","fr":"Maamoul dattes","desc_ar":"٦ قطع معمول محشي تمر","desc_fr":"6 pièces de maamoul aux dattes","price":90000,"available":true,"tag":"","img":33,"alias":["معمول","maamoul","maamul"],"en":"Date maamoul","desc_en":"6 pieces of date-filled maamoul"},{"id":"siwar","cat":"sweets","ar":"سوار العسل","fr":"Siwar el asal","desc_ar":"شعيرات مقرمشة بالقطر والفستق","desc_fr":"Cheveux croustillants au sirop et pistaches","price":110000,"available":true,"tag":"","img":34,"alias":["سوار","siwar","siwar el asal"],"en":"Siwar el asal","desc_en":"Crisp threads with syrup and pistachio"},{"id":"halawet","cat":"sweets","ar":"حلاوة الجبن","fr":"Halawet el jibn","desc_ar":"لفائف جبنة مع قشطة وفستق","desc_fr":"Rouleaux de fromage, crème et pistaches","price":130000,"available":true,"tag":"popular","img":35,"alias":["حلاوة الجبن","halawet","halawet el jibn"],"en":"Halawet el jibn","desc_en":"Cheese rolls with clotted cream and pistachio"},{"id":"om-ali","cat":"sweets","ar":"أم علي","fr":"Om Ali","desc_ar":"حلوى حليب ساخنة مع مكسرات","desc_fr":"Dessert chaud au lait et fruits secs","price":140000,"available":true,"tag":"","img":38,"alias":["ام علي","om ali","umm ali"],"en":"Om Ali","desc_en":"Hot milk pudding with nuts"},{"id":"mouhalabieh","cat":"sweets","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب باردة بالفستق","desc_fr":"Flan au lait froid, pistaches","price":80000,"available":true,"tag":"","img":31,"alias":["مهلبية","mouhalabieh","milk pudding"],"en":"Mouhalabieh","desc_en":"Chilled milk pudding with pistachio"},{"id":"kaak","cat":"bakery","ar":"كعك بالسمسم","fr":"Kaak au sésame","desc_ar":"كعك طرابلسي بالسمسم، ٣ حبات","desc_fr":"Kaak de Tripoli au sésame, 3 pièces","price":35000,"available":true,"tag":"","img":36,"alias":["كعك","kaak","sesame kaak"],"en":"Sesame kaak","desc_en":"Tripoli sesame kaak, 3 pieces"},{"id":"ghoraybeh","cat":"bakery","ar":"غريبة","fr":"Ghoraybeh","desc_ar":"٦ قطع غريبة بالسميد والفستق","desc_fr":"6 pièces de ghoraybeh au semoule","price":60000,"available":true,"tag":"","img":37,"alias":["غريبة","ghoraybeh","ghraybeh"],"en":"Ghoraybeh","desc_en":"6 pieces of semolina ghoraybeh with pistachio"},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":25000,"available":true,"tag":"","img":29,"alias":["قهوة","cafe","coffee","arabic coffee"],"en":"Arabic coffee","desc_en":"Arabic coffee with cardamom"},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":45000,"available":true,"tag":"","img":25,"alias":["ليمون","limonade","lemonade","lemon juice"],"en":"Lemonade","desc_en":"Fresh lemon with mint"}],"hero":30,"tz":"Asia/Beirut","country":"LB","name_en":"Chark Sweets","tagline_en":"Oriental sweets, baked fresh every day, from the heart of Tripoli","area_en":"Souk El Tall, Tripoli","hours_en":"Every day from 9:00 to 23:00","payment_en":"Cash on delivery"}};
 const HEROES=window.__HEROES||{};
 const __REG__={"product":"Sofra","version":1,"restaurants":[{"slug":"abou-khalil","seed":"data/abou-khalil.json","topics":{"menu":"sofra-mn-2fbb664bf381","orders":"sofra-od-f5833d927b3c"},"roles":["owner","cashier"]},{"slug":"chark","seed":"data/chark.json","topics":{"menu":"sofra-mn-8e7fcfe997a7","orders":"sofra-od-43c2c7f804b0"}}]};
 </script>
@@ -599,7 +599,7 @@ async function api(path,opts){
     return {ok:false,status:0,offline:true,data:{}};
   }finally{ if(timer)clearTimeout(timer) }
 }
-function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب بعد شوي','Serveur injoignable — réessayez dans un instant')}
+function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب بعد شوي','Server unreachable — try again in a moment')}
 
 /* ---------- payment: the restaurant owns its methods, we only present them ---------- */
 function normWhish(v){
@@ -640,11 +640,11 @@ function payMethods(m){
 function payReady(m){const c=payCfg(m);return !!(c.cash||c.link||c.whish)}
 function payName(id,m){
   const c=payCfg(m||S.menu);
-  if(id==='link')return c.label||L('دفع أونلاين','Paiement en ligne');
+  if(id==='link')return c.label||L('دفع أونلاين','Pay online');
   if(id==='whish')return 'Whish Money';
-  if(id==='card')return L('بطاقة','Carte');
+  if(id==='card')return L('بطاقة','Card');
   if(id==='apple')return 'Apple Pay';
-  return L('كاش عند التسليم','Espèces à la livraison');
+  return L('كاش عند التسليم','Cash on delivery');
 }
 function syncCust(){
   const c=S.checkout&&S.checkout.customer; if(!c)return;
@@ -750,28 +750,28 @@ const T={
   login:'دخول',code:'رمز الدخول',wrongCode:'الرمز غلط',publicPage:'صفحة الزبون',demo:'تجربة',
   todaySales:'مبيعات اليوم',ordersToday:'طلبات اليوم',avgOrder:'متوسط الطلب',prepTime:'زمن التحضير',
   cantEdit:'الكاشير ما بيقدر يعدّل المنيو',secondary:'عملة العرض التانية',rate:'سعر التحويل',baseCurrency:'العملة الأساسية'},
- fr:{menu:'Menu',orders:'Commandes',notifs:'Notifications',settings:'Réglages',kitchen:'Cuisine',
-  order:'Commander',add:'Ajouter',addToCart:'Ajouter',notes:'Modifications du plat',notesHint:'Autre chose ? (facultatif)',
-  cart:'Panier',checkout:'Commander',confirmOrder:'Confirmer',subtotal:'Sous-total',deliveryFee:'Livraison',total:'Total',
-  name:'Nom',phone:'Téléphone',area:'Quartier',street:'Rue / immeuble',noteForOrder:'Note pour le restaurant (facultatif)',
-  emptyCart:'Panier vide',required:'Remplissez les champs',badPhone:'Numéro invalide',
-  placed:'Commande reçue',orderNo:'N°',eta:'Livraison',newOrder:'Nouvelle commande',qty:'Qté',
-  open:'Ouvert',closed:'Fermé',delivery:'Livraison',minOrder:'Minimum',popular:'Les plus commandés',all:'Tout',
-  typeHere:'Écrire (facultatif)',send:'Envoyer',ask:'Demander ou commander',browse:'Voir le menu',
-  accept:'Accepter et envoyer en cuisine',ready:'Prêt',deliver:'Livré',cancel:'Annuler',preparing:'En préparation',
-  delivered:'Livré',cancelled:'Annulé',accepted:'En cuisine',save:'Enregistrer',saved:'Enregistré',publish:'Publier',
-  unavailable:'Épuisé aujourd\'hui',available:'Disponible',price:'Prix',logout:'Sortir',copy:'Copier',copied:'Copié',
-  owner:'Propriétaire',cashier:'Caissier',unread:'Non lu',markRead:'Lu',noOrders:'Aucune commande',newOrders:'Nouvelles',
-  inPrep:'En préparation',readyList:'Prêtes',ticket:'Ticket cuisine',back:'Retour',
-  login:'Connexion',code:'Code d\'accès',wrongCode:'Code incorrect',publicPage:'Page client',demo:'Démo',
-  todaySales:'Ventes du jour',ordersToday:'Commandes',avgOrder:'Panier moyen',prepTime:'Préparation',
-  cantEdit:'Le caissier ne peut pas modifier le menu',secondary:'Devise d\'affichage',rate:'Taux',baseCurrency:'Devise de base'}
+ en:{menu:'Menu',orders:'Orders',notifs:'Notifications',settings:'Settings',kitchen:'Kitchen',
+  order:'Order now',add:'Add',addToCart:'Add to order',notes:'Changes to the dish',notesHint:'Anything else? (optional)',
+  cart:'Your cart',checkout:'Checkout',confirmOrder:'Confirm order',subtotal:'Subtotal',deliveryFee:'Delivery',total:'Total',
+  name:'Name',phone:'Phone number',area:'Area',street:'Street / building',noteForOrder:'Note for the restaurant (optional)',
+  emptyCart:'Your cart is empty',required:'Fill the required fields',badPhone:'That phone number is not valid',
+  placed:'Order received',orderNo:'Order no.',eta:'Delivery time',newOrder:'New order',qty:'Qty',
+  open:'Open',closed:'Closed',delivery:'Delivery',minOrder:'Minimum',popular:'Most ordered',all:'All',
+  typeHere:'Type here (optional)',send:'Send',ask:'Ask or order',browse:'See the menu',
+  accept:'Accept and send to kitchen',ready:'Ready',deliver:'Delivered',cancel:'Cancel',preparing:'Preparing',
+  delivered:'Delivered',cancelled:'Cancelled',accepted:'In the kitchen',save:'Save',saved:'Saved',publish:'Publish',
+  unavailable:'Sold out today',available:'Available',price:'Price',logout:'Sign out',copy:'Copy',copied:'Copied',
+  owner:'Owner',cashier:'Cashier',unread:'Unread',markRead:'Read',noOrders:'No orders yet',newOrders:'New',
+  inPrep:'Preparing',readyList:'Ready',ticket:'Kitchen ticket',back:'Back',
+  login:'Sign in',code:'Access code',wrongCode:'Wrong code',publicPage:'Customer page',demo:'Demo',
+  todaySales:'Sales today',ordersToday:'Orders today',avgOrder:'Average order',prepTime:'Prep time',
+  cantEdit:'The cashier cannot change the menu',secondary:'Display currency',rate:'Rate',baseCurrency:'Base currency'}
 };
 const t=k=>(T[S.lang]&&T[S.lang][k])||T.ar[k]||k;
 
 /* ---------- global state ---------- */
 const S={
-  lang:LS.get('sofra:lang','ar'),
+  lang:(['ar','en'].includes(LS.get('sofra:lang','ar'))?LS.get('sofra:lang','ar'):'ar'),
   view:'landing', slug:'', entry:null, menu:null, role:'',
   cart:[], msgs:[], chips:[], sheet:null, checkout:null, toastT:null, ordersReady:false,
   orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false, netFail:false, statusTimer:null, menuTimer:null
@@ -885,7 +885,7 @@ function qtyFrom(n){
   for(const w of norm(n).split(' ')) if(NUMS[w]) return NUMS[w];
   return 0;
 }
-function itemHay(it){return norm([it.ar,it.fr,(it.alias||[]).join(' ')].join(' '))}
+function itemHay(it){return norm([it.ar,it.en,it.fr,(it.alias||[]).join(' ')].join(' '))}
 function findItems(text,menu){
   const q=toks(text); if(!q.length) return [];
   const scored=menu.items.map(it=>{
@@ -898,15 +898,15 @@ function findItems(text,menu){
 function findCats(text,menu){
   const q=norm(text);
   return menu.categories.filter(c=>{
-    const kws=[...(c.kw&&c.kw.ar||[]),...(c.kw&&c.kw.fr||[])];
+    const kws=[...(c.kw&&c.kw.ar||[]),...(c.kw&&c.kw.en||[]),...(c.kw&&c.kw.fr||[])];
     return kws.some(k=>q.includes(norm(k)));
   });
 }
-const L=(ar,fr)=>S.lang==='ar'?ar:fr;
-const nameOf=it=>S.lang==='ar'?it.ar:it.fr;
-const catName=c=>S.lang==='ar'?c.ar:c.fr;
+const L=(ar,en)=>S.lang==='ar'?ar:en;
+const nameOf=it=>S.lang==='ar'?it.ar:(it.en||it.fr||it.ar);
+const catName=c=>S.lang==='ar'?c.ar:(c.en||c.fr||c.ar);
 const modsFor=it=>{const c=S.menu.categories.find(c=>c.id===it.cat)||{};
-  return {ar:(it.mods_ar||c.mods_ar||[]),fr:(it.mods_fr||c.mods_fr||[])};};
+  return {ar:(it.mods_ar||c.mods_ar||[]),en:(it.mods_en||it.mods_fr||c.mods_en||c.mods_fr||[])};};
 
 
 /* ---------- item modifications: one instruction per thing ---------- */
@@ -931,41 +931,48 @@ function dedupeNote(note){
 function pushBot(html,chips){S.msgs.push({who:'bot',html});if(chips!==undefined)S.chips=chips;}
 function pushUser(text){S.msgs.push({who:'user',text})}
 
+function qtyOf(txt){
+  const t=(' '+String(txt||'').toLowerCase()+' ');
+  const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1};
+  const m=t.match(/\b(\d{1,2})\b/); if(m)return Math.max(1,Math.min(20,parseInt(m[1],10)));
+  for(const k in words){ if(new RegExp('\\b'+k+'\\b').test(t))return words[k] }
+  return 1;
+}
 const AI={
   greet(){
     S.msgs=[];S.chips=[];
     pushBot(L(`أهلاً وسهلاً  أنا مساعد ${S.menu.name_ar}. بتحب تشوف المنيو، ولا نبلّش طلبك؟`,
-              `Bonjour  Je suis l'assistant de ${S.menu.name_fr}. On regarde le menu ou on passe commande ?`),
-      [{label:L(' تصفح المنيو',' Voir le menu'),act:'menu'},
-       {label:L(' الأكثر طلباً',' Les plus commandés'),act:'popular'},
-       {label:L(' وقت التوصيل',' Délai de livraison'),act:'info:delivery'}]);
+              `Hello  I'm the assistant at ${S.menu.name_en}. Would you like to see the menu, or start an order?`),
+      [{label:L(' تصفح المنيو',' See the menu'),act:'menu'},
+       {label:L(' الأكثر طلباً',' Most ordered'),act:'popular'},
+       {label:L(' وقت التوصيل',' Delivery time'),act:'info:delivery'}]);
   },
   run(act,val){
     if(act==='menu'){
       const chips=S.menu.categories.map(c=>({label:`${c.emoji||''} ${catName(c)}`.trim(),act:'cat:'+c.id}));
-      chips.push({label:L(' الأكثر طلباً',' Populaires'),act:'popular'});
-      pushBot(L('هيدا المنيو عندنا. اختار القسم اللي بتحبه:','Voici notre carte. Choisissez une catégorie :'),chips);
+      chips.push({label:L(' الأكثر طلباً',' Popular'),act:'popular'});
+      pushBot(L('هيدا المنيو عندنا. اختار القسم اللي بتحبه:','Here is our menu. Pick a category:'),chips);
     }
     else if(act==='cat'){
       const c=S.menu.categories.find(x=>x.id===val);
-      if(!c){pushBot(L('هالقسم تغيّر عنا — هيدا المنيو الجديد:','Cette catégorie a changé — voici la carte :'),null);this.run('menu');return}
+      if(!c){pushBot(L('هالقسم تغيّر عنا — هيدا المنيو الجديد:','That category changed — here is the menu:'),null);this.run('menu');return}
       const items=S.menu.items.filter(i=>i.cat===val);
-      pushBot(`${L('قسم','Catégorie')}: <strong>${esc(catName(c))}</strong>`,null);
+      pushBot(`${L('قسم','Category')}: <strong>${esc(catName(c))}</strong>`,null);
       S.msgs.push({who:'bot',html:'',cards:items.map(i=>({id:i.id}))});
-      S.chips=[{label:L(' إتمام الطلب',' Commander'),act:'cart'},{label:L(' الأقسام',' Catégories'),act:'menu'}];
+      S.chips=[{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' الأقسام',' Categories'),act:'menu'}];
     }
     else if(act==='popular'){
       const pop=S.menu.items.filter(i=>i.tag==='popular'||i.tag==='veg').slice(0,4);
-      pushBot(L('هيدول الأكثر طلباً عنّا:','Nos plats les plus commandés :'),null);
+      pushBot(L('هيدول الأكثر طلباً عنّا:','Our most ordered dishes:'),null);
       S.msgs.push({who:'bot',html:'',cards:pop.map(i=>({id:i.id}))});
-      S.chips=[{label:L(' إتمام الطلب',' Commander'),act:'cart'},{label:L(' الأقسام',' Catégories'),act:'menu'}];
+      S.chips=[{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' الأقسام',' Categories'),act:'menu'}];
     }
     else if(act==='item'){ openItem(val); }
     else if(act==='info'){ this.info(val); }
     else if(act==='cart'){
-      if(!S.cart.length){pushBot(L('سلتك فاضية. بتحب نبلّش من المنيو؟','Votre panier est vide. On commence par le menu ?'),
+      if(!S.cart.length){pushBot(L('سلتك فاضية. بتحب نبلّش من المنيو؟','Your cart is empty. Shall we start from the menu?'),
         [{label:L(' المنيو',' Menu'),act:'menu'}]);return}
-      pushBot(this.cartText(),[{label:L(' إتمام الطلب',' Commander'),act:'checkout'},{label:L(' زيد أصناف',' Ajouter'),act:'menu'}]);
+      pushBot(this.cartText(),[{label:L(' إتمام الطلب',' Checkout'),act:'checkout'},{label:L(' زيد أصناف',' Add'),act:'menu'}]);
     }
     else if(act==='checkout'){ openCheckout(); }
     renderChat();
@@ -974,63 +981,88 @@ const AI={
     const m=S.menu,d=m.delivery;
     const map={
       delivery:L(`التوصيل بياخد ${d.time_ar}، ورسوم التوصيل ${priceBase(d.fee,m,'ar')}.`,
-                 `Livraison en ${d.time_fr}, frais ${priceBase(d.fee,m,'fr')}.`),
+                 `Delivery in ${d.time_en}, fee ${priceBase(d.fee,m,'en')}.`),
       fee:L(`رسوم التوصيل ${priceBase(d.fee,m,'ar')} والحد الأدنى للطلب ${priceBase(d.min,m,'ar')}.`,
-           `Frais de livraison ${priceBase(d.fee,m,'fr')}, minimum ${priceBase(d.min,m,'fr')}.`),
-      hours:L(`نحن ${m.hours_ar}.`,`Nous sommes ouverts ${m.hours_fr}.`),
-      zone:L(`منوصّل لـ ${d.zone_ar}.`,`Nous livrons : ${d.zone_fr}.`),
-      payment:L(`${m.payment_ar}.`,`${m.payment_fr}.`),
-      address:L(`عنواننا ${m.area_ar}، ورقمنا ${m.phone}.`,`Adresse : ${m.area_fr}. Tél : ${m.phone}.`)
+           `Delivery fee ${priceBase(d.fee,m,'en')}, minimum ${priceBase(d.min,m,'en')}.`),
+      hours:L(`نحن ${m.hours_ar}.`,`We are open ${m.hours_en}.`),
+      zone:L(`منوصّل لـ ${d.zone_ar}.`,`We deliver to: ${d.zone_en}.`),
+      payment:L(`${m.payment_ar}.`,`${m.payment_en}.`),
+      address:L(`عنواننا ${m.area_ar}، ورقمنا ${m.phone}.`,`Address: ${m.area_en}. Tel: ${m.phone}.`)
     };
-    pushBot(map[k]||map.delivery,[{label:L(' المنيو',' Menu'),act:'menu'},{label:L(' سلتي',' Panier'),act:'cart'}]);
+    pushBot(map[k]||map.delivery,[{label:L(' المنيو',' Menu'),act:'menu'},{label:L(' سلتي',' Cart'),act:'cart'}]);
   },
   cartText(){
     const m=S.menu;
-    if(!S.cart.length)return L('سلتك فاضية.','Panier vide.');
+    if(!S.cart.length)return L('سلتك فاضية.','Cart is empty.');
     const sub=cartSubtotal();
     const rows=S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return `• ${l.qty} × ${esc(nameOf(it))}${l.note?` (${esc(dedupeNote(l.note))})`:''}`}).join('\n');
-    return `${L('سلتك','Votre panier')}:\n${rows}\n\n${L('المجموع الفرعي','Sous-total')}: <strong>${priceBase(sub,m,S.lang)}</strong>`;
+    return `${L('سلتك','Your order')}:\n${rows}\n\n${L('المجموع الفرعي','Subtotal')}: <strong>${priceBase(sub,m,S.lang)}</strong>`;
   },
   /* free-text path (optional) */
   text(input){
     const raw=input.trim(); if(!raw)return;
+    /* answer in the language the customer writes in */
+    const wroteAr=/[\u0600-\u06FF]/.test(raw);
+    const wantLang=wroteAr?'ar':'en';
+    if(wantLang!==S.lang){S.lang=wantLang;LS.set('sofra:lang',S.lang);document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr'}
     pushUser(raw);
     const n=norm(raw), m=S.menu;
     const has=(...ws)=>ws.some(w=>n.includes(norm(w)));
-    if(has('مرحبا','اهلا','هلا','hello','bonjour','salut','bonsoir')){ this.greet(); renderChat(); return }
-    if(has('شكرا','يسلمو','merci')){ pushBot(L('العفو! صحتين ','Avec plaisir '),[{label:L(' المنيو',' Menu'),act:'menu'}]); renderChat(); return }
-    if(has('وقت التوصيل','كم دقيقه','كم دقيقة','delai','delais','combien de temps')){ this.info('delivery'); renderChat(); return }
-    if(has('رسوم','توصيل','livraison','frais')){ this.info('fee'); renderChat(); return }
-    if(has('فتح','مسكر','مفتوح','horaire','ouvert','ferme')){ this.info('hours'); renderChat(); return }
-    if(has('وين','عنوان','adresse','ou etes')){ this.info('address'); renderChat(); return }
-    if(has('دفع','كاش','paiement','espece')){ this.info('payment'); renderChat(); return }
-    if(has('سلتي','السله','السلة','panier','total')){ this.run('cart'); return }
-    if(has('اطلب','اطلب الان','commander','checkout')&&!findItems(raw,m).length){
+    if(has('مرحبا','اهلا','هلا','hello','hi','hey','good morning','good evening','bonjour','salut')){ this.greet(); renderChat(); return }
+    if(has('شكرا','يسلمو','thanks','thank you','merci')){ pushBot(L('العفو! صحتين ','You\'re welcome! Enjoy'),[{label:L(' المنيو',' Menu'),act:'menu'}]); renderChat(); return }
+    if(has('وقت التوصيل','كم دقيقه','كم دقيقة','how long','delivery time','when will')){ this.info('delivery'); renderChat(); return }
+    if(has('رسوم','توصيل','delivery fee','how much is delivery','delivery cost')){ this.info('fee'); renderChat(); return }
+    if(has('فتح','مسكر','مفتوح','open','closed','opening hours','what time')){ this.info('hours'); renderChat(); return }
+    if(has('وين','عنوان','where','address','location')){ this.info('address'); renderChat(); return }
+    if(has('دفع','كاش','pay','payment','cash','card')){ this.info('payment'); renderChat(); return }
+    if(has('سلتي','السله','السلة','cart','basket','my order','total')){ this.run('cart'); return }
+    if(has('اطلب','اطلب الان','checkout','place order','confirm order','order now')&&!findItems(raw,m).length){
       if(S.cart.length){openCheckout()}else{this.run('menu')}
       return;
     }
     const items=findItems(raw,m), cats=findCats(raw,m);
-    const priceQ=has('كم','بكم','سعر','prix','combien','coute','ca coute');
+    const priceQ=has('كم','بكم','سعر','how much','price','cost');
     if(items.length){
-      const it=items[0];
-      if(priceQ){
+      if(priceQ&&items.length===1){
+        const it=items[0];
         const pr=priceBase(it.price,m,S.lang), al=priceAlt(it.price,m,S.lang);
-        pushBot(L(nameOf(it)+': <strong>'+pr+'</strong>'+(al?' ('+al+')':''), nameOf(it)+' : <strong>'+pr+'</strong>'+(al?' ('+al+')':'')),
-          [{label:L(' أضف للطلب',' Ajouter'),act:'item:'+it.id},{label:L(' المنيو',' Menu'),act:'menu'}]);
+        pushBot(L(nameOf(it)+': <strong>'+pr+'</strong>'+(al?' ('+al+')':''), nameOf(it)+': <strong>'+pr+'</strong>'+(al?' ('+al+')':'')),
+          [{label:L(' أضف للطلب',' Add'),act:'item:'+it.id},{label:L(' المنيو',' Menu'),act:'menu'}]);
         renderChat(); return;
       }
-      if(!it.available){
-        pushBot(L(`${nameOf(it)} خلص اليوم. بتحب تشوف شي تاني؟`,`${nameOf(it)} est épuisé aujourd’hui. Autre chose ?`),
-          S.menu.categories.map(c=>({label:catName(c),act:'cat:'+c.id})));
+      /* "two shawarma and a coke": read each part with its own quantity */
+      const parts=raw.split(/\s+(?:and|with|plus|\+|و|مع)\s+/i).filter(Boolean);
+      const picked=[];
+      parts.forEach(seg=>{
+        const hit=findItems(seg,m)[0];
+        if(!hit)return;
+        if(picked.some(x=>x.it.id===hit.id))return;
+        picked.push({it:hit, q:qtyOf(seg)});
+      });
+      if(!picked.length){picked.push({it:items[0], q:qtyOf(raw)})}
+      const gone=picked.filter(x=>x.it.available===false);
+      if(gone.length){
+        pushBot(L(`${nameOf(gone[0].it)} خلص اليوم. بتحب تشوف شي تاني؟`,`${nameOf(gone[0].it)} is sold out today. Anything else?`),
+          m.categories.map(c=>({label:catName(c),act:'cat:'+c.id})));
         renderChat(); return;
       }
-      renderChat(); openItem(it.id); return;
+      if(picked.length===1){
+        renderChat(); openItem(picked[0].it.id);
+        if(S.sheet&&picked[0].q>1){S.sheet.qty=picked[0].q;renderSheet()}
+        return;
+      }
+      picked.forEach(x=>addToCart(x.it.id,x.q,''));
+      const list=picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join(', ');
+      pushBot(L('زدتلك '+list+'. بتحب تزيد شي؟','Added '+list+'. Anything else?'),
+        [{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' كمّل من المنيو',' Keep browsing'),act:'menu'}]);
+      renderChat(); return;
     }
     if(cats.length){ this.run('cat',cats[0].id); return }
-    pushBot(L(`ما لقيت "${raw}" عالمنيو. فيك تختار من الأقسام:`,`Je n'ai pas trouvé "${raw}". Choisissez une catégorie :`),
-      S.menu.categories.map(c=>({label:catName(c),act:'cat:'+c.id})));
+    pushBot(L(`ما لقيت "${raw}" عالمنيو. فيك تختار من الأقسام:`,`I couldn't find "${raw}" on the menu. Pick a category:`),
+      m.categories.map(c=>({label:catName(c),act:'cat:'+c.id})));
     renderChat();
   }
+
 };
 
 /* ---------- cart ---------- */
@@ -1039,15 +1071,15 @@ function cartSubtotal(){return S.cart.reduce((s,l)=>{const it=byId(l.id);return 
 function cartCount(){return S.cart.reduce((s,l)=>s+l.qty,0)}
 function addToCart(id,qty,note){
   const it=byId(id); if(!it)return false;
-  if(!it.available){toast(L('هالصنف غير متوفر اليوم','Ce plat est épuisé aujourd’hui'));return false}
+  if(!it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out today'));return false}
   const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||''));
-  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',ar:it.ar,fr:it.fr});
+  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
   LS.set(keyOf('cart'),S.cart);
   return true;
 }
 function setQty(id,note,qty){
   const it=byId(id);
-  S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||'',ar:it?it.ar:'',fr:it?it.fr:''}]:[]);
+  S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||'',ar:it?it.ar:'',en:it?(it.en||it.fr):'',fr:it?it.fr:''}]:[]);
   LS.set(keyOf('cart'),S.cart);
 }
 function sanitizeCart(){
@@ -1058,8 +1090,8 @@ function sanitizeCart(){
   return removed;
 }
 function removedNames(list){
-  return list.map(l=>{const it=byId(l.id); const nm=it?(S.lang==='ar'?it.ar:it.fr):(S.lang==='ar'?l.ar:l.fr);
-    return nm||(S.lang==='ar'?'طبق ما عاد موجود':'un plat retiré')}).join('، ');
+  return list.map(l=>{const it=byId(l.id); const nm=it?(S.lang==='ar'?it.ar:(it.en||it.fr)):(S.lang==='ar'?l.ar:(l.en||l.fr));
+    return nm||(S.lang==='ar'?'طبق ما عاد موجود':'a dish that is no longer on the menu')}).join('، ');
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const fee=sub>0?(sub>=m.delivery.min?m.delivery.fee:m.delivery.fee):0;return{sub,fee,total:sub+fee}}
 
@@ -1112,13 +1144,13 @@ function photoStyle(it){
 function imgAttrs(it){const p=photoStyle(it);return p?`style="${p}"`:`style="${spriteStyle(it)}"`;}
 function dishCard(it){
   const m=S.menu, alt=priceAlt(it.price,m,S.lang);
-  const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Végé'):L('حار','Épicé')}</span>`:'';
+  const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Veg'):L('حار','Spicy')}</span>`:'';
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}">
     <div class="dish-img" ${imgAttrs(it)}></div>
     <div class="dish-body">
       <div class="dish-name">${esc(nameOf(it))} ${tag}</div>
-      <div class="dish-fr">${esc(S.lang==='ar'?it.fr:it.ar)}</div>
-      <div class="dish-desc">${esc(S.lang==='ar'?it.desc_ar:it.desc_fr)}</div>
+      <div class="dish-fr">${esc(S.lang==='ar'?(it.fr||it.en):it.ar)}</div>
+      <div class="dish-desc">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
       <div class="dish-foot">
         <div><div class="price">${priceBase(it.price,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
         ${it.available?`<button class="add-btn" data-act="item" data-val="${it.id}" aria-label="${t('add')}">+</button>`
@@ -1138,17 +1170,17 @@ function chatHTML(){
   return `<div class="chat">
     <div class="chat-head">
       <div class="avatar">${ICON("chat",17)}</div>
-      <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</div>
+      <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</div>
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
-      <button class="icon-btn" data-act="lang" title="AR/FR">${S.lang==='ar'?'FR':'ع'}</button>
-      <button class="icon-btn" data-act="closesheet" aria-label="${L('سكّر','Fermer')}">${ICON('x',16)}</button>
+      <button class="icon-btn" data-act="lang" title="AR/FR">${S.lang==='ar'?'EN':'ع'}</button>
+      <button class="icon-btn" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
     </div>
     <div class="chat-body">${chatMsgsHTML()}</div>
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
     <form class="chat-input" data-act="sendform">
       <input id="chatInput" placeholder="${t('typeHere')}" autocomplete="off">
-      <button type="submit" class="chat-send" aria-label="${L('إرسال','Envoyer')}">${ICON('arrow',18)}</button>
+      <button type="submit" class="chat-send" aria-label="${L('إرسال','Send')}">${ICON('arrow',18)}</button>
       <button class="send" type="submit" aria-label="${t('send')}"></button>
     </form>
   </div>`;
@@ -1164,11 +1196,11 @@ function chatMsgsHTML(){
 function orderCardHTML(o){
   const m=S.menu;
   return `<div class="order-card-in-chat">
-    <div class="oc-head"><span>${L('طلبك','Votre commande')}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
-    ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:l.fr)}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
+    <div class="oc-head"><span>${L('طلبك','Your order')}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
+    ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
     <div class="oc-total"><span>${t('total')}</span><span>${priceBase(o.total,m,S.lang)}</span></div>
-    <div class="tiny muted" style="margin-top:8px">${t('eta')}: ${S.lang==='ar'?m.delivery.time_ar:m.delivery.time_fr}</div>
+    <div class="tiny muted" style="margin-top:8px">${t('eta')}: ${S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr)}</div>
   </div>`;
 }
 function renderChat(){
@@ -1206,20 +1238,20 @@ function renderPublic(){
   <div class="topbar"><div class="wrap topbar-in">
     <div class="brandmark">${esc(initials(m))}</div>
     <div class="col" style="min-width:0">
-      <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:m.name_fr)}</div>
-      <div class="brand-sub">${esc(S.lang==='ar'?m.area_ar:m.area_fr)}</div>
+      <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
+      <div class="brand-sub">${esc(S.lang==='ar'?m.area_ar:(m.area_en||m.area_fr))}</div>
     </div>
     <div class="spacer"></div>
-    <button class="icon-btn" data-act="lang">${S.lang==='ar'?'FR':'ع'}</button>
+    <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
   </div></div>
 
   <header class="hero"><div class="hero-img"></div><div class="hero-veil"></div>
     <div class="wrap hero-in">
-      <h1>${esc(S.lang==='ar'?m.name_ar:m.name_fr)}</h1>
-      <p class="tag">${esc(S.lang==='ar'?m.tagline_ar:m.tagline_fr)}</p>
+      <h1>${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</h1>
+      <p class="tag">${esc(S.lang==='ar'?m.tagline_ar:(m.tagline_en||m.tagline_fr))}</p>
       <div class="hero-meta">
         <span class="pill ${openNow?'pill-open':'pill-closed'}"><span class="dot"></span>${openNow?t('open'):t('closed')}</span>
-        <span class="pill"> ${esc(S.lang==='ar'?m.delivery.time_ar:m.delivery.time_fr)}</span>
+        <span class="pill"> ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</span>
         <span class="pill">${t('deliveryFee')} ${priceBase(m.delivery.fee,m,S.lang)}</span>
         <span class="pill">${t('minOrder')} ${priceBase(m.delivery.min,m,S.lang)}</span>
       </div>
@@ -1260,7 +1292,7 @@ function isOpen(m){const h=new Date().getHours()+new Date().getMinutes()/60;retu
 
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
-  const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','Ce plat n’existe plus — revoyez la carte'));renderChat();return}
+  const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','This dish is no longer available — see the menu'));renderChat();return}
   S.sheet={item:id,qty:1,mods:[],note:''};
   renderSheet();
 }
@@ -1269,17 +1301,17 @@ function renderSheet(){
   if(!S.sheet){host.innerHTML='';return}
   sheetPush();
   if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
-  const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'fr'];
+  const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'en'];
   const alt=priceAlt(it.price,m,S.lang);
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-hero"><div class="pic" ${imgAttrs(it)}></div><div class="fade-out"></div>
-        <button class="sheet-close" data-act="closesheet" aria-label="${L('سكّر','Fermer')}">${ICON('x',18)}</button></div>
+        <button class="sheet-close" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',18)}</button></div>
       <div class="sheet-body">
         <h3>${esc(nameOf(it))}</h3>
-        <div class="sm muted">${esc(S.lang==='ar'?it.fr:it.ar)}</div>
-        <div class="sm" style="margin-top:6px;color:var(--ink-2)">${esc(S.lang==='ar'?it.desc_ar:it.desc_fr)}</div>
+        <div class="sm muted">${esc(S.lang==='ar'?(it.en||it.fr):it.ar)}</div>
+        <div class="sm" style="margin-top:6px;color:var(--ink-2)">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
         <div class="row" style="margin-top:10px"><span class="price">${priceBase(it.price,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
 
         ${mods.length?`<div class="mod-label">${t('notes')}</div>
@@ -1313,7 +1345,7 @@ window.addEventListener('popstate',()=>{
 /* ---------- checkout sheet ---------- */
 function openCheckout(){
   const dropped=sanitizeCart();
-  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
   if(!S.cart.length){toast(t('emptyCart'));return}
   const pc=payCfg(S.menu);
   sheetPush();
@@ -1322,16 +1354,16 @@ function openCheckout(){
 }
 function payBlockHTML(m){
   const c=payCfg(m), sel=(S.checkout&&S.checkout.pay)||(c.cash?'cash':(c.link?'link':''));
-  const list=payMethods(m), note=(S.lang==='ar'?(m.payment_ar||''):(m.payment_fr||''));
+  const list=payMethods(m), note=(S.lang==='ar'?(m.payment_ar||''):(m.payment_en||m.payment_fr||''));
   return `<div class="pay-block">
-    <div class="mod-label">${L('طريقة الدفع','Moyen de paiement')}</div>
+    <div class="mod-label">${L('طريقة الدفع','Payment method')}</div>
     <div class="pay-list">${list.map(p=>`
       <button class="pay-opt ${p.id===sel?'on':''} ${p.on?'':'off'}" data-act="pay" data-val="${p.id}">
         <span class="pay-ic">${ICON(p.icon,18)}</span>
-        <span class="pay-txt"><span class="pay-name">${esc(S.lang==='ar'?p.ar:p.fr)}</span><span class="pay-sub">${esc(S.lang==='ar'?p.sub_ar:p.sub_fr)}</span></span>
-        ${p.on?(p.id===sel?`<span class="pay-tick">${ICON('check',16)}</span>`:''):`<span class="pay-soon">${L('قريباً','bientôt')}</span>`}
+        <span class="pay-txt"><span class="pay-name">${esc(S.lang==='ar'?p.ar:(p.en||p.fr))}</span><span class="pay-sub">${esc(S.lang==='ar'?p.sub_ar:(p.sub_en||p.sub_fr))}</span></span>
+        ${p.on?(p.id===sel?`<span class="pay-tick">${ICON('check',16)}</span>`:''):`<span class="pay-soon">${L('قريباً','soon')}</span>`}
       </button>`).join('')}</div>
-    ${!payReady(m)?`<div class="tiny" style="color:#8e2e1c;margin-top:8px">${L('المطعم ما فعّل طريقة دفع بعد — ما فيك تأكد الطلب.','Le restaurant n’a activé aucun moyen de paiement.')}</div>`:''}
+    ${!payReady(m)?`<div class="tiny" style="color:#8e2e1c;margin-top:8px">${L('المطعم ما فعّل طريقة دفع بعد — ما فيك تأكد الطلب.','This restaurant has not enabled a payment method yet.')}</div>`:''}
     ${note?`<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>`:''}
   </div>`;
 }
@@ -1341,30 +1373,30 @@ function paySheetHTML(o){
     const num=fmtWhish(c.whish);
     return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closepay"></div>
     <div class="sheet"><div class="sheet-body" style="padding-top:22px">
-      <h3>${L('حوّل المبلغ','Envoyez le montant')}</h3>
-      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. حوّل المبلغ على رقم المحفظة تحت، والمطعم بيعلم الطلب مدفوع لما توصله الفلوس.','Votre commande est enregistrée. Envoyez le montant au numéro ci-dessous ; le restaurant marque la commande payée à réception.')}</div>
+      <h3>${L('حوّل المبلغ','Send the amount')}</h3>
+      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. حوّل المبلغ على رقم المحفظة تحت، والمطعم بيعلم الطلب مدفوع لما توصله الفلوس.','Your order is placed. Send the amount to the number below; the restaurant marks it paid when the money arrives.')}</div>
       <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
-        <div class="row-between"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('رقم المحفظة','Numéro')}</span><span class="b" dir="ltr" style="font-size:17px">${esc(num)}</span></div>
+        <div class="row-between"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Amount')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('رقم المحفظة','Number')}</span><span class="b" dir="ltr" style="font-size:17px">${esc(num)}</span></div>
       </div>
-      <button class="btn btn-primary btn-block" style="margin-top:14px" data-act="copywhish">${L('انسخ الرقم','Copier le numéro')}</button>
+      <button class="btn btn-primary btn-block" style="margin-top:14px" data-act="copywhish">${L('انسخ الرقم','Copy the number')}</button>
       <button class="btn btn-dark btn-block" style="margin-top:10px" data-act="closepay">${L('تم','OK')}</button>
     </div></div></div>`;
   }
   return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closepay"></div>
     <div class="sheet"><div class="sheet-body" style="padding-top:22px">
-      <h3>${L('أكمل الدفع','Finalisez le paiement')}</h3>
-      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. اضغط لتكمّل الدفع على صفحة المطعم.','Votre commande est enregistrée. Appuyez pour payer sur la page du restaurant.')}</div>
+      <h3>${L('أكمل الدفع','Complete the payment')}</h3>
+      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. اضغط لتكمّل الدفع على صفحة المطعم.','Your order is placed. Tap to pay on the restaurant page.')}</div>
       <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
-        <div class="row-between"><span class="sm muted">${L('رقم الطلب','N°')}</span><span class="b">#${esc(String(o.no||''))}</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('عبر','Via')}</span><span class="b">${esc(c.label||L('صفحة دفع المطعم','Page du restaurant'))}</span></div>
+        <div class="row-between"><span class="sm muted">${L('رقم الطلب','No.')}</span><span class="b">#${esc(String(o.no||''))}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Amount')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('عبر','Via')}</span><span class="b">${esc(c.label||L('صفحة دفع المطعم','Restaurant page'))}</span></div>
       </div>
-      <a class="btn btn-primary btn-block" style="margin-top:14px" href="${esc(c.link)}" target="_blank" rel="noopener">${L('افتح صفحة الدفع','Ouvrir la page de paiement')}</a>
-      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="copylink">${L('انسخ رابط الدفع','Copier le lien')}</button>
-      <div class="tiny muted" style="margin-top:10px;text-align:center">${L('بعد ما تدفع، المطعم بيعلم الطلب مدفوع.','Après paiement, le restaurant marque la commande payée.')}</div>
+      <a class="btn btn-primary btn-block" style="margin-top:14px" href="${esc(c.link)}" target="_blank" rel="noopener">${L('افتح صفحة الدفع','Open the payment page')}</a>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="copylink">${L('انسخ رابط الدفع','Copy the link')}</button>
+      <div class="tiny muted" style="margin-top:10px;text-align:center">${L('بعد ما تدفع، المطعم بيعلم الطلب مدفوع.','After paying, the restaurant marks the order paid.')}</div>
       <button class="btn btn-dark btn-block" style="margin-top:12px" data-act="closepay">${L('تم','OK')}</button>
     </div></div></div>`;
 }
@@ -1380,7 +1412,7 @@ function renderCheckout(){
     <div class="sheet-veil" data-act="closecheckout"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><h3>${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Fermer')}">${ICON('x',16)}</button></div>
+        <div class="row-between"><h3>${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(tot.fee,m,S.lang)}</span></div>
@@ -1394,7 +1426,7 @@ function renderCheckout(){
           <div class="field"><label>${t('street')}</label><input id="fStreet" value="${esc(c.street)}" autocomplete="street-address"></div>
           <div class="field"><label>${t('noteForOrder')}</label><input id="fNote" value="${esc(c.note)}"></div>
         </div>
-        ${tot.sub<m.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' للحد الأدنى ('+priceBase(m.delivery.min,m,S.lang)+')','Encore '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' pour le minimum ('+priceBase(m.delivery.min,m,S.lang)+')')}</div>`:''}
+        ${tot.sub<m.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' للحد الأدنى ('+priceBase(m.delivery.min,m,S.lang)+')','Still '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' to reach the minimum ('+priceBase(m.delivery.min,m,S.lang)+')')}</div>`:''}
         ${payBlockHTML(m)}
         <button class="btn btn-primary btn-block" data-act="placeorder" ${(tot.sub<m.delivery.min||!payReady(m))?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
@@ -1411,13 +1443,13 @@ async function placeOrder(){
     return await placeOrderInner();
   }catch(e){
     try{console.error('placeOrder',e)}catch(_){}
-    toast(L('صار خطأ غير متوقع — سلتك محفوظة، جرّب مرة تانية','Erreur inattendue — panier gardé, réessayez'));
+    toast(L('صار خطأ غير متوقع — سلتك محفوظة، جرّب مرة تانية','Something went wrong — your cart is kept, try again'));
   }
 }
 async function placeOrderInner(){
   if(!S.checkout){
     if(S.cart.length){openCheckout()}
-    else{toast(L('سلتك فاضية','Votre panier est vide'))}
+    else{toast(L('سلتك فاضية','Your cart is empty'))}
     return;
   }
   const c=S.checkout.customer;
@@ -1428,19 +1460,19 @@ async function placeOrderInner(){
   if(!c.name||!c.phone||!c.area||!c.street){toast(t('required'));return}
   if(c.phone.replace(/\D/g,'').length<7){toast(t('badPhone'));return}
   const M=S.menu;
-  if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Commandes suspendues : '+M.paused.reason));return}
-  if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'Le restaurant est fermé. '+M.hours_fr));return}
+  if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Orders paused: '+M.paused.reason));return}
+  if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'The restaurant is closed now. '+M.hours_en));return}
   const bad=S.cart.find(l=>{const it=byId(l.id);return !it||!it.available});
   if(bad){
     const dropped=sanitizeCart();
-    toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
+    toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
     renderPublic();
     if(S.cart.length)openCheckout();
     return;
   }
   const m=S.menu;
   const tot0=orderTotal();
-  if(tot0.sub<m.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(m.delivery.min,m,S.lang)+' — زيد '+priceBase(m.delivery.min-tot0.sub,m,S.lang),'Minimum de commande '+priceBase(m.delivery.min,m,S.lang)));return}
+  if(tot0.sub<m.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(m.delivery.min,m,S.lang)+' — زيد '+priceBase(m.delivery.min-tot0.sub,m,S.lang),'Minimum order '+priceBase(m.delivery.min,m,S.lang)));return}
   const tot=orderTotal();
   const order={
     id:'', no:'', tok:'', slug:S.slug, at:now(), status:'new', lang:S.lang,
@@ -1465,29 +1497,29 @@ async function placeOrderInner(){
       const dropped=sanitizeCart(), nm=removedNames(dropped);
       renderPublic();
       if(S.cart.length){
-        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر','Retiré de votre panier : '+nm+' — plus disponible'));
+        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر','Removed from your cart: '+nm+' — no longer available'));
         openCheckout();
       }else{
-        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر، وسلّتك فضيت','Retiré : '+nm+' — plus disponible, panier vide'));
+        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر، وسلّتك فضيت','Removed: '+nm+' — no longer available, cart is empty'));
       }
       return;
     }
     if(why==='min'){
       const mn=(sent&&sent.min)||(S.menu.delivery&&S.menu.delivery.min)||0;
       renderPublic();
-      toast(L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang),'Minimum de commande '+priceBase(mn,S.menu,S.lang)));
+      toast(L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang),'Minimum order '+priceBase(mn,S.menu,S.lang)));
       openCheckout();
       return;
     }
-    S.msgs.push({who:'bot',html:L('ما قدرنا نرسل الطلب عالمطعم — يمكن النت انقطع. سلتك محفوظة، جرّب مرة تانية.','La commande n\'est pas partie (réseau). Votre panier est gardé, réessayez.')});
-    S.chips=[{label:L('جرّب مرة تانية','Réessayer'),act:'checkout'}];
-    toast(L('ما انبعث الطلب — جرّب كمان مرة','Envoi échoué — réessayez'));
+    S.msgs.push({who:'bot',html:L('ما قدرنا نرسل الطلب عالمطعم — يمكن النت انقطع. سلتك محفوظة، جرّب مرة تانية.','The order did not go through (network). Your cart is kept, try again.')});
+    S.chips=[{label:L('جرّب مرة تانية','Try again'),act:'checkout'}];
+    toast(L('ما انبعث الطلب — جرّب كمان مرة','Send failed — try again'));
     renderPublic(); return;
   }
   S.lastOrder=order; trackOrder(order);
   S.msgs.push({order});
-  S.chips=[{label:L(' رجوع للمنيو',' Retour au menu'),act:'menu'}];
-  toast(L('تم إرسال طلبك ','Commande envoyée '));
+  S.chips=[{label:L(' رجوع للمنيو',' Back to the menu'),act:'menu'}];
+  toast(L('تم إرسال طلبك ','Order sent '));
   renderPublic();
   renderTrack();
   try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){try{window.scrollTo(0,0)}catch(_){}}
@@ -1531,7 +1563,7 @@ function renderTrack(){
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
   const idx=steps.indexOf(o.status);
   host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
-    <div class="row-between"><div class="b">${L('طلبك','Votre commande')}</div>
+    <div class="row-between"><div class="b">${L('طلبك','Your order')}</div>
       <span class="status-pill ${o.status==='new'?'st-new':o.status==='preparing'?'st-preparing':o.status==='ready'?'st-ready':'st-delivered'}">${esc(stLabel(o.status))}</span></div>
     <div class="row" style="margin-top:12px;gap:6px">
       ${steps.map((s,i)=>`<div style="flex:1;height:5px;border-radius:99px;background:${i<=idx?'var(--brand)':'#eee3d5'}"></div>`).join('')}
@@ -1539,11 +1571,11 @@ function renderTrack(){
     <div class="row-between tiny muted" style="margin-top:6px">
       <span>${stLabel('new')}</span><span>${stLabel('preparing')}</span><span>${stLabel('ready')}</span><span>${stLabel('onway')}</span>
     </div>
-    <div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:m.delivery.time_fr)}</strong></div>
-    <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Paiement')}</span>
-      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('بانتظار الدفع','en attente de paiement')}</span>`:''}</span></div>
-    ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Payer maintenant')}</button>`:''}
-    <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Gardez ce lien pour suivre votre commande'))}</div>
+    <div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>
+    <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
+      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
+    ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
+    <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order'))}</div>
   </div>`;
 }
 
@@ -1552,7 +1584,7 @@ function renderTrack(){
 function renderGate(){
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
     <div class="brandmark" style="margin-bottom:14px">${esc(initials(S.menu))}</div>
-    <h2 style="font-size:20px">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</h2>
+    <h2 style="font-size:20px">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</h2>
     <p class="sm muted" style="margin:4px 0 16px">${t('login')} — ${t('owner')} / ${t('cashier')}</p>
     <div class="field"><label>${t('code')}</label><input id="code" inputmode="numeric" autocomplete="one-time-code"></div>
     <button class="btn btn-primary btn-block" data-act="login">${t('login')}</button>
@@ -1602,7 +1634,7 @@ function orderCard(o){
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
     if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${S.lang==='ar'?'بالطريق':'En route'}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
-    if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Payé')}</button>`);
+    if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
     acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
   }
   return `<article class="order ${o.status==='new'?'new':''}">
@@ -1615,11 +1647,11 @@ function orderCard(o){
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
       <div class="ln">${ICON('pin',14)} ${esc(o.customer.area)} — ${esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
-      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('بانتظار الدفع','en attente de paiement')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
+      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
     </div>
     <div class="lines">
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
-        <span style="flex:1"><span class="line-name">${esc(S.lang==='ar'?l.ar:l.fr)}</span>
+        <span style="flex:1"><span class="line-name">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</span>
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span>
         <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     </div>
@@ -1629,32 +1661,32 @@ function orderCard(o){
 }
 function timeAgo(ts){
   const d=Math.floor((now()-ts)/60000);
-  if(d<1)return L('هلق','à l\'instant');
-  if(d<60)return L(`قبل ${d} د`,`il y a ${d} min`);
-  const h=Math.floor(d/60); return L(`قبل ${h} س`,`il y a ${h} h`);
+  if(d<1)return L('هلق','just now');
+  if(d<60)return L(`قبل ${d} د`,`${d} min ago`);
+  const h=Math.floor(d/60); return L(`قبل ${h} س`,`${h} h ago`);
 }
 function ticketHTML(o){
   const m=S.menu;
   const stamp=`${tzDate(o.at)} · ${tzClock(o.at)}`;
   return `<div class="ticket-wrap"><div class="ticket-veil" data-act="closeticket"></div>
     <div class="ticket-paper" role="document">
-      <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:m.name_fr)}</div>
+      <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
       <div class="tk-rule"></div>
       <div class="tk-row"><span class="tk-no">#${esc(dailyNo(o))}</span><span class="tk-time">${esc(stamp)}</span></div>
       <div class="tk-rule"></div>
       <div class="tk-items">
         ${o.lines.map(l=>`<div class="tk-item">
           <div class="tk-qty">${l.qty}×</div>
-          <div class="tk-body"><div class="tk-name">${esc(S.lang==='ar'?l.ar:l.fr)}</div>
+          <div class="tk-body"><div class="tk-name">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</div>
           ${l.note?`<div class="tk-mod">${esc(dedupeNote(l.note))}</div>`:''}</div>
         </div>`).join('')}
       </div>
       <div class="tk-rule"></div>
-      <div class="tk-row"><span>${L('الدفع','Paiement')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','payé')+' · '+esc(o.paid_by||'')+' '+esc(o.paid_at?tzClock(o.paid_at):''):' · '+L('بانتظار الدفع','en attente de paiement')):''}</span></div>
+      <div class="tk-row"><span>${L('الدفع','Payment')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','paid')+' · '+esc(o.paid_by||'')+' '+esc(o.paid_at?tzClock(o.paid_at):''):' · '+L('بانتظار الدفع','awaiting payment')):''}</span></div>
       <div class="tk-rule"></div>
       <div class="tk-actions no-print">
-        <button class="btn btn-ghost btn-sm" data-act="printticket">${L('طباعة','Imprimer')}</button>
-        <button class="btn btn-dark btn-sm" data-act="closeticket">${L('إغلاق','Fermer')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="printticket">${L('طباعة','Print')}</button>
+        <button class="btn btn-dark btn-sm" data-act="closeticket">${L('إغلاق','Close')}</button>
       </div>
     </div></div>`;
 }
@@ -1669,7 +1701,7 @@ function renderAdmin(){
   $('#app').innerHTML=`<div class="dash">
     <aside class="side">
       <div class="row"><div class="brandmark">${esc(initials(m))}</div>
-        <div class="col" style="gap:0"><div class="b sm">${esc(S.lang==='ar'?m.name_ar:m.name_fr)}</div>
+        <div class="col" style="gap:0"><div class="b sm">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
         <div class="tiny" style="color:#a9998a">${own?t('owner'):t('cashier')}</div></div></div>
       <nav class="side-nav">
         ${tabs.map(x=>`<button class="side-link ${S.tab===x[0]?'on':''}" data-act="tab" data-val="${x[0]}">${ICON(NIC[x[0]])} ${x[1]}${x[0]==='notifs'&&unread?`<span class="cnt">${unread}</span>`:''}</button>`).join('')}
@@ -1684,11 +1716,11 @@ function renderAdmin(){
         <h1>${esc(t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <div class="spacer"></div>
-        <button class="icon-btn" data-act="lang">${S.lang==='ar'?'FR':'ع'}</button>
+        <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
       </div>
       ${S.netFail?`<div class="card" style="border-color:#e7b4a6;background:#fff5f2;margin-bottom:12px">
-        <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Serveur injoignable. Les commandes affichées datent de la dernière connexion.')}</div>
-        <button class="btn btn-ghost btn-sm" data-act="reloadorders">${L('جرّب','Réessayer')}</button></div></div>`:''}
+        <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Server unreachable. The orders shown are from the last connection.')}</div>
+        <button class="btn btn-ghost btn-sm" data-act="reloadorders">${L('جرّب','Try again')}</button></div></div>`:''}
       ${S.tab==='orders'?viewOrders():''}
       ${S.tab==='notifs'?viewNotifs():''}
       ${S.tab==='menu'?viewMenu():''}
@@ -1708,7 +1740,7 @@ function skelCards(n,kind){
       ? `<div class="sk-notif"><span class="sk-dot"></span><div style="flex:1"><div class="sk-line w50"></div><div class="sk-line w70"></div><div class="sk-line w35"></div></div></div>`
       : `<div class="order sk-card"><div class="sk-line w30"></div><div class="sk-line w55"></div><div class="sk-line w70"></div><div class="sk-line w40"></div></div>`;
   }
-  return `<div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل الطلبات…','Chargement des commandes…')}</div>${h}</div>`;
+  return `<div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل الطلبات…','Loading orders…')}</div>${h}</div>`;
 }
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
@@ -1744,7 +1776,7 @@ function viewNotifs(){
         <div class="nt">${t('newOrder')} #${esc(dailyNo(o))} — ${priceBase(o.total,S.menu,S.lang)}</div>
         <div class="nm">${esc(tzDate(o.at))} · ${esc(tzClock(o.at))}</div>
         <div class="nm">${esc(o.customer.name)} · ${esc(o.customer.area)} · ${timeAgo(o.at)}</div>
-        <div class="nm">${o.lines.map(l=>`${l.qty}× ${esc(S.lang==='ar'?l.ar:l.fr)}`).join(' · ')}</div>
+        <div class="nm">${o.lines.map(l=>`${l.qty}× ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}`).join(' · ')}</div>
       </div>${statusPill(o.status)}</div>`;
   };
   let html=`<div class="row-between" style="margin-bottom:12px"><div class="b">${unread.length} ${t('unread')}</div>
@@ -1765,20 +1797,20 @@ function viewKitchen(){
   return list.length?list.map(o=>`<div class="card" style="margin-bottom:10px">
       <div class="row-between"><div class="b">#${esc(o.no)}</div>${statusPill(o.status)}
       <div class="spacer"></div><span class="tiny muted">${timeAgo(o.at)}</span></div>
-      ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span><span style="flex:1"><span class="line-name" style="font-size:15px">${esc(S.lang==='ar'?l.ar:l.fr)}</span>
+      ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span><span style="flex:1"><span class="line-name" style="font-size:15px">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</span>
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span></div>`).join('')}
       <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}"> ${t('ticket')}</button></div>
-    </div>`).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${L('ما في طلبات بالمطبخ','Aucune commande en cuisine')}</div>`:skelCards(2));
+    </div>`).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${L('ما في طلبات بالمطبخ','No orders in the kitchen')}</div>`:skelCards(2));
 }
 function viewMenu(){
   const m=S.menu;
   return m.categories.map(c=>`<div class="card">
     <div class="card-head"><h2>${esc(catName(c))}</h2>
-      <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Plat')}</button></div>
+      <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Dish')}</button></div>
     ${m.items.filter(i=>i.cat===c.id).map(it=>`<div class="ed-row">
       <div class="ed-thumb" ${imgAttrs(it)}></div>
       <div style="min-width:0">
-        <div class="ed-name">${esc(it.ar)} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','épuisé')}</span>`}</div>
+        <div class="ed-name">${esc(it.ar)} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
         <div class="ed-sub">${esc(it.fr)}</div>
       </div>
       <div class="row" style="gap:8px">
@@ -1788,9 +1820,9 @@ function viewMenu(){
         <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
         <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="edit" title="edit">✎</button>
       </div>
-    </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','Aucun plat')}</div>`}
+    </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','No dishes')}</div>`}
   </div>`).join('')+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
-    <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Les modifications sont publiées')}</span>
+    <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Changes published')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
 function dirtyCount(){
@@ -1798,8 +1830,8 @@ function dirtyCount(){
 }
 function markDirty(){
   const n=dirtyCount(), el=document.getElementById('dirtyNote'); if(!el)return;
-  if(n){el.innerHTML=`<strong style="color:#8e2e1c">${n} ${L('تعديل ما انحفظ','modif. non publiée')}</strong>`}
-  else{el.textContent=L('التعديلات بتنشر عالصفحة','Les modifications sont publiées')}
+  if(n){el.innerHTML=`<strong style="color:#8e2e1c">${n} ${L('تعديل ما انحفظ','unpublished change')}</strong>`}
+  else{el.textContent=L('التعديلات بتنشر عالصفحة','Changes published')}
 }
 
 /* ---------- item form: add / edit / photo / delete ---------- */
@@ -1816,34 +1848,34 @@ function renderItemForm(it){
   host.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closeform"></div>
     <div class="sheet" style="max-width:560px">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><h3>${isNew?L('صنف جديد','Nouveau plat'):L('تعديل الصنف','Modifier le plat')}</h3>
+        <div class="row-between"><h3>${isNew?L('صنف جديد','New dish'):L('تعديل الصنف','Edit dish')}</h3>
           <button class="icon-btn" data-act="closeform" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-        <div class="field" style="margin-top:12px"><label>${L('الاسم بالعربي','Nom arabe')}</label><input id="fAr" value="${esc(S.form&&S.form.ar!=null?S.form.ar:(it?it.ar:''))}"></div>
-        <div class="field"><label>${L('الاسم بالفرنسي','Nom français')}</label><input id="fFr" value="${esc(S.form&&S.form.fr!=null?S.form.fr:(it?it.fr:''))}" dir="ltr"></div>
-        <div class="field"><label>${L('الوصف بالعربي','Description arabe')}</label><input id="fDar" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
-        <div class="field"><label>${L('الوصف بالفرنسي','Description française')}</label><input id="fDfr" value="${esc(S.form&&S.form.dfr!=null?S.form.dfr:(it?it.desc_fr:''))}" dir="ltr"></div>
+        <div class="field" style="margin-top:12px"><label>${L('الاسم بالعربي','Arabic name')}</label><input id="fAr" value="${esc(S.form&&S.form.ar!=null?S.form.ar:(it?it.ar:''))}"></div>
+        <div class="field"><label>${L('الاسم بالفرنسي','English name')}</label><input id="fFr" value="${esc(S.form&&S.form.en!=null?S.form.en:(it?(it.en||it.fr):''))}" dir="ltr"></div>
+        <div class="field"><label>${L('الوصف بالعربي','Arabic description')}</label><input id="fDar" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
+        <div class="field"><label>${L('الوصف بالفرنسي','English description')}</label><input id="fDfr" value="${esc(S.form&&S.form.den!=null?S.form.den:(it?(it.desc_en||it.desc_fr):''))}" dir="ltr"></div>
         <div class="field-2">
-          <div class="field"><label>${L('السعر','Prix')} (${m.currency.code})</label><input id="fPrice" type="number" step="0.25" min="0" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"></div>
-          <div class="field"><label>${L('القسم','Catégorie')}</label><select id="fCat">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
+          <div class="field"><label>${L('السعر','Price')} (${m.currency.code})</label><input id="fPrice" type="number" step="0.25" min="0" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"></div>
+          <div class="field"><label>${L('القسم','Category')}</label><select id="fCat">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
         </div>
-        <div class="field"><label>${L('وسم','Étiquette')}</label><select id="fTag">
+        <div class="field"><label>${L('وسم','Tag')}</label><select id="fTag">
           <option value="" ${!it||!it.tag?'selected':''}>—</option>
-          <option value="popular" ${it&&it.tag==='popular'?'selected':''}>${L('الأكثر طلباً','Populaire')}</option>
-          <option value="veg" ${it&&it.tag==='veg'?'selected':''}>${L('نباتي','Végé')}</option>
-          <option value="spicy" ${it&&it.tag==='spicy'?'selected':''}>${L('حار','Épicé')}</option>
+          <option value="popular" ${it&&it.tag==='popular'?'selected':''}>${L('الأكثر طلباً','Popular')}</option>
+          <option value="veg" ${it&&it.tag==='veg'?'selected':''}>${L('نباتي','Veg')}</option>
+          <option value="spicy" ${it&&it.tag==='spicy'?'selected':''}>${L('حار','Spicy')}</option>
         </select></div>
         <div class="field"><label>${L('الصورة','Photo')}</label>
           <div class="mod-grid" style="max-height:150px;overflow:auto">
-            <button class="mod ${!f.img&&!f.photo?'on':''}" data-act="pickphoto" data-val="none">${L('بلا صورة','Sans')}</button>
+            <button class="mod ${!f.img&&!f.photo?'on':''}" data-act="pickphoto" data-val="none">${L('بلا صورة','None')}</button>
             ${lib.map(i=>`<button class="mod ${f.img===i&&!f.photo?'on':''}" data-act="pickphoto" data-val="${i}" style="padding:0;width:44px;height:36px;border-radius:8px;overflow:hidden;background-image:var(--sprite);background-size:600% 700%;background-position:calc(${i%6} * 20%) calc(${Math.floor(i/6)} * 16.6667%)"></button>`).join('')}
           </div>
-          <input id="fPhoto" placeholder="${L('أو رابط صورة (https://…)','ou URL d’image')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
+          <input id="fPhoto" placeholder="${L('أو رابط صورة (https://…)','or image URL')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
         </div>
         <div class="row" style="gap:8px;margin-top:6px">
           <button class="btn btn-primary" data-act="saveitem">${t('save')}</button>
-          ${isNew?'':`<button class="btn btn-ghost" data-act="delitem" data-val="${it.id}">${L('حذف الصنف','Supprimer')}</button>`}
+          ${isNew?'':`<button class="btn btn-ghost" data-act="delitem" data-val="${it.id}">${L('حذف الصنف','Delete')}</button>`}
         </div>
-        <div class="tiny muted" style="margin-top:10px">${L('«خلص اليوم» يخفي الصنف مؤقتاً — استعمل مفتاح التوفّر باللائحة. الحذف نهائي.','«Épuisé» masque temporairement ; la suppression est définitive.')}</div>
+        <div class="tiny muted" style="margin-top:10px">${L('«خلص اليوم» يخفي الصنف مؤقتاً — استعمل مفتاح التوفّر باللائحة. الحذف نهائي.','"Sold out" hides it temporarily; deleting is permanent.')}</div>
       </div>
     </div></div>`;
   applyDigits();
@@ -1861,36 +1893,36 @@ function testPhoto(url,cb){
 function saveItemForm(){
   const f=S.form; if(!f)return;
   const ar=($('#fAr')||{}).value?.trim()||'';
-  const fr=($('#fFr')||{}).value?.trim()||'';
+  const en=($('#fFr')||{}).value?.trim()||'';
   let price=Number(($('#fPrice')||{}).value)||0;
   const cat=($('#fCat')||{}).value||f.cat;
   const tag=($('#fTag')||{}).value||'';
   const photo=($('#fPhoto')||{}).value?.trim()||'';
   const desc_ar=($('#fDar')||{}).value?.trim()||'';
-  const desc_fr=($('#fDfr')||{}).value?.trim()||'';
+  const desc_en=($('#fDfr')||{}).value?.trim()||'';
   if(!ar){toast(t('required'));return}
-  if(photo&&!/^https?:\/\//i.test(photo)){toast(L('رابط الصورة لازم يبلّش بـ https','Le lien doit commencer par https'));return}
-  if(!isFinite(price)||price<=0){toast(L('السعر لازم يكون رقم أكبر من صفر','Le prix doit être un nombre positif'));return}
+  if(photo&&!/^https?:\/\//i.test(photo)){toast(L('رابط الصورة لازم يبلّش بـ https','The link must start with https'));return}
+  if(!isFinite(price)||price<=0){toast(L('السعر لازم يكون رقم أكبر من صفر','The price must be a positive number'));return}
   const dp=(CUR[S.menu.currency.code]||{dp:2}).dp;
   const rounded=Number(price.toFixed(dp));
   if(Math.abs(rounded-price)>1e-9){
     if(!confirm(L(`العملة ${S.menu.currency.code} ما بتقبل كسور بهالدقة — منحفظ ${rounded}؟`,
-                  `La devise ${S.menu.currency.code} n’accepte pas cette précision — enregistrer ${rounded} ?`)))return;
+                  `The currency ${S.menu.currency.code} does not accept this precision — save ${rounded}?`)))return;
     price=rounded;
   }
   const commit=()=>API.saveMenu(m=>{
     let it=f.id?m.items.find(x=>x.id===f.id):null;
     if(!it){
-      it={id:'x'+Date.now().toString(36), cat, ar:'', fr:'', desc_ar:'', desc_fr:'', price:0, available:true, tag:'', alias:[], img:null};
+      it={id:'x'+Date.now().toString(36), cat, ar:'', en:'', desc_ar:'', desc_en:'', price:0, available:true, tag:'', alias:[], img:null};
       m.items.push(it);
     }
-    Object.assign(it,{cat,ar,fr,desc_ar,desc_fr,price,tag,photo:photo||'',img:f.img});
+    Object.assign(it,{cat,ar,en,desc_ar,desc_en,price,tag,photo:photo||'',img:f.img});
     if(!fr)it.fr=ar;
   }).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
   if(!photo){commit();return}
-  toast(L('عم نتأكد من الصورة…','Vérification de l’image…'));
+  toast(L('عم نتأكد من الصورة…','Checking the image…'));
   testPhoto(photo,ok=>{
-    if(!ok){toast(L('رابط الصورة ما فتح — جرّب رابط تاني أو اختار من المكتبة','Le lien de l’image ne charge pas — essayez-en un autre'));return}
+    if(!ok){toast(L('رابط الصورة ما فتح — جرّب رابط تاني أو اختار من المكتبة','The image link does not load — try another'));return}
     commit();
   });
 }
@@ -1908,7 +1940,7 @@ function viewSettings(){
       <div class="field"><label>${t('secondary')}</label><select id="secCode">${['','LBP','USD','EUR','AED','SAR','QAR','KWD','EGP'].map(c=>`<option value="${c}" ${m.secondary&&m.secondary.code===c?'selected':''}>${c||'—'}</option>`).join('')}</select></div>
     </div>
     <div class="field"><label>${t('rate')} (1 ${m.currency.code} = ?)</label><input id="secRate" type="number" value="${m.secondary?m.secondary.rate:''}"></div>
-    <div class="row"><span class="sm muted">${L('معاينة','Aperçu')}:</span><span class="b">${priceBase(10,m,S.lang)}</span>
+    <div class="row"><span class="sm muted">${L('معاينة','Preview')}:</span><span class="b">${priceBase(10,m,S.lang)}</span>
       ${priceAlt(10,m,S.lang)?`<span class="price-alt">≈ ${priceAlt(10,m,S.lang)}</span>`:''}</div>
   </div>
   <div class="card">
@@ -1917,39 +1949,39 @@ function viewSettings(){
       <div class="field"><label>${t('deliveryFee')}</label><input id="setFee" type="number" step="0.25" value="${m.delivery.fee}"></div>
       <div class="field"><label>${t('minOrder')}</label><input id="setMin" type="number" step="0.5" value="${m.delivery.min}"></div>
     </div>
-    <div class="field"><label>${L('رقم المطعم','Téléphone')}</label><input id="setPhone" value="${esc(m.phone)}" dir="ltr"></div>
+    <div class="field"><label>${L('رقم المطعم','Phone')}</label><input id="setPhone" value="${esc(m.phone)}" dir="ltr"></div>
     <div class="field-2">
-      <div class="field"><label>${L('البلد','Pays')}</label><select id="setCountry">${Object.keys(COUNTRY_TZ).map(c=>`<option value="${c}" ${m.country===c?'selected':''}>${c}</option>`).join('')}</select></div>
-      <div class="field"><label>${L('التوقيت','Fuseau horaire')}</label><select id="setTz">${TZ_LIST.map(z=>`<option value="${z}" ${m.tz===z?'selected':''}>${z}</option>`).join('')}</select></div>
+      <div class="field"><label>${L('البلد','Country')}</label><select id="setCountry">${Object.keys(COUNTRY_TZ).map(c=>`<option value="${c}" ${m.country===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label>${L('التوقيت','Timezone')}</label><select id="setTz">${TZ_LIST.map(z=>`<option value="${z}" ${m.tz===z?'selected':''}>${z}</option>`).join('')}</select></div>
     </div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('كل الأوقات والتواريخ بتظهر بتوقيت المطعم.','Toutes les heures sont affichées dans le fuseau du restaurant.')}</div>
-    <div class="field"><label>${L('إيقاف الطلبات مؤقتاً','Suspendre les commandes')}</label>
+    <div class="tiny muted" style="margin-bottom:10px">${L('كل الأوقات والتواريخ بتظهر بتوقيت المطعم.','All times are shown in the restaurant timezone.')}</div>
+    <div class="field"><label>${L('إيقاف الطلبات مؤقتاً','Pause orders')}</label>
       <div class="row" style="gap:10px;flex-wrap:wrap">
         <button class="sw ${m.paused&&m.paused.on?'on':''}" data-act="togglepause" aria-label="pause"></button>
-        <input id="pauseReason" placeholder="${L('السبب (مثلاً: مطبخ مليان)','Motif')}" value="${esc(m.paused&&m.paused.reason||'')}" style="flex:1;min-width:140px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
+        <input id="pauseReason" placeholder="${L('السبب (مثلاً: مطبخ مليان)','Reason')}" value="${esc(m.paused&&m.paused.reason||'')}" style="flex:1;min-width:140px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
       </div></div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>
   <div class="card">
-    <div class="card-head"><h2>${L('الدفع','Paiement')}</h2></div>
+    <div class="card-head"><h2>${L('الدفع','Payment')}</h2></div>
     <div class="row-between" style="padding:2px 0 12px"><div class="col" style="gap:2px">
-      <div class="b">${L('الدفع عند التسليم','Paiement à la livraison')}</div>
-      <div class="tiny muted">${L('الزبون بيدفع كاش للمندوب','Le client paie en espèces au livreur')}</div></div>
+      <div class="b">${L('الدفع عند التسليم','Cash on delivery')}</div>
+      <div class="tiny muted">${L('الزبون بيدفع كاش للمندوب','The customer pays the driver in cash')}</div></div>
       <button class="sw ${payCfg(m).cash?'on':''}" data-act="togglecash" aria-label="cash"></button></div>
-    <div class="field"><label>${L('رابط الدفع (اختياري)','Lien de paiement (facultatif)')}</label>
+    <div class="field"><label>${L('رابط الدفع (اختياري)','Payment link (optional)')}</label>
       <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
-    <div class="field"><label>${L('اسم طريقة الدفع','Nom du moyen de paiement')}</label>
-      <input id="payLabel" placeholder="${L('اسم يظهر للزبون','Nom vu par le client')}" value="${esc(payCfg(m).label)}"></div>
-    <div class="field"><label>${L('رقم محفظة Whish Money (لبنان)','Numéro Whish Money (Liban)')}</label>
+    <div class="field"><label>${L('اسم طريقة الدفع','Payment method name')}</label>
+      <input id="payLabel" placeholder="${L('اسم يظهر للزبون','Name the customer sees')}" value="${esc(payCfg(m).label)}"></div>
+    <div class="field"><label>${L('رقم محفظة Whish Money (لبنان)','Whish Money number (Lebanon)')}</label>
       <input id="payWhish" dir="ltr" inputmode="tel" placeholder="+961 3 123 456" value="${esc(payCfg(m).whish?fmtWhish(payCfg(m).whish):'')}"></div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('رقم المحفظة تبعت المطعم — الزبون بيحوّل عليه المبلغ، وانت بتأكد الدفع من الطلبات.','Le numéro de l’établissement — le client y envoie le montant, et vous confirmez depuis les commandes.')}</div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('رقم المحفظة تبعت المطعم — الزبون بيحوّل عليه المبلغ، وانت بتأكد الدفع من الطلبات.','The restaurant number — the customer sends the amount there, and you confirm from the orders.')}</div>
     <div class="field-2">
-      <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note au client (ar)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
-      <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note au client (fr)')}</label><input id="payNoteFr" value="${esc(m.payment_fr||'')}"></div>
+      <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note to the customer (AR)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
+      <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note to the customer (EN)')}</label><input id="payNoteFr" value="${esc(m.payment_en||m.payment_fr||'')}"></div>
     </div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصله لصفحة الدفع تبعتك، وانت بتأكد الدفع من الطلبات لما توصلك الفلوس.','Si vous collez un lien de paiement, le client peut payer en ligne après avoir confirmé — le lien l’emmène vers votre page de paiement, et vous confirmez le paiement depuis les commandes quand l’argent arrive.')}</div>
-    <div class="pay-locked"><span>${L('بطاقة / Apple Pay','Carte / Apple Pay')}</span><span class="pay-soon">${L('قريباً','bientôt')}</span></div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('الدفع بالبطاقة بدو حساب دفع للمطعم — بينفعّل لما نربطو.','Le paiement par carte exige un compte de paiement du restaurant — activable dès qu’il est branché.')}</div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصله لصفحة الدفع تبعتك، وانت بتأكد الدفع من الطلبات لما توصلك الفلوس.','If you paste a payment link, the customer can pay online after confirming — the link takes them to your payment page, and you confirm the payment from the orders when the money arrives.')}</div>
+    <div class="pay-locked"><span>${L('بطاقة / Apple Pay','Card / Apple Pay')}</span><span class="pay-soon">${L('قريباً','soon')}</span></div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('الدفع بالبطاقة بدو حساب دفع للمطعم — بينفعّل لما نربطو.','Card payment needs a payment account for the restaurant — it can be switched on once connected.')}</div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>`;
 }
@@ -1963,20 +1995,20 @@ const API={
     const draft=clone(S.menu);
     mutator(draft); draft.at=now();
     const r=await api('/menu',{method:'PUT',body:{menu:draft}});
-    if(!r.ok){toast(r.status===403?L('بس صاحب المطعم بيعدّل المنيو','Seul le propriétaire modifie le menu'):L('النشر فشل — ما تغيّر شي','Publication échouée — rien n\u2019a changé'));return false}
+    if(!r.ok){toast(r.status===403?L('بس صاحب المطعم بيعدّل المنيو','Only the owner can change the menu'):L('النشر فشل — ما تغيّر شي','Publish failed — nothing changed'));return false}
     S.menu=draft; LS.set(keyOf('menu'),draft);
     toast(t('saved')); return true;
   },
   async setStatus(order,st){
     if(!(this.can('owner')||this.can('cashier')))return this.refuse();
     const r=await api('/orders/'+order.id,{method:'PATCH',body:{status:st}});
-    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Serveur muet — rien n\u2019a changé'):L('ما زبط التحديث','Mise à jour échouée'));return false}
+    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Server silent — nothing changed'):L('ما زبط التحديث','Update failed'));return false}
     order.status=st; renderAdmin(); return true;
   },
   async setPaid(order,paid){
     if(!(this.can('owner')||this.can('cashier')))return this.refuse();
     const r=await api('/orders/'+order.id,{method:'PATCH',body:{paid:!!paid}});
-    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Serveur muet — rien n\u2019a changé'):L('ما زبط التحديث','Mise à jour échouée'));return false}
+    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Server silent — nothing changed'):L('ما زبط التحديث','Update failed'));return false}
     order.paid=!!paid; renderAdmin(); return true;
   }
 };
@@ -1993,59 +2025,59 @@ function renderLanding(){
   $('#app').innerHTML=`<div class="lp">
   <div class="wrap"><div class="topbar" style="position:static;background:none;border:0;backdrop-filter:none"><div class="topbar-in">
     <div class="brandmark">س</div><div class="brand-name">Sofra · سفرة</div><div class="spacer"></div>
-    <button class="icon-btn" data-act="lang">${S.lang==='ar'?'FR':'ع'}</button>
+    <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
   </div></div>
   <section class="lp-hero">
     <div>
-      <span class="lp-kicker"> ${L('منيو رقمي + طلبات دليفري','Menu digital + commandes')}</span>
-      <h1>${L('مطعمك عالإنترنت<br>بلا تطبيق، وبلا عمولة','Votre restaurant en ligne<br>sans app, sans commission')}</h1>
+      <span class="lp-kicker"> ${L('منيو رقمي + طلبات دليفري','Digital menu + orders')}</span>
+      <h1>${L('مطعمك عالإنترنت<br>بلا تطبيق، وبلا عمولة','Your restaurant online<br>no app, no commission')}</h1>
       <p class="lede">${L('صفحة وحدة لمطعمك، بتحطها بالبيو وبالواتساب. الزبون يفتحها، يشوف المنيو بالصور، ويطلب بكبسات — والبوت يحكي معه بالعربي والفرنسي. الطلبات توصلك عالوحة فوراً.',
-        'Une page pour votre restaurant, à mettre en bio. Le client voit le menu, commande en quelques touches, et l\'assistant parle arabe et français. Les commandes arrivent aussitôt sur votre tableau de bord.')}</p>
+        'A page for your restaurant, ready for your bio. The customer sees the menu, orders in a few taps, and the assistant speaks Arabic and English. Orders land on your dashboard at once.')}</p>
       <div class="lp-cta">
-        <a class="btn btn-primary" href="?r=${demo.slug}">${L('جرّب صفحة الزبون','Voir la page client')} </a>
-        <a class="btn btn-ghost" href="?r=${demo.slug}&v=admin">${L('لوحة المطعم','Tableau de bord')}</a>
+        <a class="btn btn-primary" href="?r=${demo.slug}">${L('جرّب صفحة الزبون','See the customer page')} </a>
+        <a class="btn btn-ghost" href="?r=${demo.slug}&v=admin">${L('لوحة المطعم','Dashboard')}</a>
       </div>
       <div class="row" style="margin-top:18px;gap:16px;flex-wrap:wrap">
-        <div class="sm muted"> ${L('بلا تحميل تطبيق','Sans téléchargement')}</div>
-        <div class="sm muted"> ${L('عربي وفرنسي','Arabe et français')}</div>
-        <div class="sm muted"> ${L('دولار وليرة','Dollar et livre')}</div>
+        <div class="sm muted"> ${L('بلا تحميل تطبيق','No download')}</div>
+        <div class="sm muted"> ${L('عربي وفرنسي','Arabic and English')}</div>
+        <div class="sm muted"> ${L('دولار وليرة','Dollar and lira')}</div>
       </div>
     </div>
     <div class="lp-shot"><div class="frame">
       <div class="lp-hero-img" data-lphero="1"></div>
       <div class="lp-hero-veil"></div>
       <div class="lp-hero-txt"><div class="b" style="font-size:15px">${L('مطعم أبو خليل','Abou Khalil')}</div>
-        <div class="tiny" style="opacity:.85">${L('مشاوي ومازة · الميناء','Grillades et mezzés')}</div></div>
+        <div class="tiny" style="opacity:.85">${L('مشاوي ومازة · الميناء','Grills and meze')}</div></div>
       <div class="lp-hero-rows">
         ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="background-image:var(--sprite);background-size:600% 700%;background-position:calc(${(i*5+1)%6} * 20%) calc(${Math.floor((i*5+1)/6)} * 16.6667%)"></span>
-          <span class="lp-row-name">${L(['حمص بالطحينة','شيش طاووق','شاورما دجاج'][i],['Houmous','Chich taouk','Chawarma'][i])}</span>
+          <span class="lp-row-name">${L(['حمص بالطحينة','شيش طاووق','شاورما دجاج'][i],['Houmous','Shish taouk','Shawarma'][i])}</span>
           <span class="lp-row-price">${L(['3.50','9.00','4.00'][i],['3.50','9.00','4.00'][i])}</span></div>`).join('')}
-        <div class="lp-row lp-cta-row"><span>${L('اطلب بكبسات','Commander')}</span><span class="lp-plus">+</span></div>
+        <div class="lp-row lp-cta-row"><span>${L('اطلب بكبسات','Order')}</span><span class="lp-plus">+</span></div>
       </div>
     </div></div>
   </section>
   <section class="lp-feats">
-    <div class="feat"><div class="ic"></div><h3>${L('بوت بيطلب بكبسات','Commande en touches')}</h3>
-      <p>${L('الزبون ما بيحتاج يكتب ولا حرف: أقسام، أصناف، كمية، تعديلات، وتأكيد.','Le client ne tape rien : catégories, plats, quantité, modifications, confirmation.')}</p></div>
-    <div class="feat"><div class="ic"></div><h3>${L('لوحة تحكم وتذاكر مطبخ','Tableau de bord et tickets')}</h3>
-      <p>${L('الطلبات توصل فوراً، تنقبل، تنطبع كتذكرة مطبخ واضحة، وتتابع حالتها.','Les commandes arrivent, sont acceptées, imprimées en ticket cuisine clair.')}</p></div>
-    <div class="feat"><div class="ic"></div><h3>${L('إشعارات ما بتضيع','Notifications fiables')}</h3>
-      <p>${L('كل طلب إله إشعار لصاحب المطعم، بيضل غير مقروء لحتى ينفتح.','Chaque commande crée une notification pour le propriétaire, non lue jusqu\'à ouverture.')}</p></div>
+    <div class="feat"><div class="ic"></div><h3>${L('بوت بيطلب بكبسات','Order in taps')}</h3>
+      <p>${L('الزبون ما بيحتاج يكتب ولا حرف: أقسام، أصناف، كمية، تعديلات، وتأكيد.','The customer types nothing: categories, dishes, quantity, changes, confirmation.')}</p></div>
+    <div class="feat"><div class="ic"></div><h3>${L('لوحة تحكم وتذاكر مطبخ','Dashboard and tickets')}</h3>
+      <p>${L('الطلبات توصل فوراً، تنقبل، تنطبع كتذكرة مطبخ واضحة، وتتابع حالتها.','Orders arrive, are accepted, printed on a clear kitchen ticket.')}</p></div>
+    <div class="feat"><div class="ic"></div><h3>${L('إشعارات ما بتضيع','Reliable notifications')}</h3>
+      <p>${L('كل طلب إله إشعار لصاحب المطعم، بيضل غير مقروء لحتى ينفتح.','Every order creates a notification for the owner, unread until opened.')}</p></div>
   </section>
   <section class="demo-card">
-    <div><h2>${L('شوفها عالحي','En direct')}</h2>
-      <p>${L('مطعمين على نفس المنصة، كل واحد بصفحته ومنيوه وعملته وموظفينه. جرّب الاثنين.','Deux restaurants sur la même plateforme : chacun sa page, son menu, sa devise et son équipe.')}</p></div>
+    <div><h2>${L('شوفها عالحي','Live')}</h2>
+      <p>${L('مطعمين على نفس المنصة، كل واحد بصفحته ومنيوه وعملته وموظفينه. جرّب الاثنين.','Two restaurants on one platform: each with its own page, menu, currency and team.')}</p></div>
     <div class="demo-links">
       ${REG.restaurants.map(r=>{
         const seed=r.slug==='abou-khalil'?S.menu:null;
-        return `<a href="?r=${r.slug}">${ICON('cart',16)} ${r.slug==='abou-khalil'?L('أبو خليل — مشاوي','Abou Khalil — grillades'):L('حلويات الشرق — حلويات','Chark — pâtisserie')}</a>
-        <a href="?r=${r.slug}&v=admin">${ICON('orders',16)} ${L('لوحة','Tableau')} ${r.slug==='abou-khalil'?'أبو خليل':'الشرق'}</a>`;
+        return `<a href="?r=${r.slug}">${ICON('cart',16)} ${r.slug==='abou-khalil'?L('أبو خليل — مشاوي','Abou Khalil — grills'):L('حلويات الشرق — حلويات','Chark — pastry')}</a>
+        <a href="?r=${r.slug}&v=admin">${ICON('orders',16)} ${L('لوحة','Dashboard')} ${r.slug==='abou-khalil'?'أبو خليل':'الشرق'}</a>`;
       }).join('')}
-      <div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Les codes d\'accès sont remis au restaurant, jamais publiés.')}</div>
+      <div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Access codes are given to the restaurant, never published.')}</div>
     </div>
   </section>
-  <div class="foot"><span>Sofra · سفرة — ${L('منتج من By Ezzat','un produit By Ezzat')}</span>
-    <a href="mailto:Ezzatt.sayed@gmail.com">${L('تواصل للأسعار','Contact et tarifs')}</a></div>
+  <div class="foot"><span>Sofra · سفرة — ${L('منتج من By Ezzat','a product by Ezzat')}</span>
+    <a href="mailto:Ezzatt.sayed@gmail.com">${L('تواصل للأسعار','Contact and pricing')}</a></div>
   </div></div>`;
   paintLandingHero();
 }
@@ -2057,7 +2089,7 @@ function handleAct(act,val){
     if(head==='cat'||head==='info'||head==='item'){act=head;val=tail}
   }
   switch(act){
-    case 'lang': S.lang=S.lang==='ar'?'fr':'ar'; LS.set('sofra:lang',S.lang); render(); return;
+    case 'lang': S.lang=S.lang==='ar'?'en':'ar'; LS.set('sofra:lang',S.lang); if(S.view==='public'&&!S.msgs.some(x=>x.who==='user'))AI.greet(); render(); return;
     case 'jump': {const el=document.getElementById('cat-'+val); if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); setActiveCat(val); return}
     case 'item': openItem(val); return;
     case 'noop': toast(t('unavailable')); return;
@@ -2072,21 +2104,21 @@ function handleAct(act,val){
       S.sheet.note=($('#itemNote')||{}).value||''; renderSheet(); return}
     case 'additem': {
       if(!S.sheet)return;
-      {const _it=byId(S.sheet.item); if(_it&&!_it.available){toast(L('هالصنف غير متوفر اليوم','Ce plat est épuisé'));return}}
+      {const _it=byId(S.sheet.item); if(_it&&!_it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}}
       const note=dedupeNote([...S.sheet.mods, ($('#itemNote')||{}).value||''].filter(Boolean).join(' · '));
       const it=byId(S.sheet.item);
       addToCart(it.id,S.sheet.qty,note);
       const n=note?` (${note})`:'';
       pushBot(L(`زدتلك ${S.sheet.qty} × ${esc(it.ar)}${esc(n)}. بتحب تزيد شي؟`,
-                `Ajouté : ${S.sheet.qty} × ${esc(it.fr)}${esc(n)}. Autre chose ?`),
-        [{label:L(' إتمام الطلب',' Commander'),act:'cart'},{label:L(' كمّل من المنيو',' Continuer'),act:'menu'}]);
+                `Added: ${S.sheet.qty} × ${esc(it.en)}${esc(n)}. Anything else?`),
+        [{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' كمّل من المنيو',' Continue'),act:'menu'}]);
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
       updateCartBar();
       const addBtn=document.querySelector('[data-act="additem"]');
       if(addBtn){
         if(!addBtn.dataset.label)addBtn.dataset.label=addBtn.innerHTML;
         addBtn.classList.add('added');
-        addBtn.innerHTML=L('أضفناها','Ajouté')+' ✓';
+        addBtn.innerHTML=L('أضفناها','Added')+' ✓';
         clearTimeout(S.addT);
         S.addT=setTimeout(()=>{const b2=document.querySelector('[data-act="additem"]');
           if(b2&&b2.dataset.label){b2.classList.remove('added');b2.innerHTML=b2.dataset.label}},1500);
@@ -2108,18 +2140,18 @@ function handleAct(act,val){
     case 'pay': {
       if(!S.checkout)return;
       const pm=payMethods(S.menu).find(x=>x.id===val); if(!pm)return;
-      if(!pm.on){toast(L('الدفع الإلكتروني مو مفعّل بعد على هالمطعم','Le paiement en ligne n’est pas encore activé pour ce restaurant'));return}
+      if(!pm.on){toast(L('الدفع الإلكتروني مو مفعّل بعد على هالمطعم','Online payment is not enabled for this restaurant yet'));return}
       syncCust(); S.checkout.pay=pm.id; renderCheckout(); return;
     }
     case 'closepay': closeTopSheet(); return;
     case 'copywhish': {
       const c=payCfg(S.menu), num=fmtWhish(c.whish);
-      try{navigator.clipboard.writeText(num); toast(L('انتسخ الرقم','Numéro copié'))}catch(e){toast(num)}
+      try{navigator.clipboard.writeText(num); toast(L('انتسخ الرقم','Number copied'))}catch(e){toast(num)}
       return;
     }
     case 'copylink': {
       const c=payCfg(S.menu);
-      try{navigator.clipboard.writeText(c.link); toast(L('انتسخ الرابط','Lien copié'))}catch(e){toast(c.link)}
+      try{navigator.clipboard.writeText(c.link); toast(L('انتسخ الرابط','Link copied'))}catch(e){toast(c.link)}
       return;
     }
     case 'paynow': {const o=S.track; if(o)openPaySheet(o); return}
@@ -2154,7 +2186,7 @@ function handleAct(act,val){
       const prices={}; let bad=false;
       const dp=(CUR[S.menu.currency.code]||{dp:2}).dp;
       $$('[data-price]').forEach(i=>{const v=Number(i.value); if(!isFinite(v)||v<=0){bad=true;return} prices[i.dataset.price]=Number(v.toFixed(dp))});
-      if(bad){toast(L('في سعر غلط — لازم رقم أكبر من صفر','Un prix est invalide — nombre positif attendu'));return}
+      if(bad){toast(L('في سعر غلط — لازم رقم أكبر من صفر','A price is invalid — positive number expected'));return}
       API.saveMenu(m=>{m.items.forEach(i=>{if(prices[i.id]!=null)i.price=prices[i.id]})}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
@@ -2168,11 +2200,11 @@ function handleAct(act,val){
       const payLink=(($('#payLink')||{}).value||'').trim();
       const payWhishRaw=(($('#payWhish')||{}).value||'').trim();
       const payWhish=payWhishRaw?normWhish(payWhishRaw):'';
-      if(payWhishRaw&&!payWhish){toast(L('رقم المحفظة مش صحيح — لازم رقم موبايل لبناني (مثلاً 03 123 456)','Numéro invalide — un mobile libanais (ex. 03 123 456)'));return}
+      if(payWhishRaw&&!payWhish){toast(L('رقم المحفظة مش صحيح — لازم رقم موبايل لبناني (مثلاً 03 123 456)','Invalid number — a Lebanese mobile (e.g. 03 123 456)'));return}
       const payLabelTxt=(($('#payLabel')||{}).value||'').trim();
       const noteAr=(($('#payNoteAr')||{}).value||'').trim();
       const noteFr=(($('#payNoteFr')||{}).value||'').trim();
-      if(payLink&&!/^https:\/\/[^\s]+$/i.test(payLink)){toast(L('رابط الدفع لازم يكون https:// كامل — ما حفظنا شي','Le lien doit être une adresse https:// complète — rien n’a été enregistré'));return}
+      if(payLink&&!/^https:\/\/[^\s]+$/i.test(payLink)){toast(L('رابط الدفع لازم يكون https:// كامل — ما حفظنا شي','The link must be a complete https:// address — nothing was saved'));return}
       API.saveMenu(m=>{m.currency={code,dp:(CUR[code]||{dp:2}).dp};
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
         m.delivery.fee=fee;m.delivery.min=min;m.phone=phone;m.country=country;m.tz=tz;
@@ -2182,7 +2214,7 @@ function handleAct(act,val){
     }
     case 'togglepause': {const cur=S.menu.paused&&S.menu.paused.on;
       const reason=($('#pauseReason')||{}).value||'';
-      API.saveMenu(m=>{m.paused={on:!cur,reason:reason||L('مشغولين حالياً','trop de commandes'),until:null}}).then(ok=>{if(ok)renderAdmin()});
+      API.saveMenu(m=>{m.paused={on:!cur,reason:reason||L('مشغولين حالياً','too many orders'),until:null}}).then(ok=>{if(ok)renderAdmin()});
       return}
     case 'newitem': openItemForm(null,val); return;
     case 'edititem': openItemForm(val,null); return;
@@ -2190,7 +2222,7 @@ function handleAct(act,val){
     case 'pickphoto': {
       if(!S.form)return;
       const g=id=>{const e=$('#'+id);return e?e.value:undefined};
-      const snap={ar:g('fAr'),fr:g('fFr'),dar:g('fDar'),dfr:g('fDfr'),price:g('fPrice'),cat:g('fCat'),tag:g('fTag'),photo:g('fPhoto')};
+      const snap={ar:g('fAr'),en:g('fFr'),dar:g('fDar'),den:g('fDfr'),price:g('fPrice'),cat:g('fCat'),tag:g('fTag'),photo:g('fPhoto')};
       Object.keys(snap).forEach(k=>{if(snap[k]!==undefined)S.form[k]=snap[k]});
       if(val==='none'){S.form.img=null;S.form.photo=''}
       else {S.form.img=Number(val);S.form.photo=''}
@@ -2201,7 +2233,7 @@ function handleAct(act,val){
     case 'delitem': {
       const id=val;
       {const _d=S.menu.items.find(x=>x.id===id);
-       if(!confirm(L(`نحذف «${_d?_d.ar:id}» نهائياً؟ ما في رجعة.`,`Supprimer «${_d?_d.fr:id}» définitivement ?`)))return}
+       if(!confirm(L(`نحذف «${_d?_d.ar:id}» نهائياً؟ ما في رجعة.`,`Delete "${_d?_d.en:id}" permanently?`)))return}
       API.saveMenu(m=>{m.items=m.items.filter(x=>x.id!==id)}).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
       return;
     }
@@ -2286,13 +2318,13 @@ function applySprite(){
   }catch(e){}
 }
 function renderShell(entry){
-  const name=(S.lang==='ar'?entry.name_ar:entry.name_fr)||'';
+  const name=(S.lang==='ar'?entry.name_ar:(entry.name_en||entry.name_fr))||'';
   document.querySelector('#app').innerHTML=`<div class="topbar"><div class="wrap topbar-in">
       <div class="brandmark sk-mark"></div>
       <div class="col" style="min-width:0;flex:1"><div class="sk-line w40"></div><div class="sk-line w25"></div></div>
     </div></div>
     <header class="hero"><div class="hero-img sk-hero"></div></header>
-    <div class="wrap"><div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل المنيو…','Chargement de la carte…')}</div>${skelCards(3)}</div></div>`;
+    <div class="wrap"><div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل المنيو…','Loading the menu…')}</div>${skelCards(3)}</div></div>`;
 }
 async function boot(){
   applySprite();
@@ -2310,12 +2342,12 @@ async function boot(){
   S.orders=LS.get(keyOf('orders'),[]);
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
-  document.title=(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)+' · Sofra';
+  document.title=(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))+' · Sofra';
   const og=(p,v)=>{let e=document.querySelector('meta[property="'+p+'"]');if(!e){e=document.createElement('meta');e.setAttribute('property',p);document.head.appendChild(e)}e.setAttribute('content',v)};
-  og('og:title',(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr));
-  og('og:description',(S.lang==='ar'?S.menu.tagline_ar:S.menu.tagline_fr));
+  og('og:title',(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr)));
+  og('og:description',(S.lang==='ar'?S.menu.tagline_ar:(S.menu.tagline_en||S.menu.tagline_fr)));
   og('og:type','website');
-  let d=document.createElement('meta');d.name='description';d.content=(S.lang==='ar'?S.menu.tagline_ar:S.menu.tagline_fr);document.head.appendChild(d);
+  let d=document.createElement('meta');d.name='description';d.content=(S.lang==='ar'?S.menu.tagline_ar:(S.menu.tagline_en||S.menu.tagline_fr));document.head.appendChild(d);
   const oid=q.get('o'), tok=q.get('t');
   if(q.get('v')==='admin'){
     S.role=SS.get(keyOf('role'),'');
@@ -2326,7 +2358,7 @@ async function boot(){
   AI.greet();
   renderPublic();
   if(S.dropped&&S.dropped.length){
-    toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(S.dropped)+' — plus disponible'));
+    toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(S.dropped)+' — no longer available'));
     S.dropped=[];
   }
   if(oid&&tok) loadTracked(oid,tok);
@@ -2356,11 +2388,11 @@ async function applyMenuUpdate(){
   }
   if(S.sheet&&(!byId(S.sheet.item)||byId(S.sheet.item).available===false)){
     S.sheet=null; const h=$('#sheet'); if(h)h.innerHTML='';
-    toast(L('الصنف اللي كنت عم تشوفه تغيّر','Le plat que vous regardiez a changé'));
+    toast(L('الصنف اللي كنت عم تشوفه تغيّر','The dish you were looking at changed'));
   }
   renderPublic();
-  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
-  else toast(L('المنيو تحدّث','Le menu a été mis à jour'));
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
+  else toast(L('المنيو تحدّث','The menu was updated'));
 }
 function subscribeMenuLive(){
   if(S.menuTimer)clearInterval(S.menuTimer);
@@ -2378,4 +2410,4 @@ boot();
 
 </script>
 </body>
-        </html>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              </html>
