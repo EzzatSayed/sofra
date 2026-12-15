@@ -1540,7 +1540,7 @@ function toast(msg){
 /* ---------- customer order tracking (no account, status token in the link) ---------- */
 const ST={new:'received',preparing:'preparing',ready:'ready',onway:'onway',delivered:'delivered'};
 const ST_LABEL={ar:{received:'تم استلام الطلب',preparing:'قيد التحضير',ready:'جاهز',onway:'بالطريق إليك',delivered:'تم التسليم'},
-                fr:{received:'Commande reçue',preparing:'En préparation',ready:'Prête',onway:'En route',delivered:'Livrée'}};
+                en:{received:'Order received',preparing:'Being prepared',ready:'Ready',onway:'On the way',delivered:'Delivered'}};
 function stLabel(st){return (ST_LABEL[S.lang]||ST_LABEL.ar)[ST[st]||st]||st}
 function trackOrder(order){
   S.track=order;
@@ -1632,7 +1632,7 @@ function orderCard(o){
   if(canWork){
     if(o.status==='new')acts.push(`<button class="btn btn-primary btn-sm" data-act="accept" data-val="${o.id}">▶ ${t('accept')}</button>`);
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
-    if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${S.lang==='ar'?'بالطريق':'En route'}</button>`);
+    if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
     if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
     acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
@@ -1758,7 +1758,7 @@ function viewOrders(){
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
-        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',S.lang==='ar'?'بالطريق':'En route']].map(f=>
+        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')]].map(f=>
           `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]}</button>`).join('')}
       </div>
     </div>
@@ -1788,7 +1788,7 @@ function viewNotifs(){
     html+=`<div class="grp"><h3>${label}</h3><span class="n">${list.length}</span></div>${list.map(item).join('')}`;
   }
   const rest=all.filter(o=>!['new','preparing','ready','onway'].includes(o.status));
-  if(rest.length){html+=`<div class="grp"><h3>${S.lang==='ar'?'مكتملة':'Terminées'}</h3><span class="n">${rest.length}</span></div>${rest.slice(0,8).map(item).join('')}`}
+  if(rest.length){html+=`<div class="grp"><h3>${L('مكتملة','Completed')}</h3><span class="n">${rest.length}</span></div>${rest.slice(0,8).map(item).join('')}`}
   if(!any&&!rest.length)html+= S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3,'notif');
   return html;
 }
@@ -2410,4 +2410,4 @@ boot();
 
 </script>
 </body>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              </html>
+</html>
