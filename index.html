@@ -2032,6 +2032,9 @@ function renderPlatform(){
     <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
       ${rows.length?rows.map(r=>`<div class="ed-row"><div class="col" style="gap:0"><div class="b sm">${esc(r.name)}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button></div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
     </div>
+    <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('المستخدمين','Users')}</h2></div>
+      ${(S.platUsers||[]).length?(S.platUsers||[]).map(u=>`<div class="ed-row"><div class="col" style="gap:0"><div class="b sm">${esc(u.username)}</div><div class="tiny muted">${esc(u.rest||'')} · ${esc(u.role)} · ${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="platreset" data-val="${esc(u.id)}">${L('كلمة سر','Password')}</button><button class="btn btn-ghost btn-sm" data-act="plattoggle" data-val="${esc(u.id)}">${u.active?L('وقّف','Off'):L('رجّع','On')}</button></div>`).join(''):`<div class="sm muted">${L('ما في مستخدمين','No users yet')}</div>`}
+    </div>
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('مستخدم جديد','New user')}</h2></div>
       <div class="field"><label for="puRest">${L('المطعم','Restaurant')}</label><select id="puRest">${rows.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="puRole">${L('الدور','Role')}</label><select id="puRole"><option value="owner">${t('owner')}</option><option value="cashier">${t('cashier')}</option></select></div>
@@ -2041,6 +2044,7 @@ function renderPlatform(){
       <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
     </div></main></div>`;
   if(!S.platLoaded){ api('/admin/restaurants',{}).then(r=>{ if(r.ok&&r.data&&r.data.restaurants){S.platRestaurants=r.data.restaurants;S.platLoaded=1;renderPlatform()} }); }
+  if(!S.platUsersLoaded){ api('/admin/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){S.platUsers=r.data.users;S.platUsersLoaded=1;renderPlatform()} }); }
 }
 async function login(){
   const code=($('#code')||{}).value?.trim()||'';
@@ -2150,8 +2154,8 @@ function renderAdmin(){
   if(!S.role){renderGate();return}
   const m=S.menu, own=S.role==='owner';
   const unread=unreadOrders().length;
-  const NIC={orders:'orders',notifs:'bell',menu:'menu',settings:'gear',kitchen:'kitchen'};
-  const tabs=own?[['orders',t('orders')],['notifs',t('notifs')],['menu',t('menu')],['settings',t('settings')]]
+  const NIC={orders:'orders',notifs:'bell',menu:'menu',settings:'gear',kitchen:'kitchen',users:'gear'};
+  const tabs=own?[['orders',t('orders')],['notifs',t('notifs')],['menu',t('menu')],['users',L('المستخدمين','Users')],['settings',t('settings')]]
                  :[['orders',t('orders')],['kitchen',t('kitchen')]];
   $('#app').innerHTML=`<div class="dash">
     <aside class="side">
@@ -2168,7 +2172,7 @@ function renderAdmin(){
     </aside>
     <main class="dash-main">
       <div class="dash-head">
-        <h1>${esc(t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
+        <h1>${esc(t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}${S.tab==='users'?esc(L('المستخدمين','Users')):''}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <div class="spacer"></div>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
@@ -2180,6 +2184,7 @@ function renderAdmin(){
       ${S.tab==='orders'?viewOrders():''}
       ${S.tab==='notifs'?viewNotifs():''}
       ${S.tab==='menu'?viewMenu():''}
+      ${S.tab==='users'?renderUsers():''}
       ${S.tab==='settings'?viewSettings():''}
       ${S.tab==='kitchen'?viewKitchen():''}
     </main>
@@ -2389,6 +2394,27 @@ function saveItemForm(){
     commit();
   });
 }
+
+function loadUsers(){ api('/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){ S.usersList=r.data.users; if(S.tab==='users')renderAdmin() } }) }
+function renderUsers(){
+  const list=S.usersList||[];
+  return `<div class="card"><div class="card-head"><h2>${L('الكاشير','Cashiers')}</h2></div>
+    ${list.length?list.map(u=>`<div class="ed-row"><div class="col" style="gap:0">
+      <div class="b sm">${esc(u.username)}</div>
+      <div class="tiny muted">${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" data-act="resetpw" data-val="${esc(u.id)}">${L('كلمة سر جديدة','New password')}</button>
+      <button class="btn btn-ghost btn-sm" data-act="toggleuser" data-val="${esc(u.id)}">${u.active?L('وقّف','Deactivate'):L('رجّع','Activate')}</button>
+    </div>`).join(''):`<div class="sm muted">${L('ما في كاشير بعد','No cashiers yet')}</div>`}
+  </div>
+  <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('كاشير جديد','New cashier')}</h2></div>
+    <div class="field"><label for="nuUser">${L('اسم المستخدم','Username')}</label><input id="nuUser" dir="ltr" autocomplete="off" name="new_username"></div>
+    <div class="field"><label for="nuPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="nuPw" type="password" dir="ltr" autocomplete="new-password" name="new_password"></div>
+    <div id="nuErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="newcashier">${L('أنشئ الكاشير','Create the cashier')}</button>
+  </div>`;
+}
+
 function viewSettings(){
   const m=S.menu;
   return `<div class="card">
@@ -2597,6 +2623,40 @@ function handleAct(act,val){
       }
       return;
     }
+    case 'newcashier': {
+      const u=(($('#nuUser')||{}).value||'').trim(), pw=(($('#nuPw')||{}).value||'');
+      const e=$('#nuErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
+      if(pw.length<8)return fail(L('كلمة السر لازم ٨ خانات عالاقل','The password must be at least 8 characters'));
+      api('/users',{method:'POST',body:{username:u,password:pw}}).then(r=>{
+        if(r.ok){ toast(L('انعمل الكاشير','Cashier created')); loadUsers(); return }
+        fail(r.status===409?L('الاسم مستعمل','That username is taken'):L('ما زبط','That did not work'));
+      });
+      return;
+    }
+    case 'resetpw': {
+      const pw=prompt(L('كلمة سر جديدة (٨ خانات عالاقل)','New password (at least 8 characters)'));
+      if(!pw)return;
+      if(pw.length<8){toast(L('كلمة السر قصيرة','Too short'));return}
+      api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{password:pw}}).then(r=>toast(r.ok?L('تبدّلت كلمة السر','Password changed'):L('ما زبط','That did not work')));
+      return;
+    }
+    case 'toggleuser': {
+      const u=(S.usersList||[]).find(x=>x.id===val); if(!u)return;
+      api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
+      return;
+    }
+    case 'platreset': {
+      const pw=prompt(L('كلمة سر جديدة (٨ خانات عالاقل)','New password (at least 8 characters)'));
+      if(!pw)return;
+      if(pw.length<8){toast(L('كلمة السر قصيرة','Too short'));return}
+      api('/admin/users/'+encodeURIComponent(val),{method:'PATCH',body:{password:pw}}).then(r=>toast(r.ok?L('تبدّلت كلمة السر','Password changed'):L('ما زبط','That did not work')));
+      return;
+    }
+    case 'plattoggle': {
+      const u=(S.platUsers||[]).find(x=>x.id===val); if(!u)return;
+      api('/admin/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){S.platUsers=null;renderPlatform()} else toast(L('ما زبط','That did not work')) });
+      return;
+    }
     case 'closesheet': closeTopSheet(); return;
     case 'gatemode': { S.gateMode=val; renderGate(); return }
     case 'loginuser': {
@@ -2714,7 +2774,7 @@ function handleAct(act,val){
     case 'placeorder': placeOrder(); return;
     case 'login': login(); return;
     case 'logout': logout(); return;
-    case 'tab': S.tab=val; renderAdmin(); return;
+    case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); return;
     case 'filter': S.ofilter=val; renderAdmin(); return;
     case 'accept': {const o=findOrder(val); if(o)API.setStatus(o,'preparing'); return}
     case 'setready': {const o=findOrder(val); if(o)API.setStatus(o,'ready'); return}
