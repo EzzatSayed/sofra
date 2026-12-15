@@ -553,6 +553,9 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .sk-hero{background:linear-gradient(90deg,#e8ddcd 25%,#f4ece0 37%,#e8ddcd 63%);background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite}
 @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 
+/* adding to the cart confirms in place: no re-render, no movement */
+.btn.added{background:#33603a;border-color:#33603a;color:#fff}
+
 </style>
 </head>
 <body>
@@ -1118,6 +1121,7 @@ function chatHTML(){
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" data-act="lang" title="AR/FR">${S.lang==='ar'?'FR':'ع'}</button>
+      <button class="icon-btn" data-act="closesheet" aria-label="${L('سكّر','Fermer')}">${ICON('x',16)}</button>
     </div>
     <div class="chat-body">${chatMsgsHTML()}</div>
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
@@ -1149,6 +1153,29 @@ function renderChat(){
   $$('.chat-body').forEach(b=>{b.innerHTML=chatMsgsHTML();b.scrollTop=b.scrollHeight});
   $$('.chat-chips').forEach(c=>{c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')});
 }
+function updateCartBar(){
+  const bar=document.querySelector('.cartbar'); if(!bar||!S.menu)return;
+  const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
+  const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(cartSubtotal(),S.menu,S.lang);
+  const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
+}
+function setActiveCat(id){
+  const bar=document.querySelector('.catbar .chips-scroll'); if(!bar)return;
+  bar.querySelectorAll('.chip').forEach(ch=>ch.classList.toggle('on',ch.dataset.val===id));
+}
+function syncCatChips(){
+  const secs=Array.from(document.querySelectorAll('section[id^="cat-"]'));
+  if(!secs.length)return;
+  const y=(window.scrollY||window.pageYOffset||0)+150;
+  let active=secs[0];
+  secs.forEach(sc=>{ if(sc.getBoundingClientRect().top+(window.scrollY||0)<=y) active=sc; });
+  setActiveCat(active.id.replace('cat-',''));
+}
+let catScrollT=null;
+window.addEventListener('scroll',()=>{
+  if(catScrollT)return;
+  catScrollT=setTimeout(()=>{catScrollT=null;syncCatChips()},70);
+},{passive:true});
 function renderPublic(){
   const m=S.menu, alt=priceAlt;
   const _keepTrack=S.track;
@@ -1181,7 +1208,7 @@ function renderPublic(){
   <div class="wrap"><div class="layout">
     <div class="col">
       <div class="catbar"><div class="chips-scroll">
-        ${m.categories.map(c=>`<button class="chip" data-act="jump" data-val="${c.id}">${esc(catName(c))}</button>`).join('')}
+        ${m.categories.filter(c=>m.items.some(i=>i.cat===c.id)).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-act="jump" data-val="${c.id}">${esc(catName(c))}</button>`).join('')}
       </div></div>
       ${m.categories.map(c=>{
         const items=m.items.filter(i=>i.cat===c.id);
@@ -1204,6 +1231,7 @@ function renderPublic(){
   <button class="fab" data-act="chatsheet" aria-label="${t('ask')}">${ICON('chat',22)}<span>${t('ask')}</span></button>
   <div id="sheet"></div>`;
   renderChat(); applyDigits(); applyHero();
+  syncCatChips();
 }
 function initials(m){const w=(m.name_ar||'').split(' ').filter(Boolean);return (w[1]||w[0]||'S').slice(0,2)}
 function isOpen(m){const h=new Date().getHours()+new Date().getMinutes()/60;return h>=m.openHour&&h<=m.closeHour}
@@ -1217,6 +1245,7 @@ function openItem(id){
 function renderSheet(){
   const host=$('#sheet'); if(!host)return;
   if(!S.sheet){host.innerHTML='';return}
+  sheetPush();
   if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
   const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'fr'];
   const alt=priceAlt(it.price,m,S.lang);
@@ -1224,7 +1253,7 @@ function renderSheet(){
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-hero"><div class="pic" ${imgAttrs(it)}></div><div class="fade-out"></div>
-        <button class="sheet-close" data-act="closesheet"></button></div>
+        <button class="sheet-close" data-act="closesheet" aria-label="${L('سكّر','Fermer')}">${ICON('x',18)}</button></div>
       <div class="sheet-body">
         <h3>${esc(nameOf(it))}</h3>
         <div class="sm muted">${esc(S.lang==='ar'?it.fr:it.ar)}</div>
@@ -1247,6 +1276,17 @@ function renderSheet(){
     </div></div>`;
 }
 function closeSheet(){S.sheet=null;const h=$('#sheet');if(h)h.innerHTML=''}
+/* every sheet is one back step: the X and the phone's back gesture both close it */
+function sheetPush(){try{if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'')}catch(e){}}
+function closeTopSheet(){
+  const h=$('#sheet'); if(h)h.innerHTML='';
+  S.sheet=null; S.checkout=null;
+  if(history.state&&history.state.sheet){try{history.back()}catch(e){}}
+}
+window.addEventListener('popstate',()=>{
+  const h=$('#sheet');
+  if(h&&h.innerHTML){h.innerHTML='';S.sheet=null;S.checkout=null}
+});
 
 /* ---------- checkout sheet ---------- */
 function openCheckout(){
@@ -1254,6 +1294,7 @@ function openCheckout(){
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
   if(!S.cart.length){toast(t('emptyCart'));return}
   const pc=payCfg(S.menu);
+  sheetPush();
   S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
   renderCheckout();
 }
@@ -1292,7 +1333,7 @@ function paySheetHTML(o){
 }
 function openPaySheet(o){
   const c=payCfg(S.menu); if(!c.link)return;
-  const h=$('#sheet'); if(h)h.innerHTML=paySheetHTML(o);
+  const h=$('#sheet'); if(h){sheetPush();h.innerHTML=paySheetHTML(o)}
 }
 function renderCheckout(){
   const host=$('#sheet'); if(!host||!S.checkout)return;
@@ -1302,7 +1343,7 @@ function renderCheckout(){
     <div class="sheet-veil" data-act="closecheckout"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><h3>${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout"></button></div>
+        <div class="row-between"><h3>${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Fermer')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(tot.fee,m,S.lang)}</span></div>
@@ -1412,6 +1453,7 @@ async function placeOrderInner(){
   toast(L('تم إرسال طلبك ','Commande envoyée '));
   renderPublic();
   renderTrack();
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){try{window.scrollTo(0,0)}catch(_){}}
   if(order.pay==='link')openPaySheet(order);
   $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
 }
@@ -1976,7 +2018,7 @@ function handleAct(act,val){
   }
   switch(act){
     case 'lang': S.lang=S.lang==='ar'?'fr':'ar'; LS.set('sofra:lang',S.lang); render(); return;
-    case 'jump': {const el=document.getElementById('cat-'+val); if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); return}
+    case 'jump': {const el=document.getElementById('cat-'+val); if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); setActiveCat(val); return}
     case 'item': openItem(val); return;
     case 'noop': toast(t('unavailable')); return;
     case 'mod': {
@@ -1998,14 +2040,25 @@ function handleAct(act,val){
       pushBot(L(`زدتلك ${S.sheet.qty} × ${esc(it.ar)}${esc(n)}. بتحب تزيد شي؟`,
                 `Ajouté : ${S.sheet.qty} × ${esc(it.fr)}${esc(n)}. Autre chose ?`),
         [{label:L(' إتمام الطلب',' Commander'),act:'cart'},{label:L(' كمّل من المنيو',' Continuer'),act:'menu'}]);
-      S.sheet=null; render(); return;
+      /* adding never moves the screen: the sheet stays, only the cart badge changes */
+      updateCartBar();
+      const addBtn=document.querySelector('[data-act="additem"]');
+      if(addBtn){
+        if(!addBtn.dataset.label)addBtn.dataset.label=addBtn.innerHTML;
+        addBtn.classList.add('added');
+        addBtn.innerHTML=L('أضفناها','Ajouté')+' ✓';
+        clearTimeout(S.addT);
+        S.addT=setTimeout(()=>{const b2=document.querySelector('[data-act="additem"]');
+          if(b2&&b2.dataset.label){b2.classList.remove('added');b2.innerHTML=b2.dataset.label}},1500);
+      }
+      return;
     }
-    case 'closesheet': S.sheet=null; const h=$('#sheet'); if(h)h.innerHTML=''; return;
+    case 'closesheet': closeTopSheet(); return;
     case 'chatsheet': openChatSheet(); return;
     case 'cartbtn': if(!S.cart.length){AI.run('menu'); openChatSheet()} else openCheckout(); return;
     case 'cart': AI.run('cart'); return;
     case 'checkout': openCheckout(); return;
-    case 'closecheckout': closeCheckout(); return;
+    case 'closecheckout': closeTopSheet(); return;
     case 'area': {
       if(!S.checkout)return;
       syncCust();
@@ -2018,7 +2071,7 @@ function handleAct(act,val){
       if(!pm.on){toast(L('الدفع الإلكتروني مو مفعّل بعد على هالمطعم','Le paiement en ligne n’est pas encore activé pour ce restaurant'));return}
       syncCust(); S.checkout.pay=pm.id; renderCheckout(); return;
     }
-    case 'closepay': {const hp=$('#sheet'); if(hp)hp.innerHTML=''; return}
+    case 'closepay': closeTopSheet(); return;
     case 'copylink': {
       const c=payCfg(S.menu);
       try{navigator.clipboard.writeText(c.link); toast(L('انتسخ الرابط','Lien copié'))}catch(e){toast(c.link)}
@@ -2042,7 +2095,7 @@ function handleAct(act,val){
     case 'deliver': {const o=findOrder(val); if(o)API.setStatus(o,'delivered'); return}
     case 'ticket': {const o=findOrder(val); if(o){const h2=$('#sheet'); if(h2){h2.innerHTML=ticketHTML(o);applyDigits()}} return}
     case 'printticket': try{window.print()}catch(e){} return;
-    case 'closeticket': {const h3=$('#sheet'); if(h3)h3.innerHTML=''; return}
+    case 'closeticket': closeTopSheet(); return;
     case 'opennotif': {markSeen(val); S.tab='orders'; S.ofilter='all'; renderAdmin();
       const o=findOrder(val); if(o){const hs=$('#sheet'); if(hs){hs.innerHTML=ticketHTML(o);applyDigits()}} return}
     case 'reloadorders': loadOrders(); return;
@@ -2085,7 +2138,7 @@ function handleAct(act,val){
       return}
     case 'newitem': openItemForm(null,val); return;
     case 'edititem': openItemForm(val,null); return;
-    case 'closeform': S.form=null; {const h=$('#sheet'); if(h)h.innerHTML=''} return;
+    case 'closeform': S.form=null; closeTopSheet(); return;
     case 'pickphoto': {
       if(!S.form)return;
       const g=id=>{const e=$('#'+id);return e?e.value:undefined};
@@ -2126,6 +2179,7 @@ function handleAct(act,val){
 const findOrder=id=>S.orders.find(o=>o.id===id);
 function openChatSheet(){
   const h=$('#sheet'); if(!h)return;
+  sheetPush();
   h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" style="max-width:520px">${chatHTML()}</div></div>`;
   $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
