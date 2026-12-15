@@ -581,13 +581,15 @@ body.sheet-on .fab{display:none}
   .ed-name{white-space:normal;overflow:visible;text-overflow:clip;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
   .ed-sub{white-space:normal;overflow-wrap:anywhere}
   .ed-row > .row{grid-column:1 / -1;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:2px}
-  .ed-price{flex:1 1 120px}
+  .ed-price{flex:1 1 100%}
   .ed-price input{width:100%;min-width:0}
+  .ed-row > .row{gap:10px}
+  .ed-row > .row .icon-btn,.ed-row > .row .sw{margin-top:2px}
   .ed-row .icon-btn,.ed-row .sw{flex:none}
   .ord-line,.oc-line,.ticket-line{flex-wrap:wrap;gap:6px}
   .ord-actions{flex-wrap:wrap;gap:8px}
-  .filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-  .filters::-webkit-scrollbar{display:none}
+  .filters{flex-wrap:wrap;overflow:visible;gap:6px}
+  .filters .chip{padding:7px 11px;font-size:12.5px}
   .tabbar{grid-template-columns:repeat(5,1fr)}
   .tabbar button{font-size:10.5px;padding:6px 2px}
   img,.ed-thumb,.dish-img{max-width:100%}
@@ -2831,4 +2833,4 @@ boot();
 
 </script>
 </body>
-  </html>
+            </html>
