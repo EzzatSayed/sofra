@@ -74,7 +74,7 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
     return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
@@ -86,7 +86,7 @@ async function handle(req, env){
     const dp = dpOf(menu);
     /* the restaurant owns its payment methods: cash on by default, pay-by-link when it pasted a link */
     const pc = (menu.pay && typeof menu.pay === 'object') ? menu.pay : {};
-    const linkUrl = (typeof pc.link === 'string' && /^https?:\/\//i.test(pc.link.trim())) ? pc.link.trim() : '';
+    const linkUrl = (typeof pc.link === 'string' && /^https:\/\//i.test(pc.link.trim())) ? pc.link.trim() : '';
     const wantPay = String(b.pay || 'cash');
     const pay = (wantPay === 'cash' && pc.cash !== false) ? 'cash'
               : (wantPay === 'link' && linkUrl) ? 'link' : '';
@@ -123,9 +123,11 @@ async function handle(req, env){
     const b = await req.json().catch(()=>null);
     if (b && b.paid !== undefined){
       const paid = b.paid ? 1 : 0;
-      const r2 = await db.prepare('UPDATE orders SET paid=? WHERE id=? AND rest=?').bind(paid, om[1], s.rest).run();
+      const at = Date.now(), by = paid ? String(s.role || 'staff') : '';
+      const r2 = await db.prepare('UPDATE orders SET paid=?, paid_by=?, paid_at=? WHERE id=? AND rest=?')
+        .bind(paid, by, paid ? at : null, om[1], s.rest).run();
       if (!r2.meta || !r2.meta.changes) return J({error:'notfound'}, 404, req);
-      return J({ok:true, id:om[1], paid, at:Date.now()}, 200, req);
+      return J({ok:true, id:om[1], paid, paid_by:by, paid_at:paid ? at : null, at}, 200, req);
     }
     const st = b && b.status;
     if (!STATUS.includes(st)) return J({error:'status'}, 400, req);
