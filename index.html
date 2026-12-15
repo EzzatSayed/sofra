@@ -941,12 +941,13 @@ function addToCart(id,qty,note){
   const it=byId(id); if(!it)return false;
   if(!it.available){toast(L('هالصنف غير متوفر اليوم','Ce plat est épuisé aujourd’hui'));return false}
   const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||''));
-  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||''});
+  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',ar:it.ar,fr:it.fr});
   LS.set(keyOf('cart'),S.cart);
   return true;
 }
 function setQty(id,note,qty){
-  S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||''}]:[]);
+  const it=byId(id);
+  S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||'',ar:it?it.ar:'',fr:it?it.fr:''}]:[]);
   LS.set(keyOf('cart'),S.cart);
 }
 function sanitizeCart(){
@@ -957,7 +958,8 @@ function sanitizeCart(){
   return removed;
 }
 function removedNames(list){
-  return list.map(l=>{const it=byId(l.id); return it?(S.lang==='ar'?it.ar:it.fr):l.id}).join('، ');
+  return list.map(l=>{const it=byId(l.id); const nm=it?(S.lang==='ar'?it.ar:it.fr):(S.lang==='ar'?l.ar:l.fr);
+    return nm||(S.lang==='ar'?'طبق ما عاد موجود':'un plat retiré')}).join('، ');
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const fee=sub>0?(sub>=m.delivery.min?m.delivery.fee:m.delivery.fee):0;return{sub,fee,total:sub+fee}}
 
@@ -2042,4 +2044,4 @@ boot();
 
 </script>
 </body>
-    </html>
+                                           </html>
