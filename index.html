@@ -1947,6 +1947,7 @@ async function loadMenuFor(entry){
   const local=LS.get(keyOf('menu'),null);
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
   const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
+  if(remote&&r.data.at&&(!remote.at||r.data.at>remote.at))remote.at=r.data.at;
   if(remote)LS.set(keyOf('menu'),remote);
   const cands=[seed,local,remote].filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));
   return cands[cands.length-1]||seed;
@@ -2007,6 +2008,7 @@ async function applyMenuUpdate(){
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
   if(!r.ok||!r.data||!r.data.menu)return;
   const next=r.data.menu;
+  if(r.data.at&&(!next.at||r.data.at>next.at))next.at=r.data.at;
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
   const dropped=sanitizeCart();
@@ -2038,4 +2040,4 @@ boot();
 
 </script>
 </body>
-    </html>
+                                             </html>
