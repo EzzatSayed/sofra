@@ -666,9 +666,10 @@ body.sheet-on .fab{display:none}
 .msec-count{font-size:12px;font-weight:800;color:var(--brand);background:rgba(255,255,255,.75);border-radius:999px;padding:2px 9px}
 .msec-tog{border:0;background:transparent;font-size:14px;color:var(--ink-2);width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
 .msec-body{padding:4px 2px 0}
-.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;box-shadow:var(--shadow-sm)}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:10px;box-shadow:var(--shadow-sm)}
 .mcard-top{display:flex;gap:12px;align-items:center;min-width:0}
-.mcard-actions{display:flex;align-items:center;gap:8px;margin-top:10px}
+.mcard-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
+@media (min-width:760px){.mcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}.mcard-actions{margin-top:0}}
 
 </style>
 </head>
