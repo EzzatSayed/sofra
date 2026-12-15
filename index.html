@@ -2170,13 +2170,31 @@ function renderPlatform(){
     <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
     <div class="ptabs">${TABS.map(x=>`<button class="ptab ${tab===x[0]?'on':''}" data-act="plattab" data-val="${x[0]}">${x[1]}</button>`).join('')}</div>
-    ${tab==='rests'?`<div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
+    ${tab==='rests'?`${(()=>{ const ed=(S.platRestaurants||[]).find(x=>x.slug===S.platEdit); if(!ed) return ''; return `<div class="card"><div class="card-head"><h2>${L('تعديل','Edit')} · ${esc(ed.name)}</h2></div>
+      <div class="field-2">
+        <div class="field"><label for="erAr">${L('الاسم بالعربي','Name in Arabic')}</label><input id="erAr" value="${esc(ed.name||'')}"></div>
+        <div class="field"><label for="erEn">${L('الاسم بالإنكليزي','Name in English')}</label><input id="erEn" dir="ltr" value="${esc(ed.name_en||'')}"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label for="erPhone">${L('التلفون','Phone')}</label><input id="erPhone" dir="ltr" inputmode="tel" value="${esc(ed.phone||'')}"></div>
+        <div class="field"><label for="erFee">${L('بدل التوصيل','Delivery fee')}</label><input id="erFee" dir="ltr" inputmode="decimal" value="${esc(String(ed.fee||0))}"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label for="erCur">${L('العملة الأساسية','Base currency')}</label><select id="erCur"><option value="LBP"${ed.cur_base==='LBP'?' selected':''}>LBP</option><option value="USD"${ed.cur_base==='USD'?' selected':''}>USD</option></select></div>
+        <div class="field"><label for="erCur2">${L('العملة الثانية','Display currency')}</label><select id="erCur2"><option value="USD"${ed.cur_display==='USD'?' selected':''}>USD</option><option value="LBP"${ed.cur_display==='LBP'?' selected':''}>LBP</option></select></div>
+      </div>
+      <div id="erErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-bottom:8px"></div>
+      <div class="row" style="gap:8px"><button class="btn btn-primary" data-act="plateditsave" data-val="${esc(ed.slug)}">${t('save')}</button>
+        <button class="btn btn-ghost" data-act="plateditclose">${L('إلغاء','Cancel')}</button></div>
+    </div>`; })()}
+    <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
       ${rows.length?rows.map(r=>`<div class="u-row">
         <div class="img-thumb logo" style="${r.logo?`background-image:url('${esc(r.logo)}')`:'background-image:none'}">${r.logo?'':esc(initials({name_ar:r.name,name_en:r.name_en}))}</div>
         <div class="col" style="gap:0;flex:1 1 120px"><div class="b sm">${esc(r.name)}${r.active===false?` <span class="tiny" style="color:#8e2e1c">· ${L('موقوف','paused')}</span>`:''}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div>
         <button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platcopy" data-val="${esc(r.slug)}">${L('انسخ الرابط','Copy link')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platpause" data-val="${esc(r.slug)}" data-on="${r.active===false?'0':'1'}">${r.active===false?L('رجّع','Resume'):L('وقّف','Pause')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platedit" data-val="${esc(r.slug)}">${L('تعديل','Edit')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platimg" data-val="${esc(r.slug)}" data-kind="logo">${L('شعار','Logo')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platimg" data-val="${esc(r.slug)}" data-kind="cover">${L('غلاف','Cover')}</button>
         <button class="btn btn-ghost btn-sm" data-act="platdel" data-val="${esc(r.slug)}">${L('احذف','Delete')}</button>
@@ -2989,6 +3007,17 @@ function handleAct(act,val){
     case 'pweye': { const el=document.getElementById(val); if(el){ el.type = el.type==='password'?'text':'password'; } return; }
     case 'pwcopy': { const el=document.getElementById(val); const v=el?el.value:''; if(!v){ toast(L('الحقل فاضي','That field is empty')); return; }
       (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(L('انسخ','Copied'))).catch(()=>toast(v)); return; }
+    case 'platedit': { S.platEdit=val; renderPlatform(); return; }
+    case 'plateditclose': { S.platEdit=null; renderPlatform(); return; }
+    case 'plateditsave': {
+      const v=id=>((document.getElementById(id)||{}).value||'').trim();
+      const body={name_ar:v('erAr'), name_en:v('erEn'), phone:v('erPhone'), fee:Number(v('erFee'))||0, cur_base:v('erCur'), cur_display:v('erCur2')};
+      const e=document.getElementById('erErr'); const fail=m=>{if(e){e.textContent=m;e.style.display='block'}};
+      if(!body.name_ar&&!body.name_en)return fail(L('اكتب اسم المطعم','Give the restaurant a name'));
+      api('/admin/restaurants/'+encodeURIComponent(val),{method:'PATCH',body}).then(r=>{
+        if(r.ok){ toast(t('saved')); S.platEdit=null; S.platRestaurants=null; S.platLoaded=0; renderPlatform(); }
+        else fail(L('ما زبط','That did not work'));
+      }); return; }
     case 'platimg': { const kind=el.dataset.kind||'logo'; S.__pick='plat:'+kind; S.__pickSlug=val; const f=$('#imgPick'); if(f)f.click(); return; }
     case 'plattab': { S.platTab=val; renderPlatform(); return; }
     case 'platpw': {
