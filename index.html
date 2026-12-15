@@ -1183,8 +1183,8 @@ function renderCheckout(){
           <div class="field"><label>${t('street')}</label><input id="fStreet" value="${esc(c.street)}" autocomplete="street-address"></div>
           <div class="field"><label>${t('noteForOrder')}</label><input id="fNote" value="${esc(c.note)}"></div>
         </div>
-        ${tot.sub<M.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(M.delivery.min-tot.sub,M,S.lang)+' للحد الأدنى ('+priceBase(M.delivery.min,M,S.lang)+')','Encore '+priceBase(M.delivery.min-tot.sub,M,S.lang)+' pour le minimum ('+priceBase(M.delivery.min,M,S.lang)+')')}</div>`:''}
-        <button class="btn btn-primary btn-block" data-act="placeorder" ${tot.sub<M.delivery.min?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        ${tot.sub<m.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' للحد الأدنى ('+priceBase(m.delivery.min,m,S.lang)+')','Encore '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' pour le minimum ('+priceBase(m.delivery.min,m,S.lang)+')')}</div>`:''}
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${tot.sub<m.delivery.min?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
         <div class="tiny muted" style="text-align:center;margin-top:10px">${esc(m.payment_ar&&S.lang==='ar'?m.payment_ar:m.payment_fr)}</div>
       </div>
     </div></div>`;
@@ -1213,8 +1213,8 @@ async function placeOrder(){
     renderPublic(); return;
   }
   const tot0=orderTotal();
-  if(tot0.sub<M.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(M.delivery.min,M,S.lang)+' — زيد '+priceBase(M.delivery.min-tot0.sub,M,S.lang),'Minimum de commande '+priceBase(M.delivery.min,M,S.lang)));return}
-  const m=S.menu, tot=orderTotal();
+  if(tot0.sub<m.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(m.delivery.min,m,S.lang)+' — زيد '+priceBase(m.delivery.min-tot0.sub,m,S.lang),'Minimum de commande '+priceBase(m.delivery.min,m,S.lang)));return}
+  const tot=orderTotal();
   const order={
     id:'', no:'', tok:'', slug:S.slug, at:now(), status:'new', lang:S.lang,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
@@ -2000,4 +2000,4 @@ boot();
 
 </script>
 </body>
-    </html>
+          </html>
