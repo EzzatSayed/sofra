@@ -1212,6 +1212,7 @@ async function placeOrder(){
     toast(L('في صنف بالسلّة صار غير متوفر — شلناه','Un plat du panier n’est plus disponible — retiré'));
     renderPublic(); return;
   }
+  const m=S.menu;
   const tot0=orderTotal();
   if(tot0.sub<m.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(m.delivery.min,m,S.lang)+' — زيد '+priceBase(m.delivery.min-tot0.sub,m,S.lang),'Minimum de commande '+priceBase(m.delivery.min,m,S.lang)));return}
   const tot=orderTotal();
@@ -2000,4 +2001,4 @@ boot();
 
 </script>
 </body>
-          </html>
+    </html>
