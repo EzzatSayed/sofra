@@ -477,7 +477,7 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .fab>span{display:none}
 
 .fab:active{transform:scale(.97)}
-@media (max-width:1023px){.fab{display:none!important}}
+@media (max-width:1023px){.fab{display:inline-flex}}
 
 /* ---------- kitchen ticket: a paper surface, not a modal ---------- */
 .ticket-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
@@ -2172,7 +2172,7 @@ function renderAdmin(){
     </aside>
     <main class="dash-main">
       <div class="dash-head">
-        <h1>${esc(t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}${S.tab==='users'?esc(L('المستخدمين','Users')):''}</h1>
+        <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <div class="spacer"></div>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
@@ -2220,7 +2220,7 @@ function viewOrders(){
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
-        ${[['all',t('all')],['new',L('جديدة','New')],['preparing',L('قيد التحضير','Preparing')],['ready',L('مغلّفة','Packed')],['onway',L('مع السائق','With the driver')],['canceled',L('ملغاة','Canceled')]].map(f=>{
+        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['canceled',L('ملغاة','Canceled')]].map(f=>{
           const n=f[0]==='all'?list.length:list.filter(o=>o.status===f[0]).length;
           return `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]} <span class="fcount">${n}</span></button>`}).join('')}
       </div>
