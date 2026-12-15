@@ -699,7 +699,9 @@ async function publishOrder(order){
     addr:order.customer.street, notes:order.customer.note||'',
     lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
   }});
-  if(!r.ok||!r.data||!r.data.id)return null;
+  if(!r.ok||!r.data||!r.data.id){
+    return {__fail:true, error:(r.data&&r.data.error)||(r.status===0?'net':'unknown'), id:(r.data&&r.data.id)||'', min:(r.data&&r.data.min)||0};
+  }
   order.id=r.data.id; order.tok=r.data.tok; order.no=String(r.data.no);
   order.at=r.data.at; order.total=r.data.total; order.status='new';
   return order;
@@ -1260,8 +1262,30 @@ async function placeOrderInner(){
   S.cart=[];LS.set(keyOf('cart'),[]);
   closeCheckout();
   const sent=await publishOrder(order);
-  if(!sent){
+  if(!sent||sent.__fail){
+    const why=(sent&&sent.__fail)?sent.error:'net';
     S.cart=cartBackup; LS.set(keyOf('cart'),S.cart);
+    /* the restaurant's menu moved under the cart: pull the real menu, drop what is gone, say which */
+    if(why==='item'||why==='unavailable'){
+      const mr=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+      if(mr.ok&&mr.data&&mr.data.menu)S.menu=mr.data.menu;
+      const dropped=sanitizeCart(), nm=removedNames(dropped);
+      renderPublic();
+      if(S.cart.length){
+        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر','Retiré de votre panier : '+nm+' — plus disponible'));
+        openCheckout();
+      }else{
+        toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر، وسلّتك فضيت','Retiré : '+nm+' — plus disponible, panier vide'));
+      }
+      return;
+    }
+    if(why==='min'){
+      const mn=(sent&&sent.min)||(S.menu.delivery&&S.menu.delivery.min)||0;
+      renderPublic();
+      toast(L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang),'Minimum de commande '+priceBase(mn,S.menu,S.lang)));
+      openCheckout();
+      return;
+    }
     S.msgs.push({who:'bot',html:L('ما قدرنا نرسل الطلب عالمطعم — يمكن النت انقطع. سلتك محفوظة، جرّب مرة تانية.','La commande n\'est pas partie (réseau). Votre panier est gardé, réessayez.')});
     S.chips=[{label:L('جرّب مرة تانية','Réessayer'),act:'checkout'}];
     toast(L('ما انبعث الطلب — جرّب كمان مرة','Envoi échoué — réessayez'));
@@ -2044,4 +2068,4 @@ boot();
 
 </script>
 </body>
-                                           </html>
+    </html>
