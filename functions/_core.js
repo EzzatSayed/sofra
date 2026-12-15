@@ -37,9 +37,76 @@ async function authStaff(db, req){
   return r;
 }
 
+/* ================= web push (VAPID + aes128gcm) ================= */
+const b64uDec = s => { s=String(s).replace(/-/g,'+').replace(/_/g,'/'); const pad='='.repeat((4-s.length%4)%4); const bin=atob(s+pad); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return u; };
+const b64uEnc = b => { const u=new Uint8Array(b); let s=''; for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+async function hkdfBits(salt, ikm, info, len){
+  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF', hash:'SHA-256', salt, info}, key, len*8));
+}
+async function vapidKeys(db){
+  try{
+    const r = await db.prepare("SELECT key,val FROM platform_meta WHERE key IN ('vapid_public','vapid_private','vapid_subject')").all();
+    const o = {}; for(const x of (r.results||[])) o[x.key] = x.val;
+    return {publicKey:o.vapid_public||'', privateKey:o.vapid_private||'', subject:o.vapid_subject||'mailto:ezzat.ssayed@gmail.com'};
+  }catch(e){ return {publicKey:'',privateKey:'',subject:''} }
+}
+async function vapidAuth(endpoint, keys){
+  const pub = b64uDec(keys.publicKey);
+  const jwk = {kty:'EC', crv:'P-256', d:keys.privateKey, x:b64uEnc(pub.slice(1,33)), y:b64uEnc(pub.slice(33,65))};
+  const key = await crypto.subtle.importKey('jwk', jwk, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
+  const enc = new TextEncoder();
+  const head = b64uEnc(enc.encode(JSON.stringify({typ:'JWT', alg:'ES256'})));
+  const body = b64uEnc(enc.encode(JSON.stringify({aud:new URL(endpoint).origin, exp:Math.floor(Date.now()/1000)+43200, sub:keys.subject})));
+  const sig = new Uint8Array(await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, key, enc.encode(head+'.'+body)));
+  return 'vapid t='+head+'.'+body+'.'+b64uEnc(sig)+', k='+keys.publicKey;
+}
+async function encryptPush(obj, p256dh, auth){
+  const enc = new TextEncoder();
+  const clientPub = b64uDec(p256dh), authSecret = b64uDec(auth);
+  const eph = await crypto.subtle.generateKey({name:'ECDH', namedCurve:'P-256'}, true, ['deriveBits']);
+  const ephPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const ck = await crypto.subtle.importKey('raw', clientPub, {name:'ECDH', namedCurve:'P-256'}, false, []);
+  const secret = new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH', public:ck}, eph.privateKey, 256));
+  const info = new Uint8Array([...enc.encode('WebPush: info\u0000'), ...clientPub, ...ephPub]);
+  const ikm = await hkdfBits(authSecret, secret, info, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cekRaw = await hkdfBits(salt, ikm, enc.encode('Content-Encoding: aes128gcm\u0000'), 16);
+  const nonce = await hkdfBits(salt, ikm, enc.encode('Content-Encoding: nonce\u0000'), 12);
+  const cek = await crypto.subtle.importKey('raw', cekRaw, 'AES-GCM', false, ['encrypt']);
+  const pt = new Uint8Array([...enc.encode(JSON.stringify(obj)), 2]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv:nonce}, cek, pt));
+  const rs = new Uint8Array([0,0,16,0]);
+  return new Uint8Array([...salt, ...rs, 65, ...ephPub, ...ct]);
+}
+async function sendPush(keys, sub, data){
+  try{
+    if(!keys.privateKey || !keys.publicKey) return 0;
+    const body = await encryptPush(data, sub.p256dh, sub.auth);
+    const auth = await vapidAuth(sub.endpoint, keys);
+    const r = await fetch(sub.endpoint, {method:'POST', headers:{'Authorization':auth, 'Content-Encoding':'aes128gcm', 'Content-Type':'application/octet-stream', 'TTL':'86400', 'Urgency':'high'}, body});
+    if(r.status>=400){ try{ lastPushError = r.status+' '+String(await r.text()).slice(0,300) }catch(e){ lastPushError = String(r.status) } }
+    return r.status;
+  }catch(e){ lastPushError = 'exception: '+String(e&&e.message||e); return -1 }
+}
+let lastPushError = '';
+async function pushToRest(db, keys, rest, data){
+  const rows = await db.prepare("SELECT s.endpoint,s.p256dh,s.auth FROM push_subs s JOIN users u ON u.id=s.user_id WHERE s.rest=? AND u.active=1").bind(rest).all();
+  const list = rows.results||[];
+  const gone = [];
+  for(const sub of list){
+    const st = await sendPush(keys, sub, data);
+    if(st===404 || st===410) gone.push(sub.endpoint);
+  }
+  for(const ep of gone){ await db.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(ep).run(); }
+  return {sent:list.length, gone:gone.length, err:lastPushError};
+}
+
+
 async function handle(req, env){
   const u = new URL(req.url), p = u.pathname.replace(/\/+$/,''), m = req.method, db = env.DB;
   if (m === 'OPTIONS') return new Response(null, {status:204, headers: cors(req)});
+
   if (p === '/health') return J({ok:true, at:Date.now()}, 200, req);
 
   /* ================= accounts: users, sessions, setup, platform ================= */
@@ -100,6 +167,26 @@ async function handle(req, env){
     return J({role:s.role, rest:s.rest, imp:s.imp||null}, 200, req);
   }
 
+  if (p === '/push/key' && m === 'GET'){
+    const k = await vapidKeys(db);
+    return J({key: k.publicKey || ''}, 200, req);
+  }
+  if (p === '/push/subscribe' && m === 'POST'){
+    const s = await sessUser(req); if (!s) return J({error:'auth'}, 401, req);
+    const b = await req.json().catch(()=>null) || {};
+    const sub = b.subscription || {};
+    const endpoint = String(sub.endpoint||''), keys = sub.keys || {};
+    if (!endpoint || !keys.p256dh || !keys.auth) return J({error:'bad'}, 400, req);
+    await db.prepare('INSERT INTO push_subs(endpoint,rest,user_id,p256dh,auth,at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET rest=excluded.rest, user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth, at=excluded.at')
+      .bind(endpoint, s.rest||'', s.user_id||'', String(keys.p256dh), String(keys.auth), Date.now()).run();
+    return J({ok:true}, 200, req);
+  }
+  if (p === '/push/unsubscribe' && m === 'POST'){
+    const s = await sessUser(req); if (!s) return J({error:'auth'}, 401, req);
+    const b = await req.json().catch(()=>null) || {};
+    if (b.endpoint) await db.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(String(b.endpoint)).run();
+    return J({ok:true}, 200, req);
+  }
   if (p === '/auth/logout' && m === 'POST'){
     const h = req.headers.get('authorization') || '';
     const tok = h.replace(/^Bearer\s+/i,'').trim();
@@ -365,6 +452,14 @@ async function handle(req, env){
       .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
             String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
             JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+    try{
+      const vk = await vapidKeys(db);
+      const pr = await pushToRest(db, vk, b.rest, {
+        title: 'طلب جديد #'+no,
+        body: (String(b.name||'')||'زبون')+' · '+lines.reduce((a,l)=>a+l.qty,0)+' صنف · '+total+' '+((menu.currency&&menu.currency.code)||''),
+        no: no, id: id, url: '/?r='+encodeURIComponent(b.rest)+'&v=admin&tab=orders'
+      });
+    }catch(e){}
     return J({ok:true, id, tok, no, at, total, day, pay, paid:0}, 200, req);
   }
   const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
