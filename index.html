@@ -506,6 +506,19 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
   .tk-name,.tk-mod{font-size:20px}
 }
 
+/* landing product frame */
+.lp-shot .frame{position:relative;overflow:hidden;border-radius:18px;background:#2a1f18;aspect-ratio:4/5}
+.lp-hero-img{position:absolute;inset:0;background-size:cover;background-position:center}
+.lp-hero-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,10,.15) 0%,rgba(20,14,10,.55) 42%,rgba(20,14,10,.92) 100%)}
+.lp-hero-txt{position:absolute;top:16px;inset-inline-start:16px;color:#fff}
+.lp-hero-rows{position:absolute;inset-inline:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.lp-row{display:flex;align-items:center;gap:9px;background:rgba(255,253,250,.94);border-radius:13px;padding:8px 10px;box-shadow:0 6px 18px -10px rgba(0,0,0,.6)}
+.lp-thumb{width:34px;height:34px;border-radius:9px;background-color:#eee5d8;flex:none}
+.lp-row-name{font-size:12px;font-weight:800;color:var(--ink)}
+.lp-row-price{margin-inline-start:auto;font-size:12px;font-weight:800;color:var(--brand-2)}
+.lp-cta-row{background:var(--brand);color:#fff;justify-content:space-between;font-weight:800;font-size:12.5px}
+.lp-plus{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800}
+
 </style>
 </head>
 <body>
@@ -520,7 +533,7 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 <script src="s7.js"></script>
 <script src="s8.js"></script>
 <script>
-const SEEDS={"abou-khalil":{"at":0,"slug":"abou-khalil","name_ar":"مطعم أبو خليل","name_fr":"Abou Khalil — Grill & Mezze","tagline_ar":"مشاوي على الفحم ومازة لبنانية، من الميناء لعندك","tagline_fr":"Grillades au charbon et mezzés libanais, livrés chez vous","area_ar":"الميناء، طرابلس","area_fr":"El Mina, Tripoli","phone":"+961 70 000 000","openHour":11,"closeHour":23.5,"hours_ar":"يومياً من ١١:٠٠ صباحاً حتى ١١:٣٠ مساءً","hours_fr":"Tous les jours de 11h00 à 23h30","delivery":{"fee":1.5,"min":8,"time_ar":"٣٥–٤٥ دقيقة","time_fr":"35 à 45 minutes","zone_ar":"طرابلس، الميناء، القبة، أبو سمراء، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"AK","categories":[{"id":"mezze","ar":"مقبلات ومازة","fr":"Mezzés","kw":{"ar":["مقبلات","مازة","مزه","مقبلة","مززة"],"fr":["mezze","mezzes","entree","entrees","hors","oeuvre"]},"mods_ar":["بدون ثوم","بدون ليمون","حار","زيت زيتون زيادة","بدون خبز"],"mods_fr":["sans ail","sans citron","épicé","plus d'huile d'olive","sans pain"]},{"id":"grill","ar":"مشاوي","fr":"Grillades","kw":{"ar":["مشاوي","مشوي","شوي","فحم","كريل"],"fr":["grillade","grillades","grille","grilles","barbecue"]},"mods_ar":["بدون بصل","بدون ثوم","حار","خبز زيادة","بدون خبز"],"mods_fr":["sans oignon","sans ail","épicé","plus de pain","sans pain"]},{"id":"sandwich","ar":"ساندويش","fr":"Sandwichs","kw":{"ar":["ساندويش","ساندويتش","سندويش","لفة","لفاف","خبز"],"fr":["sandwich","sandwichs","wrap","pain"]},"mods_ar":["بدون بصل","بدون مخلل","بدون ثوم","حار","جبنة زيادة","بدون خبز"],"mods_fr":["sans oignon","sans cornichons","sans ail","épicé","plus de fromage","sans pain"]},{"id":"plates","ar":"أطباق","fr":"Plats","kw":{"ar":["طبق","أطباق","اطباق","وجبة","وجبات"],"fr":["plat","plats","assiette","assiettes"]},"mods_ar":["بدون بصل","بدون ثوم","حار","أرز زيادة","بدون لبن"],"mods_fr":["sans oignon","sans ail","épicé","plus de riz","sans yaourt"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","مشروبات","شرب","عصير","شراب"],"fr":["boisson","boissons","jus","boire","drink"]},"mods_ar":["بدون سكر","بدون ثلج","حليب زيادة","حار"],"mods_fr":["sans sucre","sans glace","plus de lait","chaud"]},{"id":"desserts","ar":"حلويات","fr":"Desserts","kw":{"ar":["حلو","حلويات","تحلية","حلا","حلوة"],"fr":["dessert","desserts","sucrerie","gateau"]},"mods_ar":["بدون قطر","بدون مكسرات","فستق زيادة"],"mods_fr":["sans sirop","sans fruits secs","plus de pistaches"]}],"items":[{"id":"houmous","cat":"mezze","ar":"حمص بالطحينة","fr":"Houmous","desc_ar":"حمص مطحون مع طحينة وليمون وزيت زيتون","desc_fr":"Pois chiches, tahini, citron et huile d'olive","price":3.5,"available":true,"tag":"veg","alias":["حمص","حمص بطحينة","houmous","hommos","hummus","homs"],"img":0},{"id":"moutabal","cat":"mezze","ar":"متبل باذنجان","fr":"Moutabal","desc_ar":"باذنجان مشوي على الفحم مع طحينة وليمون","desc_fr":"Aubergines grillées au charbon, tahini et citron","price":3.5,"available":true,"tag":"veg","alias":["متبل","بابا غنوج","باذنجان","moutabal","mtabal","baba ganoush"],"img":1},{"id":"tabbouleh","cat":"mezze","ar":"تبولة","fr":"Taboulé","desc_ar":"بقدونس وبرغل وطماطم وليمون","desc_fr":"Persil, boulgour, tomate et citron","price":4,"available":true,"tag":"veg","alias":["تبولة","تبوله","tabboule","taboule","taboula"],"img":2},{"id":"fattouche","cat":"mezze","ar":"فتوش","fr":"Fattouche","desc_ar":"خضار مقطعة مع خبز مقلي ودبس رمان","desc_fr":"Salade de crudités, pain frit et mélasse de grenade","price":4.5,"available":true,"tag":"veg","alias":["فتوش","فتوشة","سلطة","fattouche","fattoush","salade"],"img":3},{"id":"warak","cat":"mezze","ar":"ورق عنب","fr":"Feuilles de vigne","desc_ar":"ورق عنب محشي أرز وخضار، ٨ قطع","desc_fr":"Feuilles de vigne farcies au riz, 8 pièces","price":4.5,"available":true,"tag":"veg","alias":["ورق عنب","ورق","يبرق","warak","feuilles de vigne","vigne"],"img":4},{"id":"kibbeh","cat":"mezze","ar":"كبة مقلية","fr":"Kibbeh frit","desc_ar":"٤ قطع كبة برغل محشية لحمة مفرومة","desc_fr":"4 pièces de kibbeh au boulgour farci à la viande","price":4,"available":true,"tag":"","alias":["كبة","كبة مقلية","kibbeh","kibbe","kebbe"],"img":5},{"id":"muhammara","cat":"mezze","ar":"محمرة","fr":"Muhammara","desc_ar":"فليفلة حمراء مشوية مع جوز ودبس رمان","desc_fr":"Poivrons rouges grillés, noix et mélasse de grenade","price":3.75,"available":true,"tag":"spicy","alias":["محمرة","محمّرة","muhammara","mhammara"],"img":6},{"id":"halloumi","cat":"mezze","ar":"جبنة حلوم مشوية","fr":"Halloumi grillé","desc_ar":"٤ قطع حلوم مشوية مع بندورة وزعتر","desc_fr":"4 pièces de halloumi grillé, tomate et thym","price":5,"available":true,"tag":"veg","alias":["حلوم","جبنة","جبنة حلوم","halloumi","halloum","fromage"],"img":7},{"id":"fries","cat":"mezze","ar":"بطاطا مقلية","fr":"Frites","desc_ar":"بطاطا مقلية مقرمشة مع كاتشب","desc_fr":"Frites croustillantes, ketchup","price":2.5,"available":true,"tag":"veg","alias":["بطاطا","بطاطس","فريت","fries","frites","batata"],"img":8},{"id":"taouk","cat":"grill","ar":"شيش طاووق","fr":"Chich taouk","desc_ar":"أسياخ دجاج متبلة مع ثوم وخبز وطحينة","desc_fr":"Brochettes de poulet marinées, ail, pain et tahini","price":9,"available":true,"tag":"popular","alias":["طاووق","شيش طاووق","دجاج مشوي","taouk","chich taouk","chicken"],"img":9},{"id":"kebab","cat":"grill","ar":"كباب لحم","fr":"Kebab d'agneau","desc_ar":"أسياخ لحمة غنم مفرومة مع بقدونس وبصل","desc_fr":"Brochettes d'agneau haché, persil et oignon","price":10,"available":true,"tag":"","alias":["كباب","كباب لحم","لحمة","kebab","kabab","agneau"],"img":10},{"id":"kefta","cat":"grill","ar":"كفتة مشوية","fr":"Kefta grillée","desc_ar":"لحمة مفرومة بالبهار على الفحم مع بندورة مشوية","desc_fr":"Viande hachée épicée au charbon, tomate grillée","price":9.5,"available":true,"tag":"","alias":["كفتة","كفتة مشوية","kefta","kafta","kofta"],"img":11},{"id":"lamb-chops","cat":"grill","ar":"ضلوع غنم","fr":"Côtes d'agneau","desc_ar":"٤ ضلوع غنم مشوية على الفحم","desc_fr":"4 côtes d'agneau grillées au charbon","price":14,"available":true,"tag":"","alias":["ضلوع","ريش","ضلوع غنم","lamb chops","cotes","cotes d agneau","agneau"],"img":12},{"id":"half-chicken","cat":"grill","ar":"نصف فروج مشوي","fr":"Demi-poulet grillé","desc_ar":"نصف فروج متبل بالثوم والليمون مع بطاطا","desc_fr":"Demi-poulet mariné ail-citron avec pommes de terre","price":8.5,"available":true,"tag":"","alias":["فروج","فروج مشوي","دجاج","نصف فروج","poulet","demi poulet"],"img":13},{"id":"mixed-grill","cat":"grill","ar":"مشاوي مشكلة لشخصين","fr":"Grillade mixte (2 pers.)","desc_ar":"طاووق وكباب وكفتة مع خضار وخبز وطحينة","desc_fr":"Taouk, kebab et kefta, légumes, pain et tahini","price":24,"available":true,"tag":"popular","alias":["مشاوي مشكلة","مشكل","مشاوي لشخصين","grillade mixte","mixte","mixed grill"],"img":14,"mods_ar":["بدون بصل","حار","خبز زيادة","بدون ثوم"],"mods_fr":["sans oignon","épicé","plus de pain","sans ail"]},{"id":"chawarma-chicken","cat":"sandwich","ar":"شاورما دجاج","fr":"Chawarma poulet","desc_ar":"شاورما دجاج مع ثوم ومخلل بخبز صاج","desc_fr":"Chawarma poulet, sauce à l'ail, cornichons, pain saj","price":4,"available":true,"tag":"popular","alias":["شاورما","شاورما دجاج","شاورمة","chawarma","shawarma","chawerma"],"img":15},{"id":"chawarma-meat","cat":"sandwich","ar":"شاورما لحم","fr":"Chawarma viande","desc_ar":"شاورما لحم مع طحينة وبندورة ومخلل","desc_fr":"Chawarma viande, tahini, tomate et cornichons","price":4.5,"available":true,"tag":"","alias":["شاورما لحم","شاورمة لحمة","chawarma viande","shawarma meat"],"img":16},{"id":"sand-kefta","cat":"sandwich","ar":"ساندويش كفتة","fr":"Sandwich kefta","desc_ar":"كفتة مشوية مع طحينة وبقدونس وبصل","desc_fr":"Kefta grillée, tahini, persil et oignon","price":4,"available":true,"tag":"","alias":["ساندويش كفتة","sandwich kefta","sandwich kafta"],"img":17},{"id":"sand-halloumi","cat":"sandwich","ar":"ساندويش حلوم","fr":"Sandwich halloumi","desc_ar":"حلوم مشوي مع بندورة وزعتر وخيار","desc_fr":"Halloumi grillé, tomate, thym et concombre","price":4.5,"available":true,"tag":"veg","alias":["ساندويش حلوم","sandwich halloumi","sandwich fromage"],"img":18},{"id":"sand-fries","cat":"sandwich","ar":"ساندويش بطاطا","fr":"Sandwich frites","desc_ar":"بطاطا مقلية مع ثوم ومخلل","desc_fr":"Frites, sauce à l'ail et cornichons","price":2.5,"available":true,"tag":"veg","alias":["ساندويش بطاطا","sandwich frites","sandwich batata"],"img":19},{"id":"burger","cat":"plates","ar":"برجر لحم","fr":"Burger maison","desc_ar":"برجر لحم ١٨٠ غ مع جبنة وخس وبطاطا","desc_fr":"Burger 180 g, fromage, salade, frites","price":7.5,"available":true,"tag":"","alias":["برجر","برغر","burger","hamburger"],"img":20,"mods_ar":["بدون بصل","جبنة زيادة","بدون مخلل","حار"],"mods_fr":["sans oignon","plus de fromage","sans cornichons","épicé"]},{"id":"maqlouba","cat":"plates","ar":"مقلوبة دجاج","fr":"Maqlouba poulet","desc_ar":"أرز باذنجان ودجاج مقلوب مع لبن","desc_fr":"Riz, aubergine et poulet renversé, yaourt","price":8,"available":true,"tag":"","alias":["مقلوبة","maqlouba","makloubeh"],"img":21},{"id":"kibbeh-labanieh","cat":"plates","ar":"كبة لبنية","fr":"Kibbeh labanieh","desc_ar":"كبة مطبوخة بلبن مطبوخ مع نعنع","desc_fr":"Kibbeh au yaourt cuit, menthe","price":8.5,"available":true,"tag":"","alias":["كبة لبنية","لبنية","kibbeh labanieh","kibbe labanieh"],"img":22},{"id":"fish","cat":"plates","ar":"سمك مشوي (حسب السوق)","fr":"Poisson grillé (selon marché)","desc_ar":"سمك طازج مشوي مع طحينة وسلطة","desc_fr":"Poisson frais grillé, tahini et salade","price":12,"available":false,"tag":"","alias":["سمك","سمكة","poisson","fish"],"img":23,"mods_ar":["بدون ثوم","حار","ليمون زيادة"],"mods_fr":["sans ail","épicé","plus de citron"]},{"id":"ayran","cat":"drinks","ar":"عيران","fr":"Ayran","desc_ar":"لبن مخفوق بارد مع نعنع","desc_fr":"Yaourt battu froid à la menthe","price":1.5,"available":true,"tag":"","alias":["عيران","لبن","ayran","laban"],"img":24},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":2.5,"available":true,"tag":"","alias":["ليموناضة","ليمون","عصير ليمون","lemonade","citron"],"img":25},{"id":"jallab","cat":"drinks","ar":"جلاب","fr":"Jallab","desc_ar":"شراب جلاب مع صنوبر وزبيب","desc_fr":"Sirop de jallab, pignons et raisins secs","price":2.5,"available":true,"tag":"","alias":["جلاب","jallab"],"img":26},{"id":"water","cat":"drinks","ar":"مياه معدنية","fr":"Eau minérale","desc_ar":"قنينة ٦٠٠ مل","desc_fr":"Bouteille 600 ml","price":1,"available":true,"tag":"","alias":["مياه","مي","ماء","water","eau"],"img":27,"mods_ar":["بارد","بدون ثلج"],"mods_fr":["froid","sans glace"]},{"id":"soda","cat":"drinks","ar":"مشروب غازي","fr":"Boisson gazeuse","desc_ar":"علبة ٣٣٠ مل","desc_fr":"Canette 330 ml","price":1.5,"available":true,"tag":"","alias":["بيبسي","كوكا","غازي","soda","pepsi","coca","gazeuse"],"img":28},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":1.5,"available":true,"tag":"","alias":["قهوة","كافي","coffee","cafe"],"img":29,"mods_ar":["بدون سكر","سكر زيادة","حار"],"mods_fr":["sans sucre","plus de sucre","chaud"]},{"id":"kneffeh","cat":"desserts","ar":"كنافة","fr":"Kneffeh","desc_ar":"كنافة بالجبنة مع قطر","desc_fr":"Kneffeh au fromage, sirop de sucre","price":4,"available":true,"tag":"popular","alias":["كنافة","كنافه","kneffeh","knafeh","kunafa"],"img":30,"mods_ar":["بدون قطر","جبنة زيادة","فستق زيادة"],"mods_fr":["sans sirop","plus de fromage","plus de pistaches"]},{"id":"mouhalabieh","cat":"desserts","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب بارد مع فستق","desc_fr":"Flan au lait froid, pistaches","price":3,"available":true,"tag":"","alias":["مهلبية","mouhalabieh","mhalabieh"],"img":31},{"id":"baklava","cat":"desserts","ar":"بقلاوة","fr":"Baklava","desc_ar":"٤ قطع بقلاوة بالفستق","desc_fr":"4 pièces de baklava aux pistaches","price":3.5,"available":true,"tag":"","alias":["بقلاوة","حلاوة","baklava","baqlawa"],"img":32}],"currency":{"code":"USD","dp":2},"secondary":{"enabled":true,"code":"LBP","rate":89500,"dp":0},"hero":14},"chark":{"at":0,"slug":"chark","name_ar":"حلويات الشرق","name_fr":"Chark — Pâtisserie orientale","tagline_ar":"حلويات عربية طازجة كل يوم، من قلب طرابلس","tagline_fr":"Pâtisseries orientales fraîches, tous les jours","area_ar":"سوق الطويلة، طرابلس","area_fr":"Souk El Tawileh, Tripoli","phone":"+961 71 000 000","openHour":8,"closeHour":23,"hours_ar":"يومياً من ٨:٠٠ صباحاً حتى ١١:٠٠ مساءً","hours_fr":"Tous les jours de 8h00 à 23h00","currency":{"code":"LBP","dp":0},"secondary":{"enabled":true,"code":"USD","rate":1.12e-05,"dp":2},"delivery":{"fee":150000,"min":400000,"time_ar":"٤٥–٦٠ دقيقة","time_fr":"45 à 60 minutes","zone_ar":"طرابلس، الميناء، القبة، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"CH","categories":[{"id":"sweets","ar":"حلويات شرقية","fr":"Pâtisseries","kw":{"ar":["حلويات","حلو","بقلاوة","كنافة"],"fr":["patisserie","douceurs","baklava"]},"mods_ar":["بدون قطر","فستق زيادة","بدون مكسرات"],"mods_fr":["sans sirop","plus de pistaches","sans fruits secs"]},{"id":"bakery","ar":"كعك ومعجنات","fr":"Biscuits et pains","kw":{"ar":["كعك","معجنات","بسكوت"],"fr":["biscuits","pain","kaak"]},"mods_ar":["بدون سمسم","سكر زيادة"],"mods_fr":["sans sésame","plus de sucre"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","قهوة","عصير"],"fr":["boisson","cafe","jus"]},"mods_ar":["بدون سكر","بدون ثلج"],"mods_fr":["sans sucre","sans glace"]}],"items":[{"id":"kneffeh","cat":"sweets","ar":"كنافة بالجبنة","fr":"Kneffeh au fromage","desc_ar":"كنافة طازجة بالجبنة مع قطر وفستق","desc_fr":"Kneffeh fraîche au fromage, sirop et pistaches","price":120000,"available":true,"tag":"popular","img":30,"alias":["كنافة","kneffeh","knafeh"]},{"id":"baklava","cat":"sweets","ar":"بقلاوة بالفستق","fr":"Baklava pistache","desc_ar":"٤ قطع بقلاوة بالفستق الحلبي","desc_fr":"4 pièces de baklava aux pistaches","price":150000,"available":true,"tag":"","img":32,"alias":["بقلاوة","baklava"]},{"id":"maamoul","cat":"sweets","ar":"معمول بالتمر","fr":"Maamoul dattes","desc_ar":"٦ قطع معمول محشي تمر","desc_fr":"6 pièces de maamoul aux dattes","price":90000,"available":true,"tag":"","img":33,"alias":["معمول","maamoul"]},{"id":"siwar","cat":"sweets","ar":"سوار العسل","fr":"Siwar el asal","desc_ar":"شعيرات مقرمشة بالقطر والفستق","desc_fr":"Cheveux croustillants au sirop et pistaches","price":110000,"available":true,"tag":"","img":34,"alias":["سوار","siwar"]},{"id":"halawet","cat":"sweets","ar":"حلاوة الجبن","fr":"Halawet el jibn","desc_ar":"لفائف جبنة مع قشطة وفستق","desc_fr":"Rouleaux de fromage, crème et pistaches","price":130000,"available":true,"tag":"popular","img":35,"alias":["حلاوة الجبن","halawet"]},{"id":"om-ali","cat":"sweets","ar":"أم علي","fr":"Om Ali","desc_ar":"حلوى حليب ساخنة مع مكسرات","desc_fr":"Dessert chaud au lait et fruits secs","price":140000,"available":true,"tag":"","img":38,"alias":["ام علي","om ali"]},{"id":"mouhalabieh","cat":"sweets","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب باردة بالفستق","desc_fr":"Flan au lait froid, pistaches","price":80000,"available":true,"tag":"","img":31,"alias":["مهلبية","mouhalabieh"]},{"id":"kaak","cat":"bakery","ar":"كعك بالسمسم","fr":"Kaak au sésame","desc_ar":"كعك طرابلسي بالسمسم، ٣ حبات","desc_fr":"Kaak de Tripoli au sésame, 3 pièces","price":35000,"available":true,"tag":"","img":36,"alias":["كعك","kaak"]},{"id":"ghoraybeh","cat":"bakery","ar":"غريبة","fr":"Ghoraybeh","desc_ar":"٦ قطع غريبة بالسميد والفستق","desc_fr":"6 pièces de ghoraybeh au semoule","price":60000,"available":true,"tag":"","img":37,"alias":["غريبة","ghoraybeh"]},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":25000,"available":true,"tag":"","img":29,"alias":["قهوة","cafe","coffee"]},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":45000,"available":true,"tag":"","img":25,"alias":["ليمون","limonade"]}],"hero":30}};
+const SEEDS={"abou-khalil":{"at":0,"slug":"abou-khalil","name_ar":"مطعم أبو خليل","name_fr":"Abou Khalil — Grill & Mezze","tagline_ar":"مشاوي على الفحم ومازة لبنانية، من الميناء لعندك","tagline_fr":"Grillades au charbon et mezzés libanais, livrés chez vous","area_ar":"الميناء، طرابلس","area_fr":"El Mina, Tripoli","phone":"+961 70 000 000","openHour":11,"closeHour":23.5,"hours_ar":"يومياً من 11:00 صباحاً حتى 11:30 مساءً","hours_fr":"Tous les jours de 11h00 à 23h30","delivery":{"fee":1.5,"min":8,"time_ar":"35–45 دقيقة","time_fr":"35 à 45 minutes","zone_ar":"طرابلس، الميناء، القبة، أبو سمراء، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"AK","categories":[{"id":"mezze","ar":"مقبلات ومازة","fr":"Mezzés","kw":{"ar":["مقبلات","مازة","مزه","مقبلة","مززة"],"fr":["mezze","mezzes","entree","entrees","hors","oeuvre"]},"mods_ar":["بدون ثوم","بدون ليمون","حار","زيت زيتون زيادة","بدون خبز"],"mods_fr":["sans ail","sans citron","épicé","plus d'huile d'olive","sans pain"]},{"id":"grill","ar":"مشاوي","fr":"Grillades","kw":{"ar":["مشاوي","مشوي","شوي","فحم","كريل"],"fr":["grillade","grillades","grille","grilles","barbecue"]},"mods_ar":["بدون بصل","بدون ثوم","حار","خبز زيادة","بدون خبز"],"mods_fr":["sans oignon","sans ail","épicé","plus de pain","sans pain"]},{"id":"sandwich","ar":"ساندويش","fr":"Sandwichs","kw":{"ar":["ساندويش","ساندويتش","سندويش","لفة","لفاف","خبز"],"fr":["sandwich","sandwichs","wrap","pain"]},"mods_ar":["بدون بصل","بدون مخلل","بدون ثوم","حار","جبنة زيادة","بدون خبز"],"mods_fr":["sans oignon","sans cornichons","sans ail","épicé","plus de fromage","sans pain"]},{"id":"plates","ar":"أطباق","fr":"Plats","kw":{"ar":["طبق","أطباق","اطباق","وجبة","وجبات"],"fr":["plat","plats","assiette","assiettes"]},"mods_ar":["بدون بصل","بدون ثوم","حار","أرز زيادة","بدون لبن"],"mods_fr":["sans oignon","sans ail","épicé","plus de riz","sans yaourt"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","مشروبات","شرب","عصير","شراب"],"fr":["boisson","boissons","jus","boire","drink"]},"mods_ar":["بدون سكر","بدون ثلج","حليب زيادة","حار"],"mods_fr":["sans sucre","sans glace","plus de lait","chaud"]},{"id":"desserts","ar":"حلويات","fr":"Desserts","kw":{"ar":["حلو","حلويات","تحلية","حلا","حلوة"],"fr":["dessert","desserts","sucrerie","gateau"]},"mods_ar":["بدون قطر","بدون مكسرات","فستق زيادة"],"mods_fr":["sans sirop","sans fruits secs","plus de pistaches"]}],"items":[{"id":"houmous","cat":"mezze","ar":"حمص بالطحينة","fr":"Houmous","desc_ar":"حمص مطحون مع طحينة وليمون وزيت زيتون","desc_fr":"Pois chiches, tahini, citron et huile d'olive","price":3.5,"available":true,"tag":"veg","alias":["حمص","حمص بطحينة","houmous","hommos","hummus","homs"],"img":0},{"id":"moutabal","cat":"mezze","ar":"متبل باذنجان","fr":"Moutabal","desc_ar":"باذنجان مشوي على الفحم مع طحينة وليمون","desc_fr":"Aubergines grillées au charbon, tahini et citron","price":3.5,"available":true,"tag":"veg","alias":["متبل","بابا غنوج","باذنجان","moutabal","mtabal","baba ganoush"],"img":1},{"id":"tabbouleh","cat":"mezze","ar":"تبولة","fr":"Taboulé","desc_ar":"بقدونس وبرغل وطماطم وليمون","desc_fr":"Persil, boulgour, tomate et citron","price":4,"available":true,"tag":"veg","alias":["تبولة","تبوله","tabboule","taboule","taboula"],"img":2},{"id":"fattouche","cat":"mezze","ar":"فتوش","fr":"Fattouche","desc_ar":"خضار مقطعة مع خبز مقلي ودبس رمان","desc_fr":"Salade de crudités, pain frit et mélasse de grenade","price":4.5,"available":true,"tag":"veg","alias":["فتوش","فتوشة","سلطة","fattouche","fattoush","salade"],"img":3},{"id":"warak","cat":"mezze","ar":"ورق عنب","fr":"Feuilles de vigne","desc_ar":"ورق عنب محشي أرز وخضار، ٨ قطع","desc_fr":"Feuilles de vigne farcies au riz, 8 pièces","price":4.5,"available":true,"tag":"veg","alias":["ورق عنب","ورق","يبرق","warak","feuilles de vigne","vigne"],"img":4},{"id":"kibbeh","cat":"mezze","ar":"كبة مقلية","fr":"Kibbeh frit","desc_ar":"٤ قطع كبة برغل محشية لحمة مفرومة","desc_fr":"4 pièces de kibbeh au boulgour farci à la viande","price":4,"available":true,"tag":"","alias":["كبة","كبة مقلية","kibbeh","kibbe","kebbe"],"img":5},{"id":"muhammara","cat":"mezze","ar":"محمرة","fr":"Muhammara","desc_ar":"فليفلة حمراء مشوية مع جوز ودبس رمان","desc_fr":"Poivrons rouges grillés, noix et mélasse de grenade","price":3.75,"available":true,"tag":"spicy","alias":["محمرة","محمّرة","muhammara","mhammara"],"img":6},{"id":"halloumi","cat":"mezze","ar":"جبنة حلوم مشوية","fr":"Halloumi grillé","desc_ar":"٤ قطع حلوم مشوية مع بندورة وزعتر","desc_fr":"4 pièces de halloumi grillé, tomate et thym","price":5,"available":true,"tag":"veg","alias":["حلوم","جبنة","جبنة حلوم","halloumi","halloum","fromage"],"img":7},{"id":"fries","cat":"mezze","ar":"بطاطا مقلية","fr":"Frites","desc_ar":"بطاطا مقلية مقرمشة مع كاتشب","desc_fr":"Frites croustillantes, ketchup","price":2.5,"available":true,"tag":"veg","alias":["بطاطا","بطاطس","فريت","fries","frites","batata"],"img":8},{"id":"taouk","cat":"grill","ar":"شيش طاووق","fr":"Chich taouk","desc_ar":"أسياخ دجاج متبلة مع ثوم وخبز وطحينة","desc_fr":"Brochettes de poulet marinées, ail, pain et tahini","price":9,"available":true,"tag":"popular","alias":["طاووق","شيش طاووق","دجاج مشوي","taouk","chich taouk","chicken"],"img":9},{"id":"kebab","cat":"grill","ar":"كباب لحم","fr":"Kebab d'agneau","desc_ar":"أسياخ لحمة غنم مفرومة مع بقدونس وبصل","desc_fr":"Brochettes d'agneau haché, persil et oignon","price":10,"available":true,"tag":"","alias":["كباب","كباب لحم","لحمة","kebab","kabab","agneau"],"img":10},{"id":"kefta","cat":"grill","ar":"كفتة مشوية","fr":"Kefta grillée","desc_ar":"لحمة مفرومة بالبهار على الفحم مع بندورة مشوية","desc_fr":"Viande hachée épicée au charbon, tomate grillée","price":9.5,"available":true,"tag":"","alias":["كفتة","كفتة مشوية","kefta","kafta","kofta"],"img":11},{"id":"lamb-chops","cat":"grill","ar":"ضلوع غنم","fr":"Côtes d'agneau","desc_ar":"٤ ضلوع غنم مشوية على الفحم","desc_fr":"4 côtes d'agneau grillées au charbon","price":14,"available":true,"tag":"","alias":["ضلوع","ريش","ضلوع غنم","lamb chops","cotes","cotes d agneau","agneau"],"img":12},{"id":"half-chicken","cat":"grill","ar":"نصف فروج مشوي","fr":"Demi-poulet grillé","desc_ar":"نصف فروج متبل بالثوم والليمون مع بطاطا","desc_fr":"Demi-poulet mariné ail-citron avec pommes de terre","price":8.5,"available":true,"tag":"","alias":["فروج","فروج مشوي","دجاج","نصف فروج","poulet","demi poulet"],"img":13},{"id":"mixed-grill","cat":"grill","ar":"مشاوي مشكلة لشخصين","fr":"Grillade mixte (2 pers.)","desc_ar":"طاووق وكباب وكفتة مع خضار وخبز وطحينة","desc_fr":"Taouk, kebab et kefta, légumes, pain et tahini","price":24,"available":true,"tag":"popular","alias":["مشاوي مشكلة","مشكل","مشاوي لشخصين","grillade mixte","mixte","mixed grill"],"img":14,"mods_ar":["بدون بصل","حار","خبز زيادة","بدون ثوم"],"mods_fr":["sans oignon","épicé","plus de pain","sans ail"]},{"id":"chawarma-chicken","cat":"sandwich","ar":"شاورما دجاج","fr":"Chawarma poulet","desc_ar":"شاورما دجاج مع ثوم ومخلل بخبز صاج","desc_fr":"Chawarma poulet, sauce à l'ail, cornichons, pain saj","price":4,"available":true,"tag":"popular","alias":["شاورما","شاورما دجاج","شاورمة","chawarma","shawarma","chawerma"],"img":15},{"id":"chawarma-meat","cat":"sandwich","ar":"شاورما لحم","fr":"Chawarma viande","desc_ar":"شاورما لحم مع طحينة وبندورة ومخلل","desc_fr":"Chawarma viande, tahini, tomate et cornichons","price":4.5,"available":true,"tag":"","alias":["شاورما لحم","شاورمة لحمة","chawarma viande","shawarma meat"],"img":16},{"id":"sand-kefta","cat":"sandwich","ar":"ساندويش كفتة","fr":"Sandwich kefta","desc_ar":"كفتة مشوية مع طحينة وبقدونس وبصل","desc_fr":"Kefta grillée, tahini, persil et oignon","price":4,"available":true,"tag":"","alias":["ساندويش كفتة","sandwich kefta","sandwich kafta"],"img":17},{"id":"sand-halloumi","cat":"sandwich","ar":"ساندويش حلوم","fr":"Sandwich halloumi","desc_ar":"حلوم مشوي مع بندورة وزعتر وخيار","desc_fr":"Halloumi grillé, tomate, thym et concombre","price":4.5,"available":true,"tag":"veg","alias":["ساندويش حلوم","sandwich halloumi","sandwich fromage"],"img":18},{"id":"sand-fries","cat":"sandwich","ar":"ساندويش بطاطا","fr":"Sandwich frites","desc_ar":"بطاطا مقلية مع ثوم ومخلل","desc_fr":"Frites, sauce à l'ail et cornichons","price":2.5,"available":true,"tag":"veg","alias":["ساندويش بطاطا","sandwich frites","sandwich batata"],"img":19},{"id":"burger","cat":"plates","ar":"برجر لحم","fr":"Burger maison","desc_ar":"برجر لحم ١٨٠ غ مع جبنة وخس وبطاطا","desc_fr":"Burger 180 g, fromage, salade, frites","price":7.5,"available":true,"tag":"","alias":["برجر","برغر","burger","hamburger"],"img":20,"mods_ar":["بدون بصل","جبنة زيادة","بدون مخلل","حار"],"mods_fr":["sans oignon","plus de fromage","sans cornichons","épicé"]},{"id":"maqlouba","cat":"plates","ar":"مقلوبة دجاج","fr":"Maqlouba poulet","desc_ar":"أرز باذنجان ودجاج مقلوب مع لبن","desc_fr":"Riz, aubergine et poulet renversé, yaourt","price":8,"available":true,"tag":"","alias":["مقلوبة","maqlouba","makloubeh"],"img":21},{"id":"kibbeh-labanieh","cat":"plates","ar":"كبة لبنية","fr":"Kibbeh labanieh","desc_ar":"كبة مطبوخة بلبن مطبوخ مع نعنع","desc_fr":"Kibbeh au yaourt cuit, menthe","price":8.5,"available":true,"tag":"","alias":["كبة لبنية","لبنية","kibbeh labanieh","kibbe labanieh"],"img":22},{"id":"fish","cat":"plates","ar":"سمك مشوي (حسب السوق)","fr":"Poisson grillé (selon marché)","desc_ar":"سمك طازج مشوي مع طحينة وسلطة","desc_fr":"Poisson frais grillé, tahini et salade","price":12,"available":false,"tag":"","alias":["سمك","سمكة","poisson","fish"],"img":23,"mods_ar":["بدون ثوم","حار","ليمون زيادة"],"mods_fr":["sans ail","épicé","plus de citron"]},{"id":"ayran","cat":"drinks","ar":"عيران","fr":"Ayran","desc_ar":"لبن مخفوق بارد مع نعنع","desc_fr":"Yaourt battu froid à la menthe","price":1.5,"available":true,"tag":"","alias":["عيران","لبن","ayran","laban"],"img":24},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":2.5,"available":true,"tag":"","alias":["ليموناضة","ليمون","عصير ليمون","lemonade","citron"],"img":25},{"id":"jallab","cat":"drinks","ar":"جلاب","fr":"Jallab","desc_ar":"شراب جلاب مع صنوبر وزبيب","desc_fr":"Sirop de jallab, pignons et raisins secs","price":2.5,"available":true,"tag":"","alias":["جلاب","jallab"],"img":26},{"id":"water","cat":"drinks","ar":"مياه معدنية","fr":"Eau minérale","desc_ar":"قنينة ٦٠٠ مل","desc_fr":"Bouteille 600 ml","price":1,"available":true,"tag":"","alias":["مياه","مي","ماء","water","eau"],"img":27,"mods_ar":["بارد","بدون ثلج"],"mods_fr":["froid","sans glace"]},{"id":"soda","cat":"drinks","ar":"مشروب غازي","fr":"Boisson gazeuse","desc_ar":"علبة ٣٣٠ مل","desc_fr":"Canette 330 ml","price":1.5,"available":true,"tag":"","alias":["بيبسي","كوكا","غازي","soda","pepsi","coca","gazeuse"],"img":28},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":1.5,"available":true,"tag":"","alias":["قهوة","كافي","coffee","cafe"],"img":29,"mods_ar":["بدون سكر","سكر زيادة","حار"],"mods_fr":["sans sucre","plus de sucre","chaud"]},{"id":"kneffeh","cat":"desserts","ar":"كنافة","fr":"Kneffeh","desc_ar":"كنافة بالجبنة مع قطر","desc_fr":"Kneffeh au fromage, sirop de sucre","price":4,"available":true,"tag":"popular","alias":["كنافة","كنافه","kneffeh","knafeh","kunafa"],"img":30,"mods_ar":["بدون قطر","جبنة زيادة","فستق زيادة"],"mods_fr":["sans sirop","plus de fromage","plus de pistaches"]},{"id":"mouhalabieh","cat":"desserts","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب بارد مع فستق","desc_fr":"Flan au lait froid, pistaches","price":3,"available":true,"tag":"","alias":["مهلبية","mouhalabieh","mhalabieh"],"img":31},{"id":"baklava","cat":"desserts","ar":"بقلاوة","fr":"Baklava","desc_ar":"٤ قطع بقلاوة بالفستق","desc_fr":"4 pièces de baklava aux pistaches","price":3.5,"available":true,"tag":"","alias":["بقلاوة","حلاوة","baklava","baqlawa"],"img":32}],"currency":{"code":"USD","dp":2},"secondary":{"enabled":true,"code":"LBP","rate":89500,"dp":0},"hero":14},"chark":{"at":0,"slug":"chark","name_ar":"حلويات الشرق","name_fr":"Chark — Pâtisserie orientale","tagline_ar":"حلويات عربية طازجة كل يوم، من قلب طرابلس","tagline_fr":"Pâtisseries orientales fraîches, tous les jours","area_ar":"سوق الطويلة، طرابلس","area_fr":"Souk El Tawileh, Tripoli","phone":"+961 71 000 000","openHour":8,"closeHour":23,"hours_ar":"يومياً من 8:00 صباحاً حتى 11:00 مساءً","hours_fr":"Tous les jours de 8h00 à 23h00","currency":{"code":"LBP","dp":0},"secondary":{"enabled":true,"code":"USD","rate":1.12e-05,"dp":2},"delivery":{"fee":150000,"min":400000,"time_ar":"45–60 دقيقة","time_fr":"45 à 60 minutes","zone_ar":"طرابلس، الميناء، القبة، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"CH","categories":[{"id":"sweets","ar":"حلويات شرقية","fr":"Pâtisseries","kw":{"ar":["حلويات","حلو","بقلاوة","كنافة"],"fr":["patisserie","douceurs","baklava"]},"mods_ar":["بدون قطر","فستق زيادة","بدون مكسرات"],"mods_fr":["sans sirop","plus de pistaches","sans fruits secs"]},{"id":"bakery","ar":"كعك ومعجنات","fr":"Biscuits et pains","kw":{"ar":["كعك","معجنات","بسكوت"],"fr":["biscuits","pain","kaak"]},"mods_ar":["بدون سمسم","سكر زيادة"],"mods_fr":["sans sésame","plus de sucre"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","قهوة","عصير"],"fr":["boisson","cafe","jus"]},"mods_ar":["بدون سكر","بدون ثلج"],"mods_fr":["sans sucre","sans glace"]}],"items":[{"id":"kneffeh","cat":"sweets","ar":"كنافة بالجبنة","fr":"Kneffeh au fromage","desc_ar":"كنافة طازجة بالجبنة مع قطر وفستق","desc_fr":"Kneffeh fraîche au fromage, sirop et pistaches","price":120000,"available":true,"tag":"popular","img":30,"alias":["كنافة","kneffeh","knafeh"]},{"id":"baklava","cat":"sweets","ar":"بقلاوة بالفستق","fr":"Baklava pistache","desc_ar":"٤ قطع بقلاوة بالفستق الحلبي","desc_fr":"4 pièces de baklava aux pistaches","price":150000,"available":true,"tag":"","img":32,"alias":["بقلاوة","baklava"]},{"id":"maamoul","cat":"sweets","ar":"معمول بالتمر","fr":"Maamoul dattes","desc_ar":"٦ قطع معمول محشي تمر","desc_fr":"6 pièces de maamoul aux dattes","price":90000,"available":true,"tag":"","img":33,"alias":["معمول","maamoul"]},{"id":"siwar","cat":"sweets","ar":"سوار العسل","fr":"Siwar el asal","desc_ar":"شعيرات مقرمشة بالقطر والفستق","desc_fr":"Cheveux croustillants au sirop et pistaches","price":110000,"available":true,"tag":"","img":34,"alias":["سوار","siwar"]},{"id":"halawet","cat":"sweets","ar":"حلاوة الجبن","fr":"Halawet el jibn","desc_ar":"لفائف جبنة مع قشطة وفستق","desc_fr":"Rouleaux de fromage, crème et pistaches","price":130000,"available":true,"tag":"popular","img":35,"alias":["حلاوة الجبن","halawet"]},{"id":"om-ali","cat":"sweets","ar":"أم علي","fr":"Om Ali","desc_ar":"حلوى حليب ساخنة مع مكسرات","desc_fr":"Dessert chaud au lait et fruits secs","price":140000,"available":true,"tag":"","img":38,"alias":["ام علي","om ali"]},{"id":"mouhalabieh","cat":"sweets","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب باردة بالفستق","desc_fr":"Flan au lait froid, pistaches","price":80000,"available":true,"tag":"","img":31,"alias":["مهلبية","mouhalabieh"]},{"id":"kaak","cat":"bakery","ar":"كعك بالسمسم","fr":"Kaak au sésame","desc_ar":"كعك طرابلسي بالسمسم، ٣ حبات","desc_fr":"Kaak de Tripoli au sésame, 3 pièces","price":35000,"available":true,"tag":"","img":36,"alias":["كعك","kaak"]},{"id":"ghoraybeh","cat":"bakery","ar":"غريبة","fr":"Ghoraybeh","desc_ar":"٦ قطع غريبة بالسميد والفستق","desc_fr":"6 pièces de ghoraybeh au semoule","price":60000,"available":true,"tag":"","img":37,"alias":["غريبة","ghoraybeh"]},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":25000,"available":true,"tag":"","img":29,"alias":["قهوة","cafe","coffee"]},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":45000,"available":true,"tag":"","img":25,"alias":["ليمون","limonade"]}],"hero":30}};
 const HEROES=window.__HEROES||{};
 const __REG__={"product":"Sofra","version":1,"restaurants":[{"slug":"abou-khalil","seed":"data/abou-khalil.json","topics":{"menu":"sofra-mn-2fbb664bf381","orders":"sofra-od-f5833d927b3c"},"roles":["owner","cashier"],"auth":{"owner":{"s":"b8435a46ba490210d3115bbb56f11625","h":"f4787fdc2f3787fc1f3e3f10b5b11092181944edf7cedbd83b5203e086e829dc","i":150000},"cashier":{"s":"aea12386bf5b34309b37d6df3669ed8a","h":"20ef7254b651905154bad7c871c0d27d3f545d6278252c93b6bd9d3096e45014","i":150000}}},{"slug":"chark","seed":"data/chark.json","topics":{"menu":"sofra-mn-8e7fcfe997a7","orders":"sofra-od-43c2c7f804b0"},"auth":{"owner":{"s":"95855137548b099e0ae03ab2b72eb139","h":"7a9e7e7057e1ff13f55b78aa469c2266d1427442d7885003c0525229d41cb39e","i":150000},"cashier":{"s":"170547caff4720840578fdbd5e069a99","h":"2e707bab2e049218856d1c54bf34b66d0a6d818ef3420ab584fba3ec19b1bfd2","i":150000}}}]};
 </script>
@@ -946,11 +959,16 @@ function applyHero(){
   }
 }
 const spriteStyle=it=>it.img==null?'':`--c:${it.img%6};--r:${Math.floor(it.img/6)}`;
+function photoStyle(it){
+  if(it&&it.photo)return `background-image:url('${it.photo}');background-size:cover;background-position:center`;
+  return '';
+}
+function imgAttrs(it){const p=photoStyle(it);return p?`style="${p}"`:`style="${spriteStyle(it)}"`;}
 function dishCard(it){
   const m=S.menu, alt=priceAlt(it.price,m,S.lang);
   const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Végé'):L('حار','Épicé')}</span>`:'';
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}">
-    <div class="dish-img" style="${spriteStyle(it)}"></div>
+    <div class="dish-img" ${imgAttrs(it)}></div>
     <div class="dish-body">
       <div class="dish-name">${esc(nameOf(it))} ${tag}</div>
       <div class="dish-fr">${esc(S.lang==='ar'?it.fr:it.ar)}</div>
@@ -965,7 +983,7 @@ function dishCard(it){
 }
 function miniCard(it){
   return `<button class="mini" data-act="item" data-val="${it.id}">
-    <div class="mini-img" style="${spriteStyle(it)}"></div>
+    <div class="mini-img" ${imgAttrs(it)}></div>
     <div class="mini-body"><div class="mini-name">${esc(nameOf(it))}</div>
     <div class="mini-price">${priceBase(it.price,S.menu,S.lang)}</div></div></button>`;
 }
@@ -1080,7 +1098,7 @@ function renderSheet(){
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
-      <div class="sheet-hero"><div class="pic" style="${spriteStyle(it)}"></div><div class="fade-out"></div>
+      <div class="sheet-hero"><div class="pic" ${imgAttrs(it)}></div><div class="fade-out"></div>
         <button class="sheet-close" data-act="closesheet"></button></div>
       <div class="sheet-body">
         <h3>${esc(nameOf(it))}</h3>
@@ -1462,18 +1480,93 @@ function viewKitchen(){
 function viewMenu(){
   const m=S.menu;
   return m.categories.map(c=>`<div class="card">
-    <div class="card-head"><h2>${esc(catName(c))}</h2><span class="sm muted">${m.items.filter(i=>i.cat===c.id).length}</span></div>
+    <div class="card-head"><h2>${esc(catName(c))}</h2>
+      <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Plat')}</button></div>
     ${m.items.filter(i=>i.cat===c.id).map(it=>`<div class="ed-row">
-      <div class="ed-thumb" style="${spriteStyle(it)}"></div>
-      <div style="min-width:0"><div class="ed-name">${esc(it.ar)}</div><div class="ed-sub">${esc(it.fr)}</div></div>
-      <div class="row" style="gap:10px">
-        <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-price="${it.id}"><span class="tiny muted">${m.currency.code}</span></div>
-        <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
+      <div class="ed-thumb" ${imgAttrs(it)}></div>
+      <div style="min-width:0">
+        <div class="ed-name">${esc(it.ar)} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','épuisé')}</span>`}</div>
+        <div class="ed-sub">${esc(it.fr)}</div>
       </div>
-    </div>`).join('')}
+      <div class="row" style="gap:8px">
+        <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-price="${it.id}"><span class="tiny muted">${m.currency.code}</span></div>
+        <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="up" title="up">↑</button>
+        <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="down" title="down">↓</button>
+        <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
+        <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="edit" title="edit">✎</button>
+      </div>
+    </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','Aucun plat')}</div>`}
   </div>`).join('')+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
     <div class="row-between"><span class="sm muted">${L('التعديلات بتنشر عالصفحة','Les modifications sont publiées')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
+}
+
+/* ---------- item form: add / edit / photo / delete ---------- */
+function openItemForm(id,catId){
+  const m=S.menu;
+  const it=id?m.items.find(x=>x.id===id):null;
+  S.form={id:id||'', cat:it?it.cat:(catId||m.categories[0].id), photo:it&&it.photo?it.photo:'', img:it?it.img:null};
+  renderItemForm(it);
+}
+function renderItemForm(it){
+  const m=S.menu, host=$('#sheet'); if(!host)return;
+  const f=S.form, isNew=!it;
+  const lib=[]; for(let i=0;i<39;i++) lib.push(i);
+  host.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closeform"></div>
+    <div class="sheet" style="max-width:560px">
+      <div class="sheet-body" style="padding-top:18px">
+        <div class="row-between"><h3>${isNew?L('صنف جديد','Nouveau plat'):L('تعديل الصنف','Modifier le plat')}</h3>
+          <button class="icon-btn" data-act="closeform" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="field" style="margin-top:12px"><label>${L('الاسم بالعربي','Nom arabe')}</label><input id="fAr" value="${esc(S.form&&S.form.ar!=null?S.form.ar:(it?it.ar:''))}"></div>
+        <div class="field"><label>${L('الاسم بالفرنسي','Nom français')}</label><input id="fFr" value="${esc(S.form&&S.form.fr!=null?S.form.fr:(it?it.fr:''))}" dir="ltr"></div>
+        <div class="field"><label>${L('الوصف بالعربي','Description arabe')}</label><input id="fDar" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
+        <div class="field"><label>${L('الوصف بالفرنسي','Description française')}</label><input id="fDfr" value="${esc(S.form&&S.form.dfr!=null?S.form.dfr:(it?it.desc_fr:''))}" dir="ltr"></div>
+        <div class="field-2">
+          <div class="field"><label>${L('السعر','Prix')} (${m.currency.code})</label><input id="fPrice" type="number" step="0.25" min="0" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"></div>
+          <div class="field"><label>${L('القسم','Catégorie')}</label><select id="fCat">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label>${L('وسم','Étiquette')}</label><select id="fTag">
+          <option value="" ${!it||!it.tag?'selected':''}>—</option>
+          <option value="popular" ${it&&it.tag==='popular'?'selected':''}>${L('الأكثر طلباً','Populaire')}</option>
+          <option value="veg" ${it&&it.tag==='veg'?'selected':''}>${L('نباتي','Végé')}</option>
+          <option value="spicy" ${it&&it.tag==='spicy'?'selected':''}>${L('حار','Épicé')}</option>
+        </select></div>
+        <div class="field"><label>${L('الصورة','Photo')}</label>
+          <div class="mod-grid" style="max-height:150px;overflow:auto">
+            <button class="mod ${!f.img&&!f.photo?'on':''}" data-act="pickphoto" data-val="none">${L('بلا صورة','Sans')}</button>
+            ${lib.map(i=>`<button class="mod ${f.img===i&&!f.photo?'on':''}" data-act="pickphoto" data-val="${i}" style="padding:0;width:44px;height:36px;border-radius:8px;overflow:hidden;background-image:var(--sprite);background-size:600% 700%;background-position:calc(${i%6} * 20%) calc(${Math.floor(i/6)} * 16.6667%)"></button>`).join('')}
+          </div>
+          <input id="fPhoto" placeholder="${L('أو رابط صورة (https://…)','ou URL d’image')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
+        </div>
+        <div class="row" style="gap:8px;margin-top:6px">
+          <button class="btn btn-primary" data-act="saveitem">${t('save')}</button>
+          ${isNew?'':`<button class="btn btn-ghost" data-act="delitem" data-val="${it.id}">${L('حذف الصنف','Supprimer')}</button>`}
+        </div>
+        <div class="tiny muted" style="margin-top:10px">${L('«خلص اليوم» يخفي الصنف مؤقتاً — استعمل مفتاح التوفّر باللائحة. الحذف نهائي.','«Épuisé» masque temporairement ; la suppression est définitive.')}</div>
+      </div>
+    </div></div>`;
+  applyDigits();
+}
+function saveItemForm(){
+  const f=S.form; if(!f)return;
+  const ar=($('#fAr')||{}).value?.trim()||'';
+  const fr=($('#fFr')||{}).value?.trim()||'';
+  const price=Number(($('#fPrice')||{}).value)||0;
+  const cat=($('#fCat')||{}).value||f.cat;
+  const tag=($('#fTag')||{}).value||'';
+  const photo=($('#fPhoto')||{}).value?.trim()||'';
+  const desc_ar=($('#fDar')||{}).value?.trim()||'';
+  const desc_fr=($('#fDfr')||{}).value?.trim()||'';
+  if(!ar||!price){toast(t('required'));return}
+  API.saveMenu(m=>{
+    let it=f.id?m.items.find(x=>x.id===f.id):null;
+    if(!it){
+      it={id:'x'+Date.now().toString(36), cat, ar:'', fr:'', desc_ar:'', desc_fr:'', price:0, available:true, tag:'', alias:[], img:null};
+      m.items.push(it);
+    }
+    Object.assign(it,{cat,ar,fr,desc_ar,desc_fr,price,tag,photo:photo||'',img:f.img});
+    if(!fr)it.fr=ar;
+  }).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
 }
 function viewSettings(){
   const m=S.menu;
@@ -1526,6 +1619,12 @@ const API={
 };
 
 /* ================= landing ================= */
+function paintLandingHero(){
+  const el=document.querySelector('[data-lphero]'); if(!el)return;
+  const b64=window.__HEROES&&window.__HEROES['abou-khalil'];
+  if(b64) el.style.backgroundImage="url('data:image/webp;base64,"+b64+"')";
+  else el.style.backgroundImage='linear-gradient(140deg,#8a3f22,#c9793c 45%,#6b7a4a)';
+}
 function renderLanding(){
   const demo=REG.restaurants[0];
   $('#app').innerHTML=`<div class="lp">
@@ -1549,7 +1648,18 @@ function renderLanding(){
         <div class="sm muted"> ${L('دولار وليرة','Dollar et livre')}</div>
       </div>
     </div>
-    <div class="lp-shot"><div class="frame" style="background:linear-gradient(140deg,#8a3f22,#c9793c 45%,#6b7a4a)"></div></div>
+    <div class="lp-shot"><div class="frame">
+      <div class="lp-hero-img" data-lphero="1"></div>
+      <div class="lp-hero-veil"></div>
+      <div class="lp-hero-txt"><div class="b" style="font-size:15px">${L('مطعم أبو خليل','Abou Khalil')}</div>
+        <div class="tiny" style="opacity:.85">${L('مشاوي ومازة · الميناء','Grillades et mezzés')}</div></div>
+      <div class="lp-hero-rows">
+        ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="background-image:var(--sprite);background-size:600% 700%;background-position:calc(${(i*5+1)%6} * 20%) calc(${Math.floor((i*5+1)/6)} * 16.6667%)"></span>
+          <span class="lp-row-name">${L(['حمص بالطحينة','شيش طاووق','شاورما دجاج'][i],['Houmous','Chich taouk','Chawarma'][i])}</span>
+          <span class="lp-row-price">${L(['3.50','9.00','4.00'][i],['3.50','9.00','4.00'][i])}</span></div>`).join('')}
+        <div class="lp-row lp-cta-row"><span>${L('اطلب بكبسات','Commander')}</span><span class="lp-plus">+</span></div>
+      </div>
+    </div></div>
   </section>
   <section class="lp-feats">
     <div class="feat"><div class="ic"></div><h3>${L('بوت بيطلب بكبسات','Commande en touches')}</h3>
@@ -1574,6 +1684,7 @@ function renderLanding(){
   <div class="foot"><span>Sofra · سفرة — ${L('منتج من By Ezzat','un produit By Ezzat')}</span>
     <a href="mailto:Ezzatt.sayed@gmail.com">${L('تواصل للأسعار','Contact et tarifs')}</a></div>
   </div></div>`;
+  paintLandingHero();
 }
 
 /* ================= events ================= */
@@ -1656,6 +1767,36 @@ function handleAct(act,val){
       const reason=($('#pauseReason')||{}).value||'';
       API.saveMenu(m=>{m.paused={on:!cur,reason:reason||L('مشغولين حالياً','trop de commandes'),until:null}}).then(ok=>{if(ok)renderAdmin()});
       return}
+    case 'newitem': openItemForm(null,val); return;
+    case 'edititem': openItemForm(val,null); return;
+    case 'closeform': S.form=null; {const h=$('#sheet'); if(h)h.innerHTML=''} return;
+    case 'pickphoto': {
+      if(!S.form)return;
+      const g=id=>{const e=$('#'+id);return e?e.value:undefined};
+      const snap={ar:g('fAr'),fr:g('fFr'),dar:g('fDar'),dfr:g('fDfr'),price:g('fPrice'),cat:g('fCat'),tag:g('fTag'),photo:g('fPhoto')};
+      Object.keys(snap).forEach(k=>{if(snap[k]!==undefined)S.form[k]=snap[k]});
+      if(val==='none'){S.form.img=null;S.form.photo=''}
+      else {S.form.img=Number(val);S.form.photo=''}
+      renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'saveitem': saveItemForm(); return;
+    case 'delitem': {
+      const id=val;
+      API.saveMenu(m=>{m.items=m.items.filter(x=>x.id!==id)}).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
+      return;
+    }
+    case 'moveup': case 'movedown': {
+      const step=act==='moveup'?-1:1;
+      API.saveMenu(m=>{
+        const it=m.items.find(x=>x.id===val); if(!it)return;
+        const same=m.items.filter(x=>x.cat===it.cat);
+        const pos=same.findIndex(x=>x.id===it.id);
+        const other=same[pos+step]; if(!other)return;
+        const i1=m.items.indexOf(it), i2=m.items.indexOf(other);
+        m.items[i1]=other; m.items[i2]=it;
+      }).then(ok=>{if(ok)renderAdmin()});
+      return;
+    }
     case 'copy': {try{navigator.clipboard.writeText(location.origin+location.pathname+'?r='+S.slug);toast(t('copied'))}catch(e){} return}
     default: return;
   }
@@ -1754,4 +1895,4 @@ boot();
 
 </script>
 </body>
-             </html>
+  </html>
