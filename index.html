@@ -3131,7 +3131,7 @@ async function boot(){
     return;
   }
   S.view='public';
-  AI.greet();
+  try{ AI.greet() }catch(e){ console.error('greet', e) }
   renderPublic();
   if(needWelcome()&&!q.get('o'))openWelcome();
   if(S.dropped&&S.dropped.length){
