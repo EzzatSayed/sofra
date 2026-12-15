@@ -907,7 +907,8 @@ const AI={
       pushBot(L('هيدا المنيو عندنا. اختار القسم اللي بتحبه:','Voici notre carte. Choisissez une catégorie :'),chips);
     }
     else if(act==='cat'){
-      const c=S.menu.categories.find(x=>x.id===val); if(!c)return;
+      const c=S.menu.categories.find(x=>x.id===val);
+      if(!c){pushBot(L('هالقسم تغيّر عنا — هيدا المنيو الجديد:','Cette catégorie a changé — voici la carte :'),null);this.run('menu');return}
       const items=S.menu.items.filter(i=>i.cat===val);
       pushBot(`${L('قسم','Catégorie')}: <strong>${esc(catName(c))}</strong>`,null);
       S.msgs.push({who:'bot',html:'',cards:items.map(i=>({id:i.id}))});
@@ -1087,6 +1088,7 @@ function dishCard(it){
   </article>`;
 }
 function miniCard(it){
+  if(!it)return '';
   return `<button class="mini" data-act="item" data-val="${it.id}">
     <div class="mini-img" ${imgAttrs(it)}></div>
     <div class="mini-body"><div class="mini-name">${esc(nameOf(it))}</div>
@@ -1192,13 +1194,14 @@ function isOpen(m){const h=new Date().getHours()+new Date().getMinutes()/60;retu
 
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
-  const it=byId(id); if(!it)return;
+  const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','Ce plat n’existe plus — revoyez la carte'));renderChat();return}
   S.sheet={item:id,qty:1,mods:[],note:''};
   renderSheet();
 }
 function renderSheet(){
   const host=$('#sheet'); if(!host)return;
   if(!S.sheet){host.innerHTML='';return}
+  if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
   const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'fr'];
   const alt=priceAlt(it.price,m,S.lang);
   host.innerHTML=`<div class="sheet-wrap">
@@ -2220,4 +2223,4 @@ boot();
 
 </script>
 </body>
-  </html>
+    </html>
