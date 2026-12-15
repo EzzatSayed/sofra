@@ -602,10 +602,23 @@ async function api(path,opts){
 function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب بعد شوي','Serveur injoignable — réessayez dans un instant')}
 
 /* ---------- payment: the restaurant owns its methods, we only present them ---------- */
+function normWhish(v){
+  let d=String(v||'').replace(/[^0-9]/g,'');
+  if(d.indexOf('00961')===0)d=d.slice(5);
+  else if(d.indexOf('961')===0&&d.length>7)d=d.slice(3);
+  if(d.charAt(0)==='0')d=d.slice(1);
+  if(d.length!==7)return '';
+  if(!/^(3|70|71|76|78|79|81)/.test(d))return '';
+  return '+961'+d;
+}
+function fmtWhish(v){
+  const n=normWhish(v); if(!n)return '';
+  return n.slice(0,4)+' '+n.slice(4,5)+' '+n.slice(5,8)+' '+n.slice(8);
+}
 function payCfg(m){
   const p=(m&&m.pay&&typeof m.pay==='object')?m.pay:{};
   const link=(typeof p.link==='string'&&/^https:\/\//i.test(p.link.trim()))?p.link.trim():'';
-  return {cash:p.cash!==false, link:link, label:((p.linkLabel||'')+'').trim(), card:!!p.card, apple:!!p.apple};
+  return {cash:p.cash!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card, apple:!!p.apple};
 }
 function payMethods(m){
   const c=payCfg(m), list=[];
@@ -615,16 +628,20 @@ function payMethods(m){
   if(c.link)list.push({id:'link',icon:'cardpay',on:true,
     ar:c.label||'الدفع أونلاين',fr:c.label||'Paiement en ligne',
     sub_ar:'بتنقلك لصفحة دفع المطعم',sub_fr:'Vous serez redirigé vers la page du restaurant'});
+  if(c.whish)list.push({id:'whish',icon:'cash',on:true,
+    ar:'Whish Money',fr:'Whish Money',
+    sub_ar:'حوّل المبلغ على '+fmtWhish(c.whish),sub_fr:'Envoyez le montant au '+fmtWhish(c.whish)});
   list.push({id:'card',icon:'cardpay',on:c.card,
     ar:'بطاقة',fr:'Carte bancaire',sub_ar:'Visa / Mastercard',sub_fr:'Visa / Mastercard'});
   list.push({id:'apple',icon:'cardpay',on:c.apple,
     ar:'Apple Pay',fr:'Apple Pay',sub_ar:'الدفع بلمسة',sub_fr:'Paiement en un geste'});
   return list;
 }
-function payReady(m){const c=payCfg(m);return !!(c.cash||c.link)}
+function payReady(m){const c=payCfg(m);return !!(c.cash||c.link||c.whish)}
 function payName(id,m){
   const c=payCfg(m||S.menu);
   if(id==='link')return c.label||L('دفع أونلاين','Paiement en ligne');
+  if(id==='whish')return 'Whish Money';
   if(id==='card')return L('بطاقة','Carte');
   if(id==='apple')return 'Apple Pay';
   return L('كاش عند التسليم','Espèces à la livraison');
@@ -1320,6 +1337,21 @@ function payBlockHTML(m){
 }
 function paySheetHTML(o){
   const c=payCfg(S.menu);
+  if(o.pay==='whish'&&c.whish){
+    const num=fmtWhish(c.whish);
+    return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closepay"></div>
+    <div class="sheet"><div class="sheet-body" style="padding-top:22px">
+      <h3>${L('حوّل المبلغ','Envoyez le montant')}</h3>
+      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. حوّل المبلغ على رقم المحفظة تحت، والمطعم بيعلم الطلب مدفوع لما توصله الفلوس.','Votre commande est enregistrée. Envoyez le montant au numéro ci-dessous ; le restaurant marque la commande payée à réception.')}</div>
+      <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
+        <div class="row-between"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('رقم المحفظة','Numéro')}</span><span class="b" dir="ltr" style="font-size:17px">${esc(num)}</span></div>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:14px" data-act="copywhish">${L('انسخ الرقم','Copier le numéro')}</button>
+      <button class="btn btn-dark btn-block" style="margin-top:10px" data-act="closepay">${L('تم','OK')}</button>
+    </div></div></div>`;
+  }
   return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closepay"></div>
     <div class="sheet"><div class="sheet-body" style="padding-top:22px">
       <h3>${L('أكمل الدفع','Finalisez le paiement')}</h3>
@@ -1908,6 +1940,9 @@ function viewSettings(){
       <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
     <div class="field"><label>${L('اسم طريقة الدفع','Nom du moyen de paiement')}</label>
       <input id="payLabel" placeholder="${L('اسم يظهر للزبون','Nom vu par le client')}" value="${esc(payCfg(m).label)}"></div>
+    <div class="field"><label>${L('رقم محفظة Whish Money (لبنان)','Numéro Whish Money (Liban)')}</label>
+      <input id="payWhish" dir="ltr" inputmode="tel" placeholder="+961 3 123 456" value="${esc(payCfg(m).whish?fmtWhish(payCfg(m).whish):'')}"></div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('رقم المحفظة تبعت المطعم — الزبون بيحوّل عليه المبلغ، وانت بتأكد الدفع من الطلبات.','Le numéro de l’établissement — le client y envoie le montant, et vous confirmez depuis les commandes.')}</div>
     <div class="field-2">
       <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note au client (ar)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
       <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note au client (fr)')}</label><input id="payNoteFr" value="${esc(m.payment_fr||'')}"></div>
@@ -2077,6 +2112,11 @@ function handleAct(act,val){
       syncCust(); S.checkout.pay=pm.id; renderCheckout(); return;
     }
     case 'closepay': closeTopSheet(); return;
+    case 'copywhish': {
+      const c=payCfg(S.menu), num=fmtWhish(c.whish);
+      try{navigator.clipboard.writeText(num); toast(L('انتسخ الرقم','Numéro copié'))}catch(e){toast(num)}
+      return;
+    }
     case 'copylink': {
       const c=payCfg(S.menu);
       try{navigator.clipboard.writeText(c.link); toast(L('انتسخ الرابط','Lien copié'))}catch(e){toast(c.link)}
@@ -2126,6 +2166,9 @@ function handleAct(act,val){
       const country=($('#setCountry')||{}).value||m.country||'LB';
       const tz=($('#setTz')||{}).value||COUNTRY_TZ[country]||'Asia/Beirut';
       const payLink=(($('#payLink')||{}).value||'').trim();
+      const payWhishRaw=(($('#payWhish')||{}).value||'').trim();
+      const payWhish=payWhishRaw?normWhish(payWhishRaw):'';
+      if(payWhishRaw&&!payWhish){toast(L('رقم المحفظة مش صحيح — لازم رقم موبايل لبناني (مثلاً 03 123 456)','Numéro invalide — un mobile libanais (ex. 03 123 456)'));return}
       const payLabelTxt=(($('#payLabel')||{}).value||'').trim();
       const noteAr=(($('#payNoteAr')||{}).value||'').trim();
       const noteFr=(($('#payNoteFr')||{}).value||'').trim();
@@ -2133,7 +2176,7 @@ function handleAct(act,val){
       API.saveMenu(m=>{m.currency={code,dp:(CUR[code]||{dp:2}).dp};
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
         m.delivery.fee=fee;m.delivery.min=min;m.phone=phone;m.country=country;m.tz=tz;
-        m.pay=Object.assign({cash:true,card:false,apple:false},m.pay||{},{link:payLink,linkLabel:payLabelTxt});
+        m.pay=Object.assign({cash:true,card:false,apple:false},m.pay||{},{link:payLink,linkLabel:payLabelTxt,whish:payWhish});
         if(noteAr)m.payment_ar=noteAr; if(noteFr)m.payment_fr=noteFr}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
