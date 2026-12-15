@@ -460,7 +460,7 @@ async function handle(req, env){
         no: no, id: id, url: '/?r='+encodeURIComponent(b.rest)+'&v=admin&tab=orders'
       });
     }catch(e){}
-    return J({ok:true, id, tok, no, at, total, day, pay, paid:0}, 200, req);
+    return J({ok:true, id, tok, no, at, total, day, pay, paid:0, push: pr}, 200, req);
   }
   const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
   if (om && m === 'DELETE'){
