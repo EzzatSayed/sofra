@@ -1,0 +1,113 @@
+const ALLOW = ['https://ezzatsayed.github.io','https://sofra-api.pages.dev','http://localhost:8899'];
+function cors(req){
+  const o = req.headers.get('Origin') || '';
+  const h = {'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'};
+  if (ALLOW.includes(o)) h['Access-Control-Allow-Origin'] = o;
+  return h;
+}
+const J = (o, st, req) => new Response(JSON.stringify(o), {status: st||200, headers: {'content-type':'application/json;charset=utf-8','cache-control':'no-store', ...cors(req)}});
+const hexToBuf = h => new Uint8Array(h.match(/.{2}/g).map(x=>parseInt(x,16)));
+const bufToHex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pbkdf2(code, saltHex, iters){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  return bufToHex(await crypto.subtle.deriveBits({name:'PBKDF2', salt:hexToBuf(saltHex), iterations:iters, hash:'SHA-256'}, k, 256));
+}
+const rnd = n => bufToHex(crypto.getRandomValues(new Uint8Array(n)));
+const STATUS = ['new','preparing','ready','onway','delivered','canceled'];
+
+async function authStaff(db, req){
+  const h = req.headers.get('authorization') || '';
+  const tok = h.replace(/^Bearer\s+/i,'').trim();
+  if (!tok) return null;
+  const r = await db.prepare('SELECT rest,role,exp FROM sessions WHERE tok=?').bind(tok).first();
+  if (!r) return null;
+  if (r.exp < Date.now()) { await db.prepare('DELETE FROM sessions WHERE tok=?').bind(tok).run(); return null; }
+  return r;
+}
+
+async function handle(req, env){
+  const u = new URL(req.url), p = u.pathname.replace(/\/+$/,''), m = req.method, db = env.DB;
+  if (m === 'OPTIONS') return new Response(null, {status:204, headers: cors(req)});
+  if (p === '/health') return J({ok:true, at:Date.now()}, 200, req);
+
+  if (p === '/menu' && m === 'GET'){
+    const rest = u.searchParams.get('rest') || '';
+    const r = await db.prepare('SELECT json,at FROM menus WHERE rest=?').bind(rest).first();
+    return r ? J({menu: JSON.parse(r.json), at: r.at}, 200, req) : J({menu:null}, 404, req);
+  }
+  if (p === '/menu' && m === 'PUT'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    const b = await req.json().catch(()=>null);
+    if (!b || !b.menu) return J({error:'bad'}, 400, req);
+    await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
+      .bind(s.rest, Date.now(), JSON.stringify(b.menu)).run();
+    return J({ok:true, at:Date.now()}, 200, req);
+  }
+  if (p === '/staff/login' && m === 'POST'){
+    const b = await req.json().catch(()=>null);
+    if (!b || !b.rest || !b.code) return J({error:'bad'}, 400, req);
+    const rows = await db.prepare('SELECT role,salt,hash,iters FROM staff WHERE rest=?').bind(b.rest).all();
+    let role = '';
+    for (const r of (rows.results||[])){
+      if (await pbkdf2(String(b.code).trim(), r.salt, r.iters) === r.hash) { role = r.role; break; }
+    }
+    if (!role) return J({error:'code'}, 401, req);
+    const tok = rnd(24), exp = Date.now() + 12*3600*1000;
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp) VALUES(?,?,?,?)').bind(tok, b.rest, role, exp).run();
+    return J({token:tok, role, exp}, 200, req);
+  }
+  if (p === '/orders' && m === 'GET'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
+  }
+  if (p === '/orders' && m === 'POST'){
+    const b = await req.json().catch(()=>null);
+    if (!b || !b.rest || !Array.isArray(b.lines) || !b.lines.length) return J({error:'bad'}, 400, req);
+    const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(b.rest).first();
+    if (!mr) return J({error:'nomenu'}, 409, req);
+    const menu = JSON.parse(mr.json), byId = {};
+    (menu.items||[]).forEach(i=>{ byId[i.id]=i });
+    const lines = []; let sub = 0;
+    for (const l of b.lines){
+      const it = byId[l.id];
+      if (!it) return J({error:'item', id:String(l.id)}, 409, req);
+      if (it.available === false) return J({error:'unavailable', id:it.id}, 409, req);
+      const qty = Math.max(1, Math.min(20, Math.round(Number(l.qty)||1)));
+      lines.push({id:it.id, ar:it.ar, fr:it.fr, price:it.price, qty, note:String(l.note||'').slice(0,140)});
+      sub += it.price*qty;
+    }
+    const fee = Number((menu.delivery&&menu.delivery.fee)||0), min = Number((menu.delivery&&menu.delivery.min)||0);
+    if (sub < min) return J({error:'min', min}, 409, req);
+    const total = Math.round((sub+fee)*100)/100;
+    const tz = menu.tz || 'Asia/Beirut';
+    const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+    const cnt = await db.prepare('SELECT COUNT(*) AS c FROM orders WHERE rest=? AND day=?').bind(b.rest, day).first();
+    const no = ((cnt && cnt.c) || 0) + 1;
+    const id = 'o'+rnd(8), tok = rnd(12), at = Date.now();
+    await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
+            String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
+            JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD').run();
+    return J({ok:true, id, tok, no, at, total, day}, 200, req);
+  }
+  const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
+  if (om && m === 'PATCH'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    const b = await req.json().catch(()=>null);
+    const st = b && b.status;
+    if (!STATUS.includes(st)) return J({error:'status'}, 400, req);
+    const r = await db.prepare('UPDATE orders SET status=? WHERE id=? AND rest=?').bind(st, om[1], s.rest).run();
+    if (!r.meta || !r.meta.changes) return J({error:'notfound'}, 404, req);
+    return J({ok:true, id:om[1], status:st, at:Date.now()}, 200, req);
+  }
+  if (om && m === 'GET'){
+    const tok = u.searchParams.get('tok') || '';
+    if (!tok) return J({error:'auth'}, 401, req);
+    const r = await db.prepare('SELECT id,no,day,at,status,total,cur FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    return r ? J({order:r}, 200, req) : J({error:'auth'}, 401, req);
+  }
+  return J({error:'notfound'}, 404, req);
+}
+
+export { handle, J, cors };
