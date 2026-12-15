@@ -15,7 +15,13 @@ self.addEventListener('push', e => {
     dir: 'rtl',
     lang: 'ar'
   };
-  e.waitUntil(self.registration.showNotification(title, opts));
+  e.waitUntil((async () => {
+    try {
+      const c = await caches.open('push-log');
+      await c.put('/__push_last', new Response(JSON.stringify({ at: Date.now(), payload: d }), { headers: { 'content-type': 'application/json' } }));
+    } catch (err) {}
+    await self.registration.showNotification(title, opts);
+  })());
 });
 
 self.addEventListener('notificationclick', e => {
