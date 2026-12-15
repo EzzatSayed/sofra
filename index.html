@@ -658,6 +658,8 @@ body.sheet-on .fab{display:none}
 .snd-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
 .snd-chip.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
 .snd-chip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.push-card .push-steps{margin:8px 18px 0;padding:0;font-size:13px;color:var(--ink-2)}
+.push-card .push-steps li{margin:4px 0}
 
 </style>
 </head>
@@ -2406,13 +2408,84 @@ function viewOrders(){
     </div>
     ${shown.length?shown.map(orderCard).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3))}`;
 }
+/* ================= web push ================= */
+const PUSH={state:'', sub:null, key:''};
+function pushEnv(){
+  const ua=navigator.userAgent||'';
+  const ios=/iphone|ipad|ipod/i.test(ua) && !window.MSStream;
+  const standalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  const supported=('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  return {ios, standalone, supported};
+}
+async function pushRefresh(){
+  const e=pushEnv();
+  if(!e.supported){ PUSH.state='unsupported'; return PUSH.state }
+  if(e.ios && !e.standalone){ PUSH.state='ios'; return PUSH.state }
+  if(Notification.permission==='denied'){ PUSH.state='denied'; return PUSH.state }
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=reg?await reg.pushManager.getSubscription():null;
+    PUSH.sub=sub;
+    PUSH.state=sub?'subscribed':(Notification.permission==='granted'?'granted':'idle');
+  }catch(err){ PUSH.state='idle' }
+  return PUSH.state;
+}
+async function pushRegister(){
+  const e=pushEnv();
+  if(!e.supported) return {ok:false, why:'unsupported'};
+  if(e.ios && !e.standalone) return {ok:false, why:'ios'};
+  try{
+    const reg=await navigator.serviceWorker.register('/sw.js', {scope:'/'});
+    await navigator.serviceWorker.ready;
+    if(Notification.permission==='default'){ const p=await Notification.requestPermission(); if(p!=='granted') return {ok:false, why:'denied'} }
+    if(Notification.permission==='denied') return {ok:false, why:'denied'};
+    const kr=await api('/push/key',{auth:false});
+    const key=(kr.ok&&kr.data&&kr.data.key)||'';
+    if(!key) return {ok:false, why:'nokey'};
+    const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4));
+    const buf=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:buf});
+    const j=sub.toJSON();
+    const r=await api('/push/subscribe',{method:'POST',body:{subscription:{endpoint:j.endpoint, keys:{p256dh:j.keys.p256dh, auth:j.keys.auth}}}});
+    if(!r.ok) return {ok:false, why:'save'};
+    PUSH.sub=sub; PUSH.state='subscribed';
+    return {ok:true};
+  }catch(err){ return {ok:false, why:String(err&&err.message||err)} }
+}
+async function pushDisable(){
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=reg?await reg.pushManager.getSubscription():null;
+    if(sub){ await api('/push/unsubscribe',{method:'POST',body:{endpoint:sub.endpoint}}); await sub.unsubscribe(); }
+    PUSH.sub=null; PUSH.state=Notification.permission==='denied'?'denied':'idle';
+  }catch(err){}
+  renderAdmin();
+}
+function pushCardHTML(){
+  const st=PUSH.state||'idle';
+  const e=pushEnv();
+  const head=`<div class="card push-card"><div class="card-head"><h2>${L('إشعارات الطلبات','Order notifications')}</h2></div>`;
+  if(st==='unsupported') return head+`<div class="sm muted">${L('هالمتصفح ما بيدعم الإشعارات. بتقدر تضل تفتح اللوحة وبتشوف الطلبات لحالها.','This browser does not support notifications. The dashboard still shows new orders by itself.')}</div></div>`;
+  if(st==='ios') return head+`<div class="sm">${L('على الآيفون لازم تضيف الموقع عالشاشة الرئيسية أول:','On iPhone you first add the site to the Home Screen:')}</div>
+    <ol class="push-steps"><li>${L('افتح الموقع بسفاري','Open the site in Safari')}</li><li>${L('اضغط زر المشاركة','Tap Share')}</li><li>${L('اختار «إضافة إلى الشاشة الرئيسية»','Choose "Add to Home Screen"')}</li><li>${L('افتح التطبيق من الأيقونة الجديدة','Open it from the new icon')}</li><li>${L('اضغط «شغّل الإشعارات» هون','Tap "Turn on notifications" here')}</li></ol></div>`;
+  if(st==='denied') return head+`<div class="sm">${L('الإشعارات موقوفة لهالموقع من إعدادات المتصفح.','Notifications are blocked for this site in the browser settings.')}</div>
+    <div class="tiny muted" style="margin-top:6px">${L('من إعدادات المتصفح: صلاحيات الموقع ← الإشعارات ← اسمح، وبعدها رجّع هون.','In the browser: site permissions → notifications → allow, then come back here.')}</div></div>`;
+  if(st==='subscribed') return head+`<div class="row" style="align-items:center;gap:10px"><span class="status-pill st-ready">${L('الإشعارات مفعّلة','Notifications on')}</span><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="pushoff">${L('وقّفها','Turn off')}</button></div>
+    <div class="tiny muted" style="margin-top:8px">${L('بتوصلك إشعار حتى لو اللوحة مسكّرة.','You get an alert even when the dashboard is closed.')}</div></div>`;
+  return head+`<div class="sm">${L('شغّل الإشعارات لتوصلك الطلبات الجديدة حتى لو اللوحة مسكّرة.','Turn on notifications so new orders reach you even when the dashboard is closed.')}</div>
+    <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="pushon">${L('شغّل الإشعارات','Turn on notifications')}</button>
+    ${Notification.permission==='granted'?`<div class="tiny muted" style="margin-top:8px">${L('المتصفح سمح، بس ما في اشتراك محفوظ بعد — اضغط الزر.','The browser allows it, but no subscription is saved yet — tap the button.')}</div>`:''}</div>`;
+}
 function viewNotifs(){
   const unread=unreadOrders(), seen=LS.get(keyOf('seen'),[]);
+  const pushCard=pushCardHTML();
   const all=ordersSorted();
   const groups=[['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',t('onway')]];
   const item=o=>{
     const isUnread=!seen.includes(o.id);
-    return `<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
+    return `${pushCard}
+<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
       <span class="nb"></span>
       <div style="flex:1;min-width:0">
         <div class="nt">${t('newOrder')} #${esc(dailyNo(o))} — ${priceBase(o.total,S.menu,S.lang)}</div>
@@ -2883,6 +2956,8 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'pushon': { pushRegister().then(r=>{ if(r.ok){ toast(L('الإشعارات مفعّلة','Notifications are on')); pushRefresh().then(()=>renderAdmin()); } else { toast(r.why==='denied'?L('المتصفح رفض الإشعارات','The browser refused notifications'):L('ما زبط — جرّب من متصفح تاني','That did not work — try another browser')); pushRefresh().then(()=>renderAdmin()); } }); return; }
+    case 'pushoff': { pushDisable(); toast(L('وقّفنا الإشعارات','Notifications are off')); return; }
     case 'sndarm': { unlockAudio(); setTimeout(()=>{ try{ beep() }catch(e){} },80); renderAdmin(); toast(L('الصوت صار شغّال','Sound is on')); return; }
     case 'pweye': { const el=document.getElementById(val); if(el){ el.type = el.type==='password'?'text':'password'; } return; }
     case 'pwcopy': { const el=document.getElementById(val); const v=el?el.value:''; if(!v){ toast(L('الحقل فاضي','That field is empty')); return; }
