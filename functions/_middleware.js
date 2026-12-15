@@ -1,7 +1,7 @@
 import { handle, J } from './_core.js';
 
 // Cloudflare Pages: one function serves the whole API.
-// The site itself stays on GitHub Pages; this project exists only for the API.
+// Everything else falls through to the static build (index.html at the root).
 export async function onRequest(context){
   const url = new URL(context.request.url);
   const p = url.pathname;
@@ -14,5 +14,5 @@ export async function onRequest(context){
       return J({error:'server', message:String(e && e.message || e).slice(0,140)}, 500, req);
     }
   }
-  return new Response(JSON.stringify({ok:true, service:'sofra-api', note:'api lives under /api'}), {headers:{'content-type':'application/json;charset=utf-8'}});
+  return context.next();
 }
