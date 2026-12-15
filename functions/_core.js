@@ -136,6 +136,12 @@ async function handle(req, env){
     return J({ok:true, id:id, username:un, role:role, rest:rest}, 200, req);
   }
 
+  if (p === '/admin/users' && m === 'GET'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const r = await db.prepare("SELECT id,rest,role,username,active,created FROM users WHERE role IN ('owner','cashier') ORDER BY rest, role, created DESC").all();
+    return J({users:(r.results||[]).map(x=>({id:x.id, rest:x.rest, role:x.role, username:x.username, active:!!x.active, created:x.created}))}, 200, req);
+  }
+
   const aum = p.match(/^\/admin\/users\/([A-Za-z0-9]+)$/);
   if (aum && m === 'PATCH'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
