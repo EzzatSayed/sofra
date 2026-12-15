@@ -25,7 +25,7 @@
       rec('constSeedsCount', (document.documentElement.outerHTML.match(/const SEEDS/g)||[]).length);
       rec('bodyCount', document.getElementsByTagName('body').length);
       st.phase=1; S.set(st);
-      return {done:false, nextUrl: location.origin + '/?r=abou-khalil&t12=1'};
+      return {done:false, nextUrl: location.origin + '/sofra/?r=abou-khalil&t12=1'};
     }
     /* ---------- phase 1: public Arabic page ---------- */
     if(st.phase===1){
@@ -40,7 +40,7 @@
       const under=fabBox?document.elementFromPoint(fabBox.left+fabBox.width/2, fabBox.top+fabBox.height/2):null;
       rec('item6_chatButton', {pass: !fab || getComputedStyle(fab).display==='none', fabDisplay: fab?getComputedStyle(fab).display:'absent', elementAtItsCentre: under?under.tagName+'.'+String(under.className).slice(0,30):null});
       st.phase=2; S.set(st);
-      return {done:false, nextUrl: location.origin + '/?r=abou-khalil&v=admin&t12=1'};
+      return {done:false, nextUrl: location.origin + '/sofra/?r=abou-khalil&v=admin&t12=1'};
     }
     /* ---------- phase 2: owner, dish save + sign out ---------- */
     if(st.phase===2){
@@ -59,18 +59,18 @@
       click('[data-act="saveitem"]'); await wait(2500);
       const after=document.querySelectorAll('.ed-row').length;
       const sheet=document.querySelector('#sheet');
-      const m=await api('/api/menu?rest=abou-khalil');
+      const m=await api('/sofra/api/menu?rest=abou-khalil');
       const items=(m.body&&(m.body.menu||m.body).items)||[];
       const saved=items.filter(i=>i.ar==='فحص آلي');
       rec('item1_dishSave', {pass: calls.some(c=>/\/api\/menu/.test(c.url)&&c.method==='PUT') && after>before && saved.length===1,
         fetchCalls:calls, itemCountBefore:before, itemCountAfter:after, sheetOpenAfterSave: !!(sheet&&sheet.innerHTML),
         apiReadBack: saved, apiStatus:m.status});
-      /* clean up the check dish */
+      /* clean up the check dish (always, even if the save failed) */
       if(saved.length===1){
         const ss=JSON.parse(localStorage.getItem('sofra:session')||'{}');
         const menu=m.body.menu||m.body;
         menu.items=menu.items.filter(i=>i.ar!=='فحص آلي');
-        await api('/api/menu',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+(ss.v||'')},body:JSON.stringify({menu:menu})});
+        await api('/sofra/api/menu',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+(ss.v||'')},body:JSON.stringify({menu:menu})});
       }
       const beforeKeys=Object.keys(localStorage).map(k=>({k, v:localStorage.getItem(k)}));
       const lo=[...document.querySelectorAll('[data-act="logout"]')][0]; if(lo)lo.click();
@@ -79,7 +79,7 @@
       rec('item12_signOut', {pass: localStorage.getItem('sofra:session')===null && localStorage.getItem('sofra:role:abou-khalil')===null,
         before:beforeKeys, after:afterKeys, gateVisible:/رمز الدخول|Access code/.test(document.body.innerText)});
       st.phase=3; S.set(st);
-      return {done:false, nextUrl: location.origin + '/?r=abou-khalil&t12=1'};
+      return {done:false, nextUrl: location.origin + '/sofra/?r=abou-khalil&t12=1'};
     }
     /* ---------- phase 3: English checkout + chat ---------- */
     if(st.phase===3){
@@ -113,7 +113,7 @@
         sendIconPath: sendBtn?sendBtn.getAttribute('d'):null, placeholder: (document.querySelector('#sheet .chat-input-field')||{}).placeholder||null,
         noteRule:'a line note must be empty unless the customer asked for a change'});
       st.phase=4; S.set(st);
-      return {done:false, nextUrl: location.origin + '/?r=chark&v=admin&t12=1'};
+      return {done:false, nextUrl: location.origin + '/sofra/?r=chark&v=admin&t12=1'};
     }
     /* ---------- phase 4: cross-restaurant gate + LBP rate ---------- */
     if(st.phase===4){
