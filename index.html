@@ -2012,7 +2012,6 @@ async function applyMenuUpdate(){
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
   const dropped=sanitizeCart();
-  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
   if(S.checkout){
     if(!S.cart.length){closeCheckout()}
     else renderCheckout();
@@ -2022,7 +2021,8 @@ async function applyMenuUpdate(){
     toast(L('الصنف اللي كنت عم تشوفه تغيّر','Le plat que vous regardiez a changé'));
   }
   renderPublic();
-  toast(L('المنيو تحدّث','Le menu a été mis à jour'));
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
+  else toast(L('المنيو تحدّث','Le menu a été mis à jour'));
 }
 function subscribeMenuLive(){
   if(S.menuTimer)clearInterval(S.menuTimer);
