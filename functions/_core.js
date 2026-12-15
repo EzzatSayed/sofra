@@ -1,4 +1,4 @@
-const ALLOW = ['https://ezzatsayed.github.io','https://sofra-api.pages.dev','http://localhost:8899'];
+const ALLOW = ['https://ezzatsayed.github.io','https://sofra-7jd.pages.dev','http://localhost:8899'];
 function cors(req){
   const o = req.headers.get('Origin') || '';
   const h = {'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'};
@@ -37,6 +37,7 @@ async function handle(req, env){
   }
   if (p === '/menu' && m === 'PUT'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
     const b = await req.json().catch(()=>null);
     if (!b || !b.menu) return J({error:'bad'}, 400, req);
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
