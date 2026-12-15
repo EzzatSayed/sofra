@@ -1029,8 +1029,8 @@ function chatHTML(){
       <div class="spacer"></div>
       <button class="icon-btn" data-act="lang" title="AR/FR">${S.lang==='ar'?'FR':'ع'}</button>
     </div>
-    <div class="chat-body" id="chatBody">${chatMsgsHTML()}</div>
-    <div class="chat-chips" id="chatChips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
+    <div class="chat-body">${chatMsgsHTML()}</div>
+    <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
     <form class="chat-input" data-act="sendform">
       <input id="chatInput" placeholder="${t('typeHere')}" autocomplete="off">
       <button class="send" type="submit" aria-label="${t('send')}"></button>
@@ -1056,8 +1056,8 @@ function orderCardHTML(o){
   </div>`;
 }
 function renderChat(){
-  const b=$('#chatBody'); if(b){b.innerHTML=chatMsgsHTML();b.scrollTop=b.scrollHeight}
-  const c=$('#chatChips'); if(c){c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')}
+  $$('.chat-body').forEach(b=>{b.innerHTML=chatMsgsHTML();b.scrollTop=b.scrollHeight});
+  $$('.chat-chips').forEach(c=>{c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')});
 }
 function renderPublic(){
   const m=S.menu, alt=priceAlt;
@@ -1247,7 +1247,7 @@ async function placeOrder(){
   toast(L('تم إرسال طلبك ','Commande envoyée '));
   renderPublic();
   renderTrack();
-  const b=$('#chatBody'); if(b)b.scrollTop=b.scrollHeight;
+  $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
 }
 
 /* ---------- toast ---------- */
@@ -1907,7 +1907,7 @@ function openChatSheet(){
   const h=$('#sheet'); if(!h)return;
   h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" style="max-width:520px">${chatHTML()}</div></div>`;
-  const b=$('#chatBody'); if(b)b.scrollTop=b.scrollHeight;
+  $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el)return;
@@ -2026,4 +2026,4 @@ boot();
 
 </script>
 </body>
-      </html>
+</html>
