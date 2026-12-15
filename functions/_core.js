@@ -53,9 +53,11 @@ async function handle(req, env){
     const b = await req.json().catch(()=>null);
     if (!b || !b.menu) return J({error:'bad'}, 400, req);
     const clean = roundMenu(b.menu);
+    const stamp = Date.now();
+    clean.at = stamp;
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
-      .bind(s.rest, Date.now(), JSON.stringify(clean)).run();
-    return J({ok:true, at:Date.now(), menu:clean}, 200, req);
+      .bind(s.rest, stamp, JSON.stringify(clean)).run();
+    return J({ok:true, at:stamp, menu:clean}, 200, req);
   }
   if (p === '/staff/login' && m === 'POST'){
     const b = await req.json().catch(()=>null);
@@ -81,6 +83,7 @@ async function handle(req, env){
     const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(b.rest).first();
     if (!mr) return J({error:'nomenu'}, 409, req);
     const menu = JSON.parse(mr.json), byId = {};
+    const dp = dpOf(menu);
     (menu.items||[]).forEach(i=>{ byId[i.id]=i });
     const lines = []; let sub = 0;
     for (const l of b.lines){
@@ -92,7 +95,6 @@ async function handle(req, env){
       lines.push({id:it.id, ar:it.ar, fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
       sub += unit*qty;
     }
-    const dp = dpOf(menu);
     const fee = money(Number((menu.delivery&&menu.delivery.fee)||0), dp), min = money(Number((menu.delivery&&menu.delivery.min)||0), dp);
     sub = money(sub, dp);
     if (sub < min) return J({error:'min', min}, 409, req);
