@@ -882,7 +882,13 @@ async function loadOrders(){
   S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
   if(fresh.length&&prev.length){alertNewOrder(fresh[0])}
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
-  if(!sheetOpen())renderAdmin();
+  if(!sheetOpen()&&!typingInDash())renderAdmin();
+}
+function typingInDash(){
+  const a=document.activeElement;
+  if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'))return true;
+  const u=document.getElementById('nuUser'), p=document.getElementById('nuPw');
+  return !!((u&&u.value)||(p&&p.value));
 }
 function sheetOpen(){const s=document.querySelector('#sheet .sheet');return !!s}
 function subscribeOrders(){
