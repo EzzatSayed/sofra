@@ -1966,13 +1966,14 @@ async function login(){
   if(!r.ok||!r.data||!r.data.token){toast(t('wrongCode'));return}
   SS.set(SESS,r.data.token);
   const role=r.data.role;
+  SS.set(keyOf('role'),role);
   S.role=role;
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
   beep();
   S.tab=role==='owner'?'orders':'orders';
   renderAdmin(); subscribeOrders();
 }
-function logout(){S.role='';SS.set(SESS,'');if(ordersTimer)clearInterval(ordersTimer);render()}
+function logout(){S.role='';SS.set(SESS,'');SS.del(keyOf('role'));if(ordersTimer)clearInterval(ordersTimer);render()}
 
 function ordersSorted(){return S.orders.slice().sort((a,b)=>b.at-a.at)}
 function unreadOrders(){
@@ -2772,7 +2773,7 @@ async function boot(){
   let d=document.createElement('meta');d.name='description';d.content=(S.lang==='ar'?S.menu.tagline_ar:(S.menu.tagline_en||S.menu.tagline_fr));document.head.appendChild(d);
   const oid=q.get('o'), tok=q.get('t');
   if(q.get('v')==='admin'){
-    S.role=SS.get(keyOf('role'),'');
+    S.role=SS.get(keyOf('role'),'')||(SS.get(SESS,'')?'owner':'');
     S.view='admin'; renderAdmin(); if(S.role)subscribeOrders();
     return;
   }
@@ -2833,4 +2834,4 @@ boot();
 
 </script>
 </body>
-            </html>
+           </html>
