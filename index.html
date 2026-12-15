@@ -539,6 +539,20 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .pay-state.paid-yes{background:#e6f0e2;color:#33603a}
 .pay-state.paid-no{background:#fbe6dd;color:#8e2e1c}
 
+/* loading skeletons: "still loading" must never look like "nothing here" */
+.sk-wrap{padding:8px 0 24px}
+.sk-head{font-size:12.5px;color:var(--muted);font-weight:700;margin:6px 2px 12px}
+.sk-line{height:11px;border-radius:8px;background:linear-gradient(90deg,#efe7db 25%,#f7f1e8 37%,#efe7db 63%);
+  background-size:400% 100%;animation:shimmer 1.2s ease-in-out infinite;margin:7px 0}
+.sk-line.w25{width:25%}.sk-line.w30{width:30%}.sk-line.w35{width:35%}.sk-line.w40{width:40%}
+.sk-line.w50{width:50%}.sk-line.w55{width:55%}.sk-line.w70{width:70%}
+.sk-card{pointer-events:none}
+.sk-notif{display:flex;gap:10px;align-items:flex-start;background:#fffdfa;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.sk-dot{width:9px;height:9px;border-radius:99px;background:#efe7db;margin-top:6px;flex:0 0 auto}
+.sk-mark{background:linear-gradient(90deg,#efe7db 25%,#f7f1e8 37%,#efe7db 63%);background-size:400% 100%;animation:shimmer 1.2s ease-in-out infinite}
+.sk-hero{background:linear-gradient(90deg,#e8ddcd 25%,#f4ece0 37%,#e8ddcd 63%);background-size:400% 100%;animation:shimmer 1.4s ease-in-out infinite}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
 </style>
 </head>
 <body>
@@ -583,7 +597,7 @@ function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب �
 /* ---------- payment: the restaurant owns its methods, we only present them ---------- */
 function payCfg(m){
   const p=(m&&m.pay&&typeof m.pay==='object')?m.pay:{};
-  const link=(typeof p.link==='string'&&/^https?:\/\//i.test(p.link.trim()))?p.link.trim():'';
+  const link=(typeof p.link==='string'&&/^https:\/\//i.test(p.link.trim()))?p.link.trim():'';
   return {cash:p.cash!==false, link:link, label:((p.linkLabel||'')+'').trim(), card:!!p.card, apple:!!p.apple};
 }
 function payMethods(m){
@@ -735,7 +749,7 @@ const t=k=>(T[S.lang]&&T[S.lang][k])||T.ar[k]||k;
 const S={
   lang:LS.get('sofra:lang','ar'),
   view:'landing', slug:'', entry:null, menu:null, role:'',
-  cart:[], msgs:[], chips:[], sheet:null, checkout:null, toastT:null,
+  cart:[], msgs:[], chips:[], sheet:null, checkout:null, toastT:null, ordersReady:false,
   orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false, netFail:false, statusTimer:null, menuTimer:null
 };
 
@@ -766,13 +780,15 @@ async function publishOrder(order){
 let ordersTimer=null;
 async function loadOrders(){
   const r=await api('/orders?rest='+encodeURIComponent(S.slug));
-  if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;renderAdmin();return}
+  if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;S.ordersReady=false;renderAdmin();return}
   if(!r.ok){
     S.netFail=true;
+    if(!S.orders.length)S.ordersReady=true;   /* a failed load is not a blank "no orders" state */
     renderAdmin();
     return;
   }
   S.netFail=false;
+  S.ordersReady=true;
   const list=(r.data&&r.data.orders)||[];
   const prev=S.orders||[];
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
@@ -1264,7 +1280,8 @@ function paySheetHTML(o){
       <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. اضغط لتكمّل الدفع على صفحة المطعم.','Votre commande est enregistrée. Appuyez pour payer sur la page du restaurant.')}</div>
       <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
         <div class="row-between"><span class="sm muted">${L('رقم الطلب','N°')}</span><span class="b">#${esc(String(o.no||''))}</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:S.menu.name_fr)}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
         <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('عبر','Via')}</span><span class="b">${esc(c.label||L('صفحة دفع المطعم','Page du restaurant'))}</span></div>
       </div>
       <a class="btn btn-primary btn-block" style="margin-top:14px" href="${esc(c.link)}" target="_blank" rel="noopener">${L('افتح صفحة الدفع','Ouvrir la page de paiement')}</a>
@@ -1445,7 +1462,7 @@ function renderTrack(){
     </div>
     <div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:m.delivery.time_fr)}</strong></div>
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Paiement')}</span>
-      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('غير مدفوع','non payé')}</span>`:''}</span></div>
+      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('بانتظار الدفع','en attente de paiement')}</span>`:''}</span></div>
     ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Payer maintenant')}</button>`:''}
     <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Gardez ce lien pour suivre votre commande'))}</div>
   </div>`;
@@ -1519,7 +1536,7 @@ function orderCard(o){
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
       <div class="ln">${ICON('pin',14)} ${esc(o.customer.area)} — ${esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
-      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('غير مدفوع','non payé')}</span>`:''}</div>
+      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('بانتظار الدفع','en attente de paiement')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
     </div>
     <div class="lines">
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
@@ -1554,7 +1571,7 @@ function ticketHTML(o){
         </div>`).join('')}
       </div>
       <div class="tk-rule"></div>
-      <div class="tk-row"><span>${L('الدفع','Paiement')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','payé'):' · '+L('غير مدفوع','non payé')):''}</span></div>
+      <div class="tk-row"><span>${L('الدفع','Paiement')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','payé')+' · '+esc(o.paid_by||'')+' '+esc(o.paid_at?tzClock(o.paid_at):''):' · '+L('بانتظار الدفع','en attente de paiement')):''}</span></div>
       <div class="tk-rule"></div>
       <div class="tk-actions no-print">
         <button class="btn btn-ghost btn-sm" data-act="printticket">${L('طباعة','Imprimer')}</button>
@@ -1605,6 +1622,15 @@ function renderAdmin(){
   </div><div id="sheet"></div>`;
   applyDigits();
 }
+function skelCards(n,kind){
+  let h='';
+  for(let i=0;i<(n||3);i++){
+    h+= kind==='notif'
+      ? `<div class="sk-notif"><span class="sk-dot"></span><div style="flex:1"><div class="sk-line w50"></div><div class="sk-line w70"></div><div class="sk-line w35"></div></div></div>`
+      : `<div class="order sk-card"><div class="sk-line w30"></div><div class="sk-line w55"></div><div class="sk-line w70"></div><div class="sk-line w40"></div></div>`;
+  }
+  return `<div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل الطلبات…','Chargement des commandes…')}</div>${h}</div>`;
+}
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
   const today=list.filter(o=>tzDay(o.at)===tzToday());
@@ -1614,10 +1640,10 @@ function viewOrders(){
   const filter=S.ofilter||'all';
   const shown=filter==='all'?list:list.filter(o=>o.status===filter);
   return `<div class="stats">
-      <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${fresh}</div></div>
-      <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${today.length}</div></div>
-      <div class="stat olive"><div class="k">${t('todaySales')}</div><div class="v">${priceBase(sales,m,S.lang)}</div></div>
-      <div class="stat"><div class="k">${t('avgOrder')}</div><div class="v">${priceBase(avg,m,S.lang)}</div></div>
+      <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
+      <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
+      <div class="stat olive"><div class="k">${t('todaySales')}</div><div class="v">${S.ordersReady?priceBase(sales,m,S.lang):'—'}</div></div>
+      <div class="stat"><div class="k">${t('avgOrder')}</div><div class="v">${S.ordersReady?priceBase(avg,m,S.lang):'—'}</div></div>
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
@@ -1625,7 +1651,7 @@ function viewOrders(){
           `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]}</button>`).join('')}
       </div>
     </div>
-    ${shown.length?shown.map(orderCard).join(''):`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`}`;
+    ${shown.length?shown.map(orderCard).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3))}`;
 }
 function viewNotifs(){
   const unread=unreadOrders(), seen=LS.get(keyOf('seen'),[]);
@@ -1652,7 +1678,7 @@ function viewNotifs(){
   }
   const rest=all.filter(o=>!['new','preparing','ready','onway'].includes(o.status));
   if(rest.length){html+=`<div class="grp"><h3>${S.lang==='ar'?'مكتملة':'Terminées'}</h3><span class="n">${rest.length}</span></div>${rest.slice(0,8).map(item).join('')}`}
-  if(!any&&!rest.length)html+=`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`;
+  if(!any&&!rest.length)html+= S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3,'notif');
   return html;
 }
 function viewKitchen(){
@@ -1663,7 +1689,7 @@ function viewKitchen(){
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span><span style="flex:1"><span class="line-name" style="font-size:15px">${esc(S.lang==='ar'?l.ar:l.fr)}</span>
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span></div>`).join('')}
       <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}"> ${t('ticket')}</button></div>
-    </div>`).join(''):`<div class="empty"><div class="ic"></div>${L('ما في طلبات بالمطبخ','Aucune commande en cuisine')}</div>`;
+    </div>`).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${L('ما في طلبات بالمطبخ','Aucune commande en cuisine')}</div>`:skelCards(2));
 }
 function viewMenu(){
   const m=S.menu;
@@ -1834,12 +1860,12 @@ function viewSettings(){
     <div class="field"><label>${L('رابط الدفع (اختياري)','Lien de paiement (facultatif)')}</label>
       <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
     <div class="field"><label>${L('اسم طريقة الدفع','Nom du moyen de paiement')}</label>
-      <input id="payLabel" placeholder="Whish / OMT / Bank" value="${esc(payCfg(m).label)}"></div>
+      <input id="payLabel" placeholder="${L('اسم يظهر للزبون','Nom vu par le client')}" value="${esc(payCfg(m).label)}"></div>
     <div class="field-2">
       <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note au client (ar)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
       <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note au client (fr)')}</label><input id="payNoteFr" value="${esc(m.payment_fr||'')}"></div>
     </div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصل الزبون لصفحة الدفع تبعتك (بنك، Whish، OMT، Stripe…).','Si vous collez un lien de paiement, le client peut payer en ligne après avoir confirmé — le lien l’emmène vers votre page de paiement (banque, Whish, OMT, Stripe…).')}</div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصله لصفحة الدفع تبعتك، وانت بتأكد الدفع من الطلبات لما توصلك الفلوس.','Si vous collez un lien de paiement, le client peut payer en ligne après avoir confirmé — le lien l’emmène vers votre page de paiement, et vous confirmez le paiement depuis les commandes quand l’argent arrive.')}</div>
     <div class="pay-locked"><span>${L('بطاقة / Apple Pay','Carte / Apple Pay')}</span><span class="pay-soon">${L('قريباً','bientôt')}</span></div>
     <div class="tiny muted" style="margin-bottom:10px">${L('الدفع بالبطاقة بدو حساب دفع للمطعم — بينفعّل لما نربطو.','Le paiement par carte exige un compte de paiement du restaurant — activable dès qu’il est branché.')}</div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
@@ -2045,7 +2071,7 @@ function handleAct(act,val){
       const payLabelTxt=(($('#payLabel')||{}).value||'').trim();
       const noteAr=(($('#payNoteAr')||{}).value||'').trim();
       const noteFr=(($('#payNoteFr')||{}).value||'').trim();
-      if(payLink&&!/^https?:\/\//i.test(payLink)){toast(L('رابط الدفع لازم يبلّش بـ https://','Le lien de paiement doit commencer par https://'));return}
+      if(payLink&&!/^https:\/\/[^\s]+$/i.test(payLink)){toast(L('رابط الدفع لازم يكون https:// كامل — ما حفظنا شي','Le lien doit être une adresse https:// complète — rien n’a été enregistré'));return}
       API.saveMenu(m=>{m.currency={code,dp:(CUR[code]||{dp:2}).dp};
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
         m.delivery.fee=fee;m.delivery.min=min;m.phone=phone;m.country=country;m.tz=tz;
@@ -2142,6 +2168,15 @@ function applySprite(){
     }
   }catch(e){}
 }
+function renderShell(entry){
+  const name=(S.lang==='ar'?entry.name_ar:entry.name_fr)||'';
+  document.querySelector('#app').innerHTML=`<div class="topbar"><div class="wrap topbar-in">
+      <div class="brandmark sk-mark"></div>
+      <div class="col" style="min-width:0;flex:1"><div class="sk-line w40"></div><div class="sk-line w25"></div></div>
+    </div></div>
+    <header class="hero"><div class="hero-img sk-hero"></div></header>
+    <div class="wrap"><div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل المنيو…','Chargement de la carte…')}</div>${skelCards(3)}</div></div>`;
+}
 async function boot(){
   applySprite();
   const q=new URLSearchParams(location.search);
@@ -2149,6 +2184,9 @@ async function boot(){
   const entry=REG.restaurants.find(r=>r.slug===S.slug);
   if(!entry){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';renderLanding();return}
   S.entry=entry;
+  document.documentElement.lang=S.lang;
+  document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  renderShell(entry);
   S.menu=await loadMenuFor(entry);
   S.cart=LS.get(keyOf('cart'),[]);
   S.dropped=sanitizeCart();
@@ -2223,4 +2261,4 @@ boot();
 
 </script>
 </body>
-    </html>
+  </html>
