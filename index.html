@@ -519,6 +519,26 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .lp-cta-row{background:var(--brand);color:#fff;justify-content:space-between;font-weight:800;font-size:12.5px}
 .lp-plus{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800}
 
+/* payment methods */
+.pay-block{margin-top:16px}
+.pay-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pay-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:#fffdfa;border:1px solid var(--line);
+  border-radius:14px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.pay-opt .pay-ic{width:34px;height:34px;border-radius:10px;background:#f2ebe1;display:grid;place-items:center;color:var(--ink-2);flex:0 0 auto}
+.pay-opt .pay-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.pay-opt .pay-name{font-weight:800;font-size:14px}
+.pay-opt .pay-sub{font-size:11.5px;color:var(--muted)}
+.pay-opt.on{border-color:var(--ink);box-shadow:0 0 0 2px rgba(29,24,21,.07)}
+.pay-opt.on .pay-ic{background:var(--ink);color:#fff}
+.pay-opt .pay-tick{color:var(--ink);display:flex}
+.pay-opt.off{opacity:.55;cursor:default}
+.pay-soon{font-size:10.5px;font-weight:800;color:var(--ink-2);background:#f2ebe1;border-radius:999px;padding:3px 8px;flex:0 0 auto}
+.pay-locked{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fbf6ee;border:1px dashed var(--line);
+  border-radius:14px;padding:12px;opacity:.75;font-weight:700;font-size:14px;margin-top:4px}
+.pay-state{font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-inline-start:6px}
+.pay-state.paid-yes{background:#e6f0e2;color:#33603a}
+.pay-state.paid-no{background:#fbe6dd;color:#8e2e1c}
+
 </style>
 </head>
 <body>
@@ -559,6 +579,39 @@ async function api(path,opts){
   }finally{ if(timer)clearTimeout(timer) }
 }
 function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب بعد شوي','Serveur injoignable — réessayez dans un instant')}
+
+/* ---------- payment: the restaurant owns its methods, we only present them ---------- */
+function payCfg(m){
+  const p=(m&&m.pay&&typeof m.pay==='object')?m.pay:{};
+  const link=(typeof p.link==='string'&&/^https?:\/\//i.test(p.link.trim()))?p.link.trim():'';
+  return {cash:p.cash!==false, link:link, label:((p.linkLabel||'')+'').trim(), card:!!p.card, apple:!!p.apple};
+}
+function payMethods(m){
+  const c=payCfg(m), list=[];
+  if(c.cash)list.push({id:'cash',icon:'cash',on:true,
+    ar:'الدفع عند التسليم',fr:'Paiement à la livraison',
+    sub_ar:'كاش للمندوب لما يوصلك الطلب',sub_fr:'Espèces au livreur à la réception'});
+  if(c.link)list.push({id:'link',icon:'cardpay',on:true,
+    ar:c.label||'الدفع أونلاين',fr:c.label||'Paiement en ligne',
+    sub_ar:'بتنقلك لصفحة دفع المطعم',sub_fr:'Vous serez redirigé vers la page du restaurant'});
+  list.push({id:'card',icon:'cardpay',on:c.card,
+    ar:'بطاقة',fr:'Carte bancaire',sub_ar:'Visa / Mastercard',sub_fr:'Visa / Mastercard'});
+  list.push({id:'apple',icon:'cardpay',on:c.apple,
+    ar:'Apple Pay',fr:'Apple Pay',sub_ar:'الدفع بلمسة',sub_fr:'Paiement en un geste'});
+  return list;
+}
+function payReady(m){const c=payCfg(m);return !!(c.cash||c.link)}
+function payName(id,m){
+  const c=payCfg(m||S.menu);
+  if(id==='link')return c.label||L('دفع أونلاين','Paiement en ligne');
+  if(id==='card')return L('بطاقة','Carte');
+  if(id==='apple')return 'Apple Pay';
+  return L('كاش عند التسليم','Espèces à la livraison');
+}
+function syncCust(){
+  const c=S.checkout&&S.checkout.customer; if(!c)return;
+  [['name','fName'],['phone','fPhone'],['street','fStreet'],['note','fNote']].forEach(([k,id])=>{const el=$('#'+id);if(el)c[k]=el.value});
+}
 const REG=__REG__;
 
 /* ---------- helpers ---------- */
@@ -582,6 +635,8 @@ const ICON=(n,sz=18)=>{const P={
  pin:'M12 22s7-6.2 7-12A7 7 0 0 0 5 10c0 5.8 7 12 7 12zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
  chat:'M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 1 1 21 12z',
  cart:'M4 5h2l2.5 10h9L20 8H7M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+ cash:'M2 7h20v10H2zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+ cardpay:'M2 6h20v12H2zM2 10.5h20M6 15h4',
  plus:'M12 5v14M5 12h14',
  check:'M4 12l5 5L20 6',
  star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
@@ -697,6 +752,7 @@ async function publishOrder(order){
     rest:S.slug,
     name:order.customer.name, phone:order.customer.phone, area:order.customer.area,
     addr:order.customer.street, notes:order.customer.note||'',
+    pay:order.pay||'cash',
     lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
   }});
   if(!r.ok||!r.data||!r.data.id){
@@ -704,6 +760,7 @@ async function publishOrder(order){
   }
   order.id=r.data.id; order.tok=r.data.tok; order.no=String(r.data.no);
   order.at=r.data.at; order.total=r.data.total; order.status='new';
+  order.pay=r.data.pay||order.pay||'cash'; order.paid=!!r.data.paid;
   return order;
 }
 let ordersTimer=null;
@@ -1177,8 +1234,45 @@ function openCheckout(){
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
   if(!S.cart.length){toast(t('emptyCart'));return}
-  S.checkout={customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
+  const pc=payCfg(S.menu);
+  S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
   renderCheckout();
+}
+function payBlockHTML(m){
+  const c=payCfg(m), sel=(S.checkout&&S.checkout.pay)||(c.cash?'cash':(c.link?'link':''));
+  const list=payMethods(m), note=(S.lang==='ar'?(m.payment_ar||''):(m.payment_fr||''));
+  return `<div class="pay-block">
+    <div class="mod-label">${L('طريقة الدفع','Moyen de paiement')}</div>
+    <div class="pay-list">${list.map(p=>`
+      <button class="pay-opt ${p.id===sel?'on':''} ${p.on?'':'off'}" data-act="pay" data-val="${p.id}">
+        <span class="pay-ic">${ICON(p.icon,18)}</span>
+        <span class="pay-txt"><span class="pay-name">${esc(S.lang==='ar'?p.ar:p.fr)}</span><span class="pay-sub">${esc(S.lang==='ar'?p.sub_ar:p.sub_fr)}</span></span>
+        ${p.on?(p.id===sel?`<span class="pay-tick">${ICON('check',16)}</span>`:''):`<span class="pay-soon">${L('قريباً','bientôt')}</span>`}
+      </button>`).join('')}</div>
+    ${!payReady(m)?`<div class="tiny" style="color:#8e2e1c;margin-top:8px">${L('المطعم ما فعّل طريقة دفع بعد — ما فيك تأكد الطلب.','Le restaurant n’a activé aucun moyen de paiement.')}</div>`:''}
+    ${note?`<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>`:''}
+  </div>`;
+}
+function paySheetHTML(o){
+  const c=payCfg(S.menu);
+  return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closepay"></div>
+    <div class="sheet"><div class="sheet-body" style="padding-top:22px">
+      <h3>${L('أكمل الدفع','Finalisez le paiement')}</h3>
+      <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. اضغط لتكمّل الدفع على صفحة المطعم.','Votre commande est enregistrée. Appuyez pour payer sur la page du restaurant.')}</div>
+      <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
+        <div class="row-between"><span class="sm muted">${L('رقم الطلب','N°')}</span><span class="b">#${esc(String(o.no||''))}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Montant')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('عبر','Via')}</span><span class="b">${esc(c.label||L('صفحة دفع المطعم','Page du restaurant'))}</span></div>
+      </div>
+      <a class="btn btn-primary btn-block" style="margin-top:14px" href="${esc(c.link)}" target="_blank" rel="noopener">${L('افتح صفحة الدفع','Ouvrir la page de paiement')}</a>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="copylink">${L('انسخ رابط الدفع','Copier le lien')}</button>
+      <div class="tiny muted" style="margin-top:10px;text-align:center">${L('بعد ما تدفع، المطعم بيعلم الطلب مدفوع.','Après paiement, le restaurant marque la commande payée.')}</div>
+      <button class="btn btn-dark btn-block" style="margin-top:12px" data-act="closepay">${L('تم','OK')}</button>
+    </div></div></div>`;
+}
+function openPaySheet(o){
+  const c=payCfg(S.menu); if(!c.link)return;
+  const h=$('#sheet'); if(h)h.innerHTML=paySheetHTML(o);
 }
 function renderCheckout(){
   const host=$('#sheet'); if(!host||!S.checkout)return;
@@ -1203,8 +1297,8 @@ function renderCheckout(){
           <div class="field"><label>${t('noteForOrder')}</label><input id="fNote" value="${esc(c.note)}"></div>
         </div>
         ${tot.sub<m.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' للحد الأدنى ('+priceBase(m.delivery.min,m,S.lang)+')','Encore '+priceBase(m.delivery.min-tot.sub,m,S.lang)+' pour le minimum ('+priceBase(m.delivery.min,m,S.lang)+')')}</div>`:''}
-        <button class="btn btn-primary btn-block" data-act="placeorder" ${tot.sub<m.delivery.min?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
-        <div class="tiny muted" style="text-align:center;margin-top:10px">${esc(m.payment_ar&&S.lang==='ar'?m.payment_ar:m.payment_fr)}</div>
+        ${payBlockHTML(m)}
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${(tot.sub<m.delivery.min||!payReady(m))?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
     </div></div>`;
 }
@@ -1252,6 +1346,7 @@ async function placeOrderInner(){
   const tot=orderTotal();
   const order={
     id:'', no:'', tok:'', slug:S.slug, at:now(), status:'new', lang:S.lang,
+    pay:(S.checkout.pay||'cash'), paid:false,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     customer:{name:c.name,phone:c.phone,area:c.area,street:c.street,note:c.note},
     lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
@@ -1297,6 +1392,7 @@ async function placeOrderInner(){
   toast(L('تم إرسال طلبك ','Commande envoyée '));
   renderPublic();
   renderTrack();
+  if(order.pay==='link')openPaySheet(order);
   $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
 }
 
@@ -1326,7 +1422,7 @@ function subscribeStatus(order){
   if(S.statusTimer)clearInterval(S.statusTimer);
   const tick=async()=>{
     const r=await api('/orders/'+encodeURIComponent(order.id)+'?tok='+encodeURIComponent(order.tok),{auth:false});
-    if(r.ok&&r.data&&r.data.order){order.status=r.data.order.status;renderTrack()}
+    if(r.ok&&r.data&&r.data.order){order.status=r.data.order.status;if(r.data.order.paid!==undefined)order.paid=!!r.data.order.paid;renderTrack()}
   };
   S.statusTimer=setInterval(tick,10000);
   setTimeout(tick,1500);
@@ -1345,6 +1441,9 @@ function renderTrack(){
       <span>${stLabel('new')}</span><span>${stLabel('preparing')}</span><span>${stLabel('ready')}</span><span>${stLabel('onway')}</span>
     </div>
     <div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:m.delivery.time_fr)}</strong></div>
+    <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Paiement')}</span>
+      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('غير مدفوع','non payé')}</span>`:''}</span></div>
+    ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Payer maintenant')}</button>`:''}
     <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Gardez ce lien pour suivre votre commande'))}</div>
   </div>`;
 }
@@ -1404,6 +1503,7 @@ function orderCard(o){
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
     if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${S.lang==='ar'?'بالطريق':'En route'}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
+    if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Payé')}</button>`);
     acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
   }
   return `<article class="order ${o.status==='new'?'new':''}">
@@ -1416,6 +1516,7 @@ function orderCard(o){
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
       <div class="ln">${ICON('pin',14)} ${esc(o.customer.area)} — ${esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
+      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','payé'):L('غير مدفوع','non payé')}</span>`:''}</div>
     </div>
     <div class="lines">
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
@@ -1449,6 +1550,8 @@ function ticketHTML(o){
           ${l.note?`<div class="tk-mod">${esc(dedupeNote(l.note))}</div>`:''}</div>
         </div>`).join('')}
       </div>
+      <div class="tk-rule"></div>
+      <div class="tk-row"><span>${L('الدفع','Paiement')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','payé'):' · '+L('غير مدفوع','non payé')):''}</span></div>
       <div class="tk-rule"></div>
       <div class="tk-actions no-print">
         <button class="btn btn-ghost btn-sm" data-act="printticket">${L('طباعة','Imprimer')}</button>
@@ -1718,6 +1821,25 @@ function viewSettings(){
         <input id="pauseReason" placeholder="${L('السبب (مثلاً: مطبخ مليان)','Motif')}" value="${esc(m.paused&&m.paused.reason||'')}" style="flex:1;min-width:140px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
       </div></div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>${L('الدفع','Paiement')}</h2></div>
+    <div class="row-between" style="padding:2px 0 12px"><div class="col" style="gap:2px">
+      <div class="b">${L('الدفع عند التسليم','Paiement à la livraison')}</div>
+      <div class="tiny muted">${L('الزبون بيدفع كاش للمندوب','Le client paie en espèces au livreur')}</div></div>
+      <button class="sw ${payCfg(m).cash?'on':''}" data-act="togglecash" aria-label="cash"></button></div>
+    <div class="field"><label>${L('رابط الدفع (اختياري)','Lien de paiement (facultatif)')}</label>
+      <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
+    <div class="field"><label>${L('اسم طريقة الدفع','Nom du moyen de paiement')}</label>
+      <input id="payLabel" placeholder="Whish / OMT / Bank" value="${esc(payCfg(m).label)}"></div>
+    <div class="field-2">
+      <div class="field"><label>${L('ملاحظة للزبون (عربي)','Note au client (ar)')}</label><input id="payNoteAr" value="${esc(m.payment_ar||'')}"></div>
+      <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note au client (fr)')}</label><input id="payNoteFr" value="${esc(m.payment_fr||'')}"></div>
+    </div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصل الزبون لصفحة الدفع تبعتك (بنك، Whish، OMT، Stripe…).','Si vous collez un lien de paiement, le client peut payer en ligne après avoir confirmé — le lien l’emmène vers votre page de paiement (banque, Whish, OMT, Stripe…).')}</div>
+    <div class="pay-locked"><span>${L('بطاقة / Apple Pay','Carte / Apple Pay')}</span><span class="pay-soon">${L('قريباً','bientôt')}</span></div>
+    <div class="tiny muted" style="margin-bottom:10px">${L('الدفع بالبطاقة بدو حساب دفع للمطعم — بينفعّل لما نربطو.','Le paiement par carte exige un compte de paiement du restaurant — activable dès qu’il est branché.')}</div>
+    <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>`;
 }
 
@@ -1739,6 +1861,12 @@ const API={
     const r=await api('/orders/'+order.id,{method:'PATCH',body:{status:st}});
     if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Serveur muet — rien n\u2019a changé'):L('ما زبط التحديث','Mise à jour échouée'));return false}
     order.status=st; renderAdmin(); return true;
+  },
+  async setPaid(order,paid){
+    if(!(this.can('owner')||this.can('cashier')))return this.refuse();
+    const r=await api('/orders/'+order.id,{method:'PATCH',body:{paid:!!paid}});
+    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Serveur muet — rien n\u2019a changé'):L('ما زبط التحديث','Mise à jour échouée'));return false}
+    order.paid=!!paid; renderAdmin(); return true;
   }
 };
 
@@ -1851,11 +1979,28 @@ function handleAct(act,val){
     case 'closecheckout': closeCheckout(); return;
     case 'area': {
       if(!S.checkout)return;
+      syncCust();
       S.checkout.customer.area=val;
-      S.checkout.customer.name=($('#fName')||{}).value||'';
-      S.checkout.customer.phone=($('#fPhone')||{}).value||'';
-      S.checkout.customer.street=($('#fStreet')||{}).value||'';
       renderCheckout(); return;
+    }
+    case 'pay': {
+      if(!S.checkout)return;
+      const pm=payMethods(S.menu).find(x=>x.id===val); if(!pm)return;
+      if(!pm.on){toast(L('الدفع الإلكتروني مو مفعّل بعد على هالمطعم','Le paiement en ligne n’est pas encore activé pour ce restaurant'));return}
+      syncCust(); S.checkout.pay=pm.id; renderCheckout(); return;
+    }
+    case 'closepay': {const hp=$('#sheet'); if(hp)hp.innerHTML=''; return}
+    case 'copylink': {
+      const c=payCfg(S.menu);
+      try{navigator.clipboard.writeText(c.link); toast(L('انتسخ الرابط','Lien copié'))}catch(e){toast(c.link)}
+      return;
+    }
+    case 'paynow': {const o=S.track; if(o)openPaySheet(o); return}
+    case 'markpaid': {const o=findOrder(val); if(o)API.setPaid(o,!(o.paid)); return}
+    case 'togglecash': {
+      const cur=payCfg(S.menu).cash;
+      API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{cash:!cur})}).then(ok=>{if(ok)renderAdmin()});
+      return;
     }
     case 'placeorder': placeOrder(); return;
     case 'login': login(); return;
@@ -1893,9 +2038,16 @@ function handleAct(act,val){
       const phone=($('#setPhone')||{}).value||'';
       const country=($('#setCountry')||{}).value||m.country||'LB';
       const tz=($('#setTz')||{}).value||COUNTRY_TZ[country]||'Asia/Beirut';
+      const payLink=(($('#payLink')||{}).value||'').trim();
+      const payLabelTxt=(($('#payLabel')||{}).value||'').trim();
+      const noteAr=(($('#payNoteAr')||{}).value||'').trim();
+      const noteFr=(($('#payNoteFr')||{}).value||'').trim();
+      if(payLink&&!/^https?:\/\//i.test(payLink)){toast(L('رابط الدفع لازم يبلّش بـ https://','Le lien de paiement doit commencer par https://'));return}
       API.saveMenu(m=>{m.currency={code,dp:(CUR[code]||{dp:2}).dp};
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
-        m.delivery.fee=fee;m.delivery.min=min;m.phone=phone;m.country=country;m.tz=tz}).then(ok=>{if(ok)renderAdmin()});
+        m.delivery.fee=fee;m.delivery.min=min;m.phone=phone;m.country=country;m.tz=tz;
+        m.pay=Object.assign({cash:true,card:false,apple:false},m.pay||{},{link:payLink,linkLabel:payLabelTxt});
+        if(noteAr)m.payment_ar=noteAr; if(noteFr)m.payment_fr=noteFr}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
     case 'togglepause': {const cur=S.menu.paused&&S.menu.paused.on;
@@ -2027,7 +2179,7 @@ async function loadTracked(id,tok){
   const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
   if(!r.ok||!r.data||!r.data.order)return;
   const o=r.data.order, m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
-  S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,
+  S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
     subtotal:Math.round((o.total-fee)*100)/100,fee:fee,lines:[],customer:{},lang:S.lang};
   renderTrack();
   subscribeStatus(S.track);
@@ -2068,4 +2220,4 @@ boot();
 
 </script>
 </body>
-    </html>
+  </html>
