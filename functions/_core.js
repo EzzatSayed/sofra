@@ -101,7 +101,7 @@ async function handle(req, env){
       if (it.available === false) return J({error:'unavailable', id:it.id}, 409, req);
       const qty = Math.max(1, Math.min(20, Math.round(Number(l.qty)||1)));
       const unit = money(it.price, dp);
-      lines.push({id:it.id, ar:it.ar, fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
+      lines.push({id:it.id, ar:it.ar, en:(it.en||it.fr||''), fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
       sub += unit*qty;
     }
     const fee = money(Number((menu.delivery&&menu.delivery.fee)||0), dp), min = money(Number((menu.delivery&&menu.delivery.min)||0), dp);
