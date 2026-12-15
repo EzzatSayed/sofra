@@ -91,7 +91,7 @@ async function handle(req, env){
     }
     await db.prepare('DELETE FROM login_attempts WHERE username=?').bind(un).run();
     const tok = rnd(24), exp = Date.now() + 12*3600*1000;
-    await db.prepare('INSERT INTO sessions(tok,rest,role,exp,user_id) VALUES(?,?,?,?,?)').bind(tok, u.rest||null, u.role, exp, u.id).run();
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp,user_id) VALUES(?,?,?,?,?)').bind(tok, u.rest||'', u.role, exp, u.id).run();
     return J({token:tok, role:u.role, rest:u.rest||null, exp:exp, username:u.username}, 200, req);
   }
 
