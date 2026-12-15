@@ -2484,8 +2484,7 @@ function viewNotifs(){
   const groups=[['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',t('onway')]];
   const item=o=>{
     const isUnread=!seen.includes(o.id);
-    return `${pushCard}
-<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
+    return `<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
       <span class="nb"></span>
       <div style="flex:1;min-width:0">
         <div class="nt">${t('newOrder')} #${esc(dailyNo(o))} — ${priceBase(o.total,S.menu,S.lang)}</div>
@@ -2505,6 +2504,7 @@ function viewNotifs(){
   const rest=all.filter(o=>!['new','preparing','ready','onway'].includes(o.status));
   if(rest.length){html+=`<div class="grp"><h3>${L('مكتملة','Completed')}</h3><span class="n">${rest.length}</span></div>${rest.slice(0,8).map(item).join('')}`}
   if(!any&&!rest.length)html+= S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3,'notif');
+  html = pushCard + html;
   return html;
 }
 function viewKitchen(){
