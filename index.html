@@ -625,6 +625,10 @@ body.sheet-on .fab{display:none}
   .u-row .btn{flex:1 1 calc(50% - 5px);justify-content:center;padding-left:8px;padding-right:8px}
 }
 @media (max-width:430px){.demo-card{padding:18px 16px}.demo-links a,.demo-links button{font-size:12.5px;padding:11px 12px}}
+.img-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.img-thumb{background-size:cover;background-position:center;background-color:var(--brand-soft);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;color:var(--brand);font-size:12px}
+.img-thumb.logo{width:44px;height:44px;border-radius:12px}
+.img-thumb.cover{width:96px;height:44px;border-radius:12px}
 
 </style>
 </head>
@@ -1485,6 +1489,7 @@ function applyDigits(){
 function applyHero(){
   const el=document.querySelector('.hero-img'); if(!el||!S.menu)return;
   const m=S.menu;
+  if(m.cover){ el.style.backgroundImage="url('"+m.cover+"')"; el.style.backgroundSize='cover'; el.style.backgroundPosition='center'; return; }
   const b64=window.__HEROES&&window.__HEROES[m.slug];
   if(b64){ el.style.backgroundImage="url('data:image/webp;base64,"+b64+"')"; el.style.backgroundSize='cover'; el.style.backgroundPosition='center'; return; }
   if(m.hero!=null){
@@ -2431,9 +2436,58 @@ function renderUsers(){
   </div>`;
 }
 
+function resizeImg(file,kind){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{ const im=new Image();
+      im.onload=()=>{ const max=kind==='logo'?128:1200;
+        const w=im.width||max, h=im.height||max;
+        const sc=Math.min(1, max/Math.max(w,h));
+        const c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        let url=c.toDataURL('image/webp', kind==='logo'?0.8:0.72);
+        if(url.length>260000) url=c.toDataURL('image/webp',0.45);
+        if(url.length>300000) return rej('big');
+        res(url);
+      };
+      im.onerror=()=>rej('img'); im.src=fr.result; };
+    fr.onerror=()=>rej('read'); fr.readAsDataURL(file);
+  });
+}
+document.addEventListener('change',async ev=>{
+  const t=ev.target;
+  if(!t||t.id!=='imgPick')return;
+  const kind=S.__pick||'logo'; const file=t.files&&t.files[0]; t.value='';
+  if(!file)return;
+  let url;
+  try{ url=await resizeImg(file,kind) }
+  catch(e){ toast(e==='big'?L('الصورة كبيرة كتير','That image is too large'):L('ما انقرت الصورة','Could not read that image')); return }
+  const ok=await API.saveMenu(d=>{ d[kind]=url });
+  if(ok&&S.tab==='settings')renderAdmin();
+});
 function viewSettings(){
   const m=S.menu;
   return `<div class="card">
+    <div class="card-head"><h2>${L('صور المطعم','Restaurant images')}</h2></div>
+    <div class="field-2">
+      <div class="field"><label>${L('الشعار','Logo')}</label>
+        <div class="img-pick">
+          <div class="img-thumb logo" style="${m.logo?`background-image:url('${esc(m.logo)}')`:'background-image:none'}">${m.logo?'':esc(initials(m))}</div>
+          <button class="btn btn-ghost btn-sm" data-act="pickimg" data-val="logo">${L('اختار صورة','Choose')}</button>
+          ${m.logo?`<button class="btn btn-ghost btn-sm" data-act="clearimg" data-val="logo">${L('شيل','Remove')}</button>`:''}
+        </div></div>
+      <div class="field"><label>${L('صورة الغلاف','Cover image')}</label>
+        <div class="img-pick">
+          <div class="img-thumb cover" style="${m.cover?`background-image:url('${esc(m.cover)}')`:'background-image:none'}"></div>
+          <button class="btn btn-ghost btn-sm" data-act="pickimg" data-val="cover">${L('اختار صورة','Choose')}</button>
+          ${m.cover?`<button class="btn btn-ghost btn-sm" data-act="clearimg" data-val="cover">${L('شيل','Remove')}</button>`:''}
+        </div></div>
+    </div>
+    <div class="tiny muted">${L('بس صاحب المطعم بيغيّر هالصور — الكاشير ما بيقدر. الشعار بينحفظ ١٢٨ بكسل، والغلاف بينضغط تلقائياً.','Only the owner can change these; the cashier cannot. The logo is stored at 128px and the cover is compressed automatically.')}</div>
+    <input type="file" id="imgPick" accept="image/*" style="display:none">
+  </div>
+  <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>${t('publicPage')}</h2></div>
     <div class="pub-link"><code>${esc(pubUrl())}</code>
       <button class="btn btn-ghost btn-sm" data-act="copy">${t('copy')}</button></div>
@@ -2649,6 +2703,8 @@ function handleAct(act,val){
       });
       return;
     }
+    case 'pickimg': { S.__pick=val; const f=$('#imgPick'); if(f)f.click(); return; }
+    case 'clearimg': { API.saveMenu(d=>{delete d[val]}).then(ok=>{ if(ok&&S.tab==='settings')renderAdmin() }); return; }
     case 'resetpw': {
       const pw=prompt(L('كلمة سر جديدة (٨ خانات عالاقل)','New password (at least 8 characters)'));
       if(!pw)return;
