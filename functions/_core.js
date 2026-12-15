@@ -42,6 +42,150 @@ async function handle(req, env){
   if (m === 'OPTIONS') return new Response(null, {status:204, headers: cors(req)});
   if (p === '/health') return J({ok:true, at:Date.now()}, 200, req);
 
+  /* ================= accounts: users, sessions, setup, platform ================= */
+  const PBK_ITER = 100000;
+  const hashPw = async pw => { const salt = rnd(16); return 'pbkdf2$'+PBK_ITER+'$'+salt+'$'+await pbkdf2(String(pw), salt, PBK_ITER); };
+  const checkPw = async (pw, stored) => { const q = String(stored||'').split('$'); if (q.length!==4 || q[0]!=='pbkdf2') return false; return (await pbkdf2(String(pw), q[2], Number(q[1])||PBK_ITER)) === q[3]; };
+  const sessUser = async (req) => {
+    const h = req.headers.get('authorization') || '';
+    const tok = h.replace(/^Bearer\s+/i,'').trim();
+    if (!tok) return null;
+    const r = await db.prepare('SELECT tok,rest,role,exp,user_id,imp FROM sessions WHERE tok=?').bind(tok).first();
+    if (!r) return null;
+    if (r.exp < Date.now()) { await db.prepare('DELETE FROM sessions WHERE tok=?').bind(tok).run(); return null; }
+    return r;
+  };
+  const setupOpen = async () => { const c = await db.prepare("SELECT COUNT(*) AS c FROM users WHERE role='platform'").first(); return !(c && c.c); };
+  const loginLimited = async (ip, un) => {
+    const since = Date.now() - 15*60*1000;
+    const a = await db.prepare('SELECT COUNT(*) AS c FROM login_attempts WHERE username=? AND ts>?').bind(un, since).first();
+    if (((a&&a.c)||0) >= 5) return true;
+    const b = await db.prepare('SELECT COUNT(*) AS c FROM login_attempts WHERE ip=? AND ts>?').bind(ip, since).first();
+    return ((b&&b.c)||0) >= 20;
+  };
+
+  if (p === '/setup/status' && m === 'GET') return J({open: await setupOpen()}, 200, req);
+
+  if (p === '/setup' && m === 'POST'){
+    if (!(await setupOpen())) return J({error:'closed'}, 404, req);
+    const b = await req.json().catch(()=>null) || {};
+    const un = String(b.username||'').trim(), pw = String(b.password||'');
+    if (!/^[a-z0-9._-]{3,32}$/i.test(un)) return J({error:'username'}, 400, req);
+    if (pw.length < 10) return J({error:'password'}, 400, req);
+    const id = 'u' + rnd(8);
+    await db.prepare("INSERT INTO users(id,rest,role,username,pw,active,created) VALUES(?,NULL,'platform',?,?,1,?)").bind(id, un, await hashPw(pw), Date.now()).run();
+    await db.prepare("INSERT INTO platform_meta(key,val) VALUES('setup_complete','1') ON CONFLICT(key) DO UPDATE SET val='1'").run();
+    return J({ok:true}, 200, req);
+  }
+
+  if (p === '/auth/login' && m === 'POST'){
+    const b = await req.json().catch(()=>null) || {};
+    const un = String(b.username||'').trim(), pw = String(b.password||'');
+    const ip = req.headers.get('cf-connecting-ip') || '0';
+    if (await loginLimited(ip, un)) return J({error:'rate'}, 429, req);
+    const u = await db.prepare('SELECT * FROM users WHERE username=?').bind(un).first();
+    const ok = !!(u && u.active && await checkPw(pw, u.pw));
+    if (!ok){
+      await db.prepare('INSERT INTO login_attempts(ip,username,ts) VALUES(?,?,?)').bind(ip, un, Date.now()).run();
+      return J({error:'bad'}, 401, req);
+    }
+    await db.prepare('DELETE FROM login_attempts WHERE username=?').bind(un).run();
+    const tok = rnd(24), exp = Date.now() + 12*3600*1000;
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp,user_id) VALUES(?,?,?,?,?)').bind(tok, u.rest||null, u.role, exp, u.id).run();
+    return J({token:tok, role:u.role, rest:u.rest||null, exp:exp, username:u.username}, 200, req);
+  }
+
+  if (p === '/auth/me' && m === 'GET'){
+    const s = await sessUser(req); if (!s) return J({error:'auth'}, 401, req);
+    return J({role:s.role, rest:s.rest, imp:s.imp||null}, 200, req);
+  }
+
+  if (p === '/auth/logout' && m === 'POST'){
+    const h = req.headers.get('authorization') || '';
+    const tok = h.replace(/^Bearer\s+/i,'').trim();
+    if (tok) await db.prepare('DELETE FROM sessions WHERE tok=?').bind(tok).run();
+    return J({ok:true}, 200, req);
+  }
+
+  if (p === '/admin/restaurants' && m === 'GET'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const rows = await db.prepare('SELECT rest, json FROM menus').all();
+    const out = [];
+    for (const row of (rows.results||[])){
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM orders WHERE rest=?').bind(row.rest).first();
+      let nm = row.rest;
+      try { const j = JSON.parse(row.json); nm = j.name_ar || j.name_en || row.rest; } catch(e){}
+      out.push({slug: row.rest, name: nm, orders: (c&&c.n)||0});
+    }
+    out.sort((a,b)=>a.slug<b.slug?-1:1);
+    return J({restaurants: out}, 200, req);
+  }
+
+  if (p === '/admin/users' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const role = String(b.role||''), un = String(b.username||'').trim(), pw = String(b.password||''), rest = b.rest?String(b.rest):null;
+    if (role!=='owner' && role!=='cashier') return J({error:'role'}, 400, req);
+    if (!rest) return J({error:'rest'}, 400, req);
+    if (!/^[a-z0-9._-]{3,32}$/i.test(un)) return J({error:'username'}, 400, req);
+    if (pw.length < 8) return J({error:'password'}, 400, req);
+    const dup = await db.prepare('SELECT id FROM users WHERE username=?').bind(un).first();
+    if (dup) return J({error:'taken'}, 409, req);
+    const id = 'u' + rnd(8);
+    await db.prepare('INSERT INTO users(id,rest,role,username,pw,active,created) VALUES(?,?,?,?,?,1,?)').bind(id, rest, role, un, await hashPw(pw), Date.now()).run();
+    return J({ok:true, id:id, username:un, role:role, rest:rest}, 200, req);
+  }
+
+  const aum = p.match(/^\/admin\/users\/([A-Za-z0-9]+)$/);
+  if (aum && m === 'PATCH'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    if (b.password){ await db.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashPw(String(b.password)), aum[1]).run(); }
+    if (b.active !== undefined){ await db.prepare('UPDATE users SET active=? WHERE id=?').bind(b.active?1:0, aum[1]).run(); }
+    return J({ok:true}, 200, req);
+  }
+
+  if (p === '/admin/impersonate' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const rest = String(b.rest||'');
+    if (!rest) return J({error:'rest'}, 400, req);
+    const tok = rnd(24), exp = Date.now() + 60*60*1000;
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp,user_id,imp) VALUES(?,?,?,?,?,?)').bind(tok, rest, 'owner', exp, s.user_id||null, 'platform:'+(s.user_id||'')).run();
+    return J({token:tok, role:'owner', rest:rest, exp:exp, imp:true}, 200, req);
+  }
+
+  if (p === '/users' && m === 'GET'){
+    const s = await sessUser(req); if (!s || s.role!=='owner') return J({error:'forbidden'}, 403, req);
+    const r = await db.prepare("SELECT id,username,active,created FROM users WHERE rest=? AND role='cashier' ORDER BY created DESC").bind(s.rest).all();
+    return J({users:(r.results||[]).map(x=>({id:x.id, username:x.username, active:!!x.active, created:x.created}))}, 200, req);
+  }
+
+  if (p === '/users' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='owner') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const un = String(b.username||'').trim(), pw = String(b.password||'');
+    if (!/^[a-z0-9._-]{3,32}$/i.test(un)) return J({error:'username'}, 400, req);
+    if (pw.length < 8) return J({error:'password'}, 400, req);
+    const dup = await db.prepare('SELECT id FROM users WHERE username=?').bind(un).first();
+    if (dup) return J({error:'taken'}, 409, req);
+    const id = 'u' + rnd(8);
+    await db.prepare("INSERT INTO users(id,rest,role,username,pw,active,created) VALUES(?,?,'cashier',?,?,1,?)").bind(id, s.rest, un, await hashPw(pw), Date.now()).run();
+    return J({ok:true, id:id, username:un}, 200, req);
+  }
+
+  const oum = p.match(/^\/users\/([A-Za-z0-9]+)$/);
+  if (oum && m === 'PATCH'){
+    const s = await sessUser(req); if (!s || s.role!=='owner') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const t = await db.prepare("SELECT id FROM users WHERE id=? AND rest=? AND role='cashier'").bind(oum[1], s.rest).first();
+    if (!t) return J({error:'notfound'}, 404, req);
+    if (b.password){ await db.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashPw(String(b.password)), oum[1]).run(); }
+    if (b.active !== undefined){ await db.prepare('UPDATE users SET active=? WHERE id=?').bind(b.active?1:0, oum[1]).run(); }
+    return J({ok:true}, 200, req);
+  }
+
+
   if (p === '/menu' && m === 'GET'){
     const rest = u.searchParams.get('rest') || '';
     const r = await db.prepare('SELECT json,at FROM menus WHERE rest=?').bind(rest).first();
