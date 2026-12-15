@@ -121,9 +121,9 @@
       const gate=/رمز الدخول|Access code/.test(t);
       rec('item4_crossRestaurant', {pass: gate && !/Sales today|مبيعات اليوم/.test(t), gateShown:gate, dashboardShown:/Sales today|مبيعات اليوم/.test(t),
         storedSession: !!localStorage.getItem('sofra:session'), storedCharkRole: localStorage.getItem('sofra:role:chark')});
-      if(gate){
-        const inp=document.querySelector('input[inputmode=one-time-code]');
-        inp.value='7712'; inp.dispatchEvent(new Event('input',{bubbles:true}));
+      const inp0=document.querySelector('input[inputmode=one-time-code]');
+      if(gate && inp0){
+        inp0.value='7712'; inp0.dispatchEvent(new Event('input',{bubbles:true}));
         const b=[...document.querySelectorAll('button')].find(x=>/دخول|Sign in/.test(x.textContent)); if(b)b.click();
         await wait(2200);
         click('[data-act="tab"][data-val="settings"]'); await wait(900);
