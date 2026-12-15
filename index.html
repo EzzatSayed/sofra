@@ -655,6 +655,9 @@ body.sheet-on .fab{display:none}
 #newOrderBanner .nb-x{opacity:.5;display:grid;place-items:center}
 #newOrderBanner .nb-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
 @keyframes nbpulse{0%{box-shadow:0 0 0 0 rgba(180,71,42,.5)}70%{box-shadow:0 0 0 10px rgba(180,71,42,0)}100%{box-shadow:0 0 0 0 rgba(180,71,42,0)}}
+.snd-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+.snd-chip.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+.snd-chip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
 
 </style>
 </head>
@@ -972,6 +975,13 @@ function orderBanner(o){
 function alertNewOrder(o){
   beep();
   orderBanner(o);
+  try{
+    window.__baseTitle=window.__baseTitle||document.title;
+    document.title='('+(unreadOrders().length||1)+') '+L('طلب جديد','New order')+' · '+window.__baseTitle;
+    if(!window.__titleTimer)window.__titleTimer=setInterval(()=>{
+      if(!document.hidden&&document.title!==window.__baseTitle){document.title=window.__baseTitle; clearInterval(window.__titleTimer); window.__titleTimer=null}
+    },1500);
+  }catch(e){}
   try{
     if('Notification' in window && Notification.permission==='granted'){
       new Notification('طلب جديد #'+o.no,{body:(o.customer&&o.customer.name||'')+' · '+o.lines.length+' صنف',tag:o.id});
@@ -2342,6 +2352,7 @@ function renderAdmin(){
       <div class="dash-head">
         <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
+        <button class="snd-chip ${__actx&&__actx.state==='running'?'on':''}" data-act="sndarm" aria-label="${L('الصوت','Sound')}">${ICON(__actx&&__actx.state==='running'?'bell':'x',14)} ${__actx&&__actx.state==='running'?L('الصوت شغّال','Sound on'):L('شغّل الصوت','Sound off')}</button>
         <div class="spacer"></div>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
         <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
@@ -2872,6 +2883,7 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'sndarm': { unlockAudio(); setTimeout(()=>{ try{ beep() }catch(e){} },80); renderAdmin(); toast(L('الصوت صار شغّال','Sound is on')); return; }
     case 'pweye': { const el=document.getElementById(val); if(el){ el.type = el.type==='password'?'text':'password'; } return; }
     case 'pwcopy': { const el=document.getElementById(val); const v=el?el.value:''; if(!v){ toast(L('الحقل فاضي','That field is empty')); return; }
       (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(L('انسخ','Copied'))).catch(()=>toast(v)); return; }
