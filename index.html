@@ -660,6 +660,15 @@ body.sheet-on .fab{display:none}
 .snd-chip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
 .push-card .push-steps{margin:8px 18px 0;padding:0;font-size:13px;color:var(--ink-2)}
 .push-card .push-steps li{margin:4px 0}
+.msec{margin-bottom:24px}
+.msec-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px 14px;box-shadow:0 2px 10px rgba(60,30,10,.06)}
+.msec-head h2{font-size:15px;margin:0}
+.msec-count{font-size:12px;font-weight:800;color:var(--brand);background:rgba(255,255,255,.75);border-radius:999px;padding:2px 9px}
+.msec-tog{border:0;background:transparent;font-size:14px;color:var(--ink-2);width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+.msec-body{padding:4px 2px 0}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;box-shadow:var(--shadow-sm)}
+.mcard-top{display:flex;gap:12px;align-items:center;min-width:0}
+.mcard-actions{display:flex;align-items:center;gap:8px;margin-top:10px}
 
 </style>
 </head>
@@ -2519,24 +2528,40 @@ function viewKitchen(){
 }
 function viewMenu(){
   const m=S.menu;
-  return m.categories.map(c=>`<div class="card">
-    <div class="card-head"><h2>${esc(catName(c))}</h2>
-      <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Dish')}</button></div>
-    ${m.items.filter(i=>i.cat===c.id).map(it=>`<div class="ed-row">
-      <div class="ed-thumb" ${imgAttrs(it)}></div>
-      <div style="min-width:0">
-        <div class="ed-name">${esc(nameOf(it))} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
-        <div class="ed-sub">${esc(S.lang==='ar'?(it.en||it.fr||''):it.ar)}</div>
+  if(!S.menuCollapsed)S.menuCollapsed=LS.get(keyOf('mcollapsed'),{});
+  const C=S.menuCollapsed;
+  const tints=['#fbeee7','#f8e5da','#f5dccd','#f2d3c1','#efcab5'];
+  const secs=m.categories.map((c,ci)=>{
+    const items=m.items.filter(i=>i.cat===c.id);
+    const closed=!!C[c.id];
+    return `<section class="msec">
+      <div class="msec-head" style="background:${tints[ci%tints.length]}">
+        <button class="msec-tog" data-act="mseccol" data-val="${c.id}" aria-expanded="${!closed}" aria-label="${closed?L('افتح','Expand'):L('سكّر','Collapse')}">${closed?'▸':'▾'}</button>
+        <h2>${esc(catName(c))}</h2>
+        <span class="msec-count">${items.length}</span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Dish')}</button>
       </div>
-      <div class="row" style="gap:8px">
-        <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}"><span class="tiny muted">${m.currency.code}</span></div>
-        <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="up" title="up">↑</button>
-        <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="down" title="down">↓</button>
-        <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
-        <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="edit" title="edit">✎</button>
-      </div>
-    </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','No dishes')}</div>`}
-  </div>`).join('')+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
+      ${closed?'':`<div class="msec-body">${items.map(it=>`<div class="mcard">
+        <div class="mcard-top">
+          <div class="ed-thumb" ${imgAttrs(it)}></div>
+          <div class="col" style="gap:0;min-width:0">
+            <div class="ed-name">${esc(nameOf(it))} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
+            <div class="ed-sub">${esc(S.lang==='ar'?(it.en||it.fr||''):it.ar)}</div>
+          </div>
+        </div>
+        <div class="mcard-actions">
+          <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(nameOf(it))}"><span class="tiny muted">${m.currency.code}</span></div>
+          <div class="spacer"></div>
+          <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="up" title="up">↑</button>
+          <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="down" title="down">↓</button>
+          <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
+          <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="edit" title="edit">✎</button>
+        </div>
+      </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','No dishes')}</div>`}</div>`}
+    </section>`;
+  }).join('');
+  return secs+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
     <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Changes published')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
@@ -2956,6 +2981,7 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'mseccol': { if(!S.menuCollapsed)S.menuCollapsed={}; S.menuCollapsed[val]=!S.menuCollapsed[val]; LS.set(keyOf('mcollapsed'),S.menuCollapsed); renderAdmin(); return; }
     case 'pushon': { pushRegister().then(r=>{ if(r.ok){ toast(L('الإشعارات مفعّلة','Notifications are on')); pushRefresh().then(()=>renderAdmin()); } else { toast(r.why==='denied'?L('المتصفح رفض الإشعارات','The browser refused notifications'):L('ما زبط — جرّب من متصفح تاني','That did not work — try another browser')); pushRefresh().then(()=>renderAdmin()); } }); return; }
     case 'pushoff': { pushDisable(); toast(L('وقّفنا الإشعارات','Notifications are off')); return; }
     case 'sndarm': { unlockAudio(); setTimeout(()=>{ try{ beep() }catch(e){} },80); renderAdmin(); toast(L('الصوت صار شغّال','Sound is on')); return; }
