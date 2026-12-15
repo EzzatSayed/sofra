@@ -2214,7 +2214,7 @@ function renderPlatform(){
         <div class="field"><label for="nrFee">${L('بدل التوصيل','Delivery fee')}</label><input id="nrFee" dir="ltr" inputmode="decimal" value="0"></div>
         <div class="field"><label for="nrCur">${L('العملة','Currency')}</label><select id="nrCur"><option value="LBP">LBP</option><option value="USD">USD</option></select></div>
       </div>
-      <div class="field"><label for="nrAreas">${L('مناطق التوصيل (افصل بفاصلة)','Delivery areas (comma separated)')}</label><input id="nrAreas" value="طرابلس، الميناء، أبو سمرا، القبة، التل"></div>
+      <div class="field"><label for="nrAreas">${L('مناطق التوصيل (عربي=English، افصل بفاصلة)','Delivery areas (Arabic=English, comma separated)')}</label><input id="nrAreas" value="طرابلس=Tripoli، الميناء=El Mina، أبو سمرا=Abou Samra، القبة=Qobbeh، التل=Zahriyeh"></div>
       <div class="tiny muted" style="margin-bottom:8px">${L('الزبون بيختار منطقته من هاللائحة وقت الطلب. بتقدر تعدّلها بعدين من إعدادات المطعم.','The customer picks their area from this list at checkout. The owner can edit it later in Settings.')}</div>
       <div class="field-2">
         ${userRow('nrUser', L('اسم مستخدم صاحب المطعم','Owner username'))}
@@ -2780,10 +2780,13 @@ function viewSettings(){
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>${L('مناطق التوصيل','Delivery areas')}</h2></div>
-    <div class="field"><label for="areasIn">${L('المناطق (افصل بفاصلة)','Areas (comma separated)')}</label>
-      <input id="areasIn" value="${esc((m.areas||[]).map(a=>typeof a==='string'?a:(a.ar||'')).filter(Boolean).join('، '))}"></div>
-    <div class="tiny muted" style="margin-bottom:8px">${L('هاللائحة بتبيّن للزبون بخطوة التوصيل. إذا فضيت، الزبون بيكتب منطقته بخط.','This list is what the customer picks from at checkout. If it is empty, they type their area instead.')}</div>
-    <button class="btn btn-primary btn-sm" data-act="saveareas">${t('save')}</button>
+    <div class="tiny muted" style="margin-bottom:8px">${L('كل منطقة إلها اسم عربي واسم إنجليزي. الزبون بيشوف الاسم حسب لغة الصفحة، فما بيطلع اسم عربي بالنسخة الإنجليزية.','Every area has an Arabic name and an English one. The customer sees the name that matches the page language, so no Arabic name shows up in the English version.')}</div>
+    <div id="areasRows">${(m.areas||[]).map((a,i)=>{const ar=typeof a==='string'?a:(a.ar||'');const en=typeof a==='string'?'':(a.en||'');return `<div class="area-row" data-row="${i}" style="display:flex;gap:6px;margin-bottom:6px">
+        <input class="ar-in" value="${esc(ar)}" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}">
+        <input class="en-in" dir="ltr" value="${esc(en)}" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}">
+        <button class="btn btn-ghost btn-sm" data-act="delarea" data-val="${i}">${esc(L('احذف','Remove'))}</button></div>`}).join('')}</div>
+    <button class="btn btn-ghost btn-sm" data-act="addarea">${L('أضف منطقة','Add an area')}</button>
+    <div style="margin-top:8px"><button class="btn btn-primary btn-sm" data-act="saveareas">${t('save')}</button></div>
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>${t('publicPage')}</h2></div>
@@ -3016,8 +3019,32 @@ function handleAct(act,val){
       return;
     }
     case 'saveareas': {
-      const v=(($('#areasIn')||{}).value||'').split(/[،,\/]/).map(x=>x.trim()).filter(Boolean);
-      API.saveMenu(d=>{ d.areas=v.map(a=>({ar:a,en:''})) }).then(ok=>{ if(ok)renderAdmin() }); return; }
+      const rows=[...document.querySelectorAll('#areasRows .area-row')];
+      const cur=(S.menu.areas||[]).map(a=>typeof a==='string'?{ar:a,en:''}:{ar:a.ar||'',en:a.en||''});
+      const out=[]; let missing='';
+      rows.forEach(r=>{
+        const ar=((r.querySelector('.ar-in')||{}).value||'').trim();
+        const en=((r.querySelector('.en-in')||{}).value||'').trim();
+        if(!ar && !en) return;
+        let use=en;
+        if(!use){ const p=cur.find(x=>x.ar===ar); if(p&&p.en) use=p.en; }
+        if(!ar || !use){ if(!missing) missing=ar||en; return; }
+        out.push({ar, en:use});
+      });
+      if(missing){ toast(L('كل منطقة بتحتاج اسم عربي واسم إنجليزي — ناقص: ','Every area needs an Arabic name and an English one — missing: ')+missing); return; }
+      API.saveMenu(d=>{ d.areas=out }).then(ok=>{ if(ok){ toast(L('انحفظت المناطق','Areas saved')); renderAdmin(); } }); return; }
+    case 'addarea': {
+      const box=$('#areasRows'); if(!box) return;
+      const row=document.createElement('div'); row.className='area-row';
+      row.dataset.row='n'+Date.now();
+      row.style.cssText='display:flex;gap:6px;margin-bottom:6px';
+      row.innerHTML=`<input class="ar-in" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}"><input class="en-in" dir="ltr" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}"><button class="btn btn-ghost btn-sm" data-act="delarea" data-val="${row.dataset.row}">${esc(L('احذف','Remove'))}</button>`;
+      box.appendChild(row);
+      const first=row.querySelector('.ar-in'); if(first) first.focus();
+      return; }
+    case 'delarea': {
+      const row=document.querySelector('#areasRows .area-row[data-row="'+val+'"]');
+      if(row) row.remove(); return; }
     case 'mseccol': { if(!S.menuCollapsed)S.menuCollapsed={}; S.menuCollapsed[val]=!S.menuCollapsed[val]; LS.set(keyOf('mcollapsed'),S.menuCollapsed); renderAdmin(); return; }
     case 'pushon': { pushRegister().then(r=>{ if(r.ok){ toast(L('الإشعارات مفعّلة','Notifications are on')); pushRefresh().then(()=>renderAdmin()); } else { toast(r.why==='denied'?L('المتصفح رفض الإشعارات','The browser refused notifications'):L('ما زبط — جرّب من متصفح تاني','That did not work — try another browser')); pushRefresh().then(()=>renderAdmin()); } }); return; }
     case 'pushoff': { pushDisable(); toast(L('وقّفنا الإشعارات','Notifications are off')); return; }
