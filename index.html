@@ -278,6 +278,10 @@ a{color:inherit;text-decoration:none}
 .sheet-hero .pic{position:absolute;inset:0;background-image:var(--sprite);background-size:600% 700%;background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%)}
 .sheet-hero .fade-out{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(255,253,250,.9) 92%,var(--card) 100%)}
 .sheet-close{position:absolute;top:12px;inset-inline-end:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 14px -4px rgba(0,0,0,.35);border:1px solid rgba(0,0,0,.06)}
+.sheet-back{position:absolute;top:12px;inset-inline-start:12px;height:40px;padding:0 14px;border-radius:999px;background:#fff;color:var(--ink);display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 14px -4px rgba(0,0,0,.35);border:1px solid rgba(0,0,0,.06);font-weight:700;font-size:14px;z-index:4;cursor:pointer}
+.chat-back{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--ink-2);font-weight:700;font-size:13px;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.topback{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(0,0,0,.08);background:#fff;color:var(--ink);font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+
 .sheet-body{padding:0 18px}
 .sheet h3{font-size:19px}
 .mod-label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.02em;margin:16px 0 8px}
@@ -1503,6 +1507,7 @@ function miniCard(it){
 function chatHTML(){
   return `<div class="chat">
     <div class="chat-head">
+      ${document.body.classList.contains('sheet-on')?`<button class="chat-back" data-act="closesheet">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>`:''}
       <div class="avatar">${ICON("chat",17)}</div>
       <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</div>
       <div class="tiny muted">${t('ask')}</div></div>
@@ -1571,6 +1576,7 @@ function renderPublic(){
   const openNow=isOpen(m);
   $('#app').innerHTML=`
   <div class="topbar"><div class="wrap topbar-in">
+    <button class="topback" data-act="goback">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>
     <div class="brandmark">${esc(initials(m))}</div>
     <div class="col" style="min-width:0">
       <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
@@ -1647,6 +1653,7 @@ function renderSheet(){
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-hero"><div class="pic" ${imgAttrs(it)}></div><div class="fade-out"></div>
+        <button class="sheet-back" data-act="closesheet">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>
         <button class="sheet-close" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',18)}</button></div>
       <div class="sheet-body">
         <h3>${esc(nameOf(it))}</h3>
@@ -1810,7 +1817,7 @@ function renderCheckout(){
     <div class="sheet-veil" data-act="closecheckout"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><h3>${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
+        <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
@@ -2487,7 +2494,7 @@ function handleAct(act,val){
   }
   switch(act){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
-    case 'jump': {const el=document.getElementById('cat-'+val); if(el)el.scrollIntoView({behavior:'smooth',block:'start'}); setActiveCat(val); return}
+    case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
     case 'noop': toast(t('unavailable')); return;
     case 'mod': {
@@ -2523,6 +2530,7 @@ function handleAct(act,val){
       return;
     }
     case 'closesheet': closeTopSheet(); return;
+    case 'goback': { location.href=location.pathname; return; }
     case 'chatsheet': openChatSheet(); return;
     case 'wnext': {
       const w=welcomeSave();
