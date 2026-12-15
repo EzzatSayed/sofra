@@ -950,10 +950,14 @@ function setQty(id,note,qty){
   LS.set(keyOf('cart'),S.cart);
 }
 function sanitizeCart(){
-  const before=S.cart.length;
+  const before=S.cart.slice();
   S.cart=S.cart.filter(l=>{const it=byId(l.id);return !!it&&it.available!==false});
-  if(S.cart.length!==before){LS.set(keyOf('cart'),S.cart)}
-  return S.cart.length;
+  const removed=before.filter(l=>!S.cart.some(x=>x.id===l.id));
+  if(removed.length)LS.set(keyOf('cart'),S.cart);
+  return removed;
+}
+function removedNames(list){
+  return list.map(l=>{const it=byId(l.id); return it?(S.lang==='ar'?it.ar:it.fr):l.id}).join('، ');
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const fee=sub>0?(sub>=m.delivery.min?m.delivery.fee:m.delivery.fee):0;return{sub,fee,total:sub+fee}}
 
@@ -990,8 +994,17 @@ function applyHero(){
   }
 }
 const spriteStyle=it=>it.img==null?'':`--c:${it.img%6};--r:${Math.floor(it.img/6)}`;
+function spriteIdx(it){
+  if(it&&it.img!=null)return it.img;
+  let h=0; const s=String(it&&it.id||'x');
+  for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%39;
+  return h;
+}
 function photoStyle(it){
-  if(it&&it.photo)return `background-image:url('${it.photo}');background-size:cover;background-position:center`;
+  if(it&&it.photo){
+    const idx=spriteIdx(it), c=idx%6, r=Math.floor(idx/6);
+    return `--c:${c};--r:${r};background-image:url('${it.photo}'),var(--sprite);background-size:cover,600% 700%;background-position:center,calc(var(--c) * 20%) calc(var(--r) * 16.6667%)`;
+  }
   return '';
 }
 function imgAttrs(it){const p=photoStyle(it);return p?`style="${p}"`:`style="${spriteStyle(it)}"`;}
@@ -1196,6 +1209,19 @@ function nextOrderNo(){
   return String(t).slice(-6);
 }
 async function placeOrder(){
+  try{
+    return await placeOrderInner();
+  }catch(e){
+    try{console.error('placeOrder',e)}catch(_){}
+    toast(L('صار خطأ غير متوقع — سلتك محفوظة، جرّب مرة تانية','Erreur inattendue — panier gardé, réessayez'));
+  }
+}
+async function placeOrderInner(){
+  if(!S.checkout){
+    if(S.cart.length){openCheckout()}
+    else{toast(L('سلتك فاضية','Votre panier est vide'))}
+    return;
+  }
   const c=S.checkout.customer;
   c.name=($('#fName')||{}).value?.trim()||c.name;
   c.phone=($('#fPhone')||{}).value?.trim()||c.phone;
@@ -1208,9 +1234,11 @@ async function placeOrder(){
   if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'Le restaurant est fermé. '+M.hours_fr));return}
   const bad=S.cart.find(l=>{const it=byId(l.id);return !it||!it.available});
   if(bad){
-    sanitizeCart();
-    toast(L('في صنف بالسلّة صار غير متوفر — شلناه','Un plat du panier n’est plus disponible — retiré'));
-    renderPublic(); return;
+    const dropped=sanitizeCart();
+    toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
+    renderPublic();
+    if(S.cart.length)openCheckout();
+    return;
   }
   const m=S.menu;
   const tot0=orderTotal();
@@ -1939,7 +1967,7 @@ async function boot(){
   S.entry=entry;
   S.menu=await loadMenuFor(entry);
   S.cart=LS.get(keyOf('cart'),[]);
-  sanitizeCart();
+  S.dropped=sanitizeCart();
   S.orders=LS.get(keyOf('orders'),[]);
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
@@ -1958,6 +1986,10 @@ async function boot(){
   S.view='public';
   AI.greet();
   renderPublic();
+  if(S.dropped&&S.dropped.length){
+    toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(S.dropped)+' — plus disponible'));
+    S.dropped=[];
+  }
   if(oid&&tok) loadTracked(oid,tok);
   subscribeMenuLive();
   if(S.track) renderTrack();
@@ -1977,7 +2009,12 @@ async function applyMenuUpdate(){
   const next=r.data.menu;
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
-  sanitizeCart();
+  const dropped=sanitizeCart();
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
+  if(S.checkout){
+    if(!S.cart.length){closeCheckout()}
+    else renderCheckout();
+  }
   if(S.sheet&&(!byId(S.sheet.item)||byId(S.sheet.item).available===false)){
     S.sheet=null; const h=$('#sheet'); if(h)h.innerHTML='';
     toast(L('الصنف اللي كنت عم تشوفه تغيّر','Le plat que vous regardiez a changé'));
