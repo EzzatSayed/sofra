@@ -219,6 +219,10 @@ async function handle(req, env){
       hours_ar:'', hours_en:'', currency:{code:cur,dp:cur==='LBP'?0:2}, secondary:{code:cur2,dp:cur2==='LBP'?0:2},
       delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
       payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
+      areas: (Array.isArray(b.areas)&&b.areas.length? b.areas.map(a=>String(a).trim()).filter(Boolean)
+              : String(b.areas||'').split(/[،,\/]/).map(x=>x.trim()).filter(Boolean).length
+                ? String(b.areas).split(/[،,\/]/).map(x=>x.trim()).filter(Boolean)
+                : ['طرابلس','الميناء','أبو سمرا','القبة','التل']).map(a=>({ar:a, en:''})),
       categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items', emoji:''}],
       items:[], hero:0, tz:'Asia/Beirut', country:'LB',
       logo:String(b.logo||''), cover:String(b.cover||''), active:true, at:now};
@@ -246,6 +250,7 @@ async function handle(req, env){
     let j={}; try{ j=JSON.parse(row.json) }catch(e){}
     ['name_ar','name_en','phone','logo','cover','tagline_ar','tagline_en','area_ar','area_en'].forEach(k=>{ if(b[k]!==undefined) j[k]=String(b[k]); });
     if (b.active!==undefined) j.active = !!b.active;
+    if (b.areas!==undefined){ const arr = Array.isArray(b.areas)? b.areas : String(b.areas).split(/[،,\/]/); j.areas = arr.map(a=>String(a).trim()).filter(Boolean).map(a=>({ar:a,en:''})); }
     if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
     if (b.cur_base){ j.currency = Object.assign({}, j.currency||{}, {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}); }
     if (b.cur_display){ j.secondary = Object.assign({enabled:true}, j.secondary||{}, {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}); }
@@ -278,18 +283,24 @@ async function handle(req, env){
   if (p === '/admin/password' && m === 'POST'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
     const b = await req.json().catch(()=>null) || {};
-    const pw = String(b.password||'');
+    const cur = String(b.current||''), pw = String(b.password||'');
+    if (!cur) return J({error:'current'}, 400, req);
     if (pw.length < 10) return J({error:'password'}, 400, req);
-    const row = await db.prepare("SELECT id FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
+    const row = await db.prepare("SELECT id,pw FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
     if (!row) return J({error:'nouser'}, 404, req);
+    const q = String(row.pw||'').split('$');
+    const okCur = q.length===4 && (await pbkdf2(cur, q[2], Number(q[1])||PBK_ITER)) === q[3];
+    if (!okCur) return J({error:'wrong_current'}, 403, req);
     await db.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashPw(pw), row.id).run();
+    const h = req.headers.get('Authorization')||''; const tok = h.replace(/^Bearer\s+/i,'').trim();
+    await db.prepare('DELETE FROM sessions WHERE user_id=? AND tok<>?').bind(row.id, tok).run();
     return J({ok:true}, 200, req);
   }
   if (p === '/admin/logout-all' && m === 'POST'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
-    const row = await db.prepare("SELECT id FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
-    if (row) await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(row.id).run();
-    return J({ok:true}, 200, req);
+    const uid = s.user_id || ((await db.prepare("SELECT id FROM users WHERE role='platform' ORDER BY created LIMIT 1").first())||{}).id;
+    if (uid) await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(uid).run();
+    return J({ok:true, deleted_for: uid||null}, 200, req);
   }
 
   if (p === '/admin/restaurants' && m === 'GET'){
