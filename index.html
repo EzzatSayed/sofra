@@ -615,6 +615,14 @@ body.sheet-on .fab{display:none}
   .cartbar .cart-count{width:34px;height:34px;font-size:13px}
   .hero-meta .pill{font-size:12px;padding:6px 10px}
 }
+.u-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.u-row:last-child{border-bottom:0}
+.u-row .col{flex:1 1 120px;min-width:0}
+.u-row .btn{flex:0 0 auto;white-space:nowrap;min-width:0}
+@media (max-width:430px){
+  .u-row .col{flex:1 1 100%}
+  .u-row .btn{flex:1 1 calc(50% - 5px);justify-content:center;padding-left:8px;padding-right:8px}
+}
 
 </style>
 </head>
@@ -2030,10 +2038,10 @@ function renderPlatform(){
     <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
     <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
-      ${rows.length?rows.map(r=>`<div class="ed-row"><div class="col" style="gap:0"><div class="b sm">${esc(r.name)}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button></div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
+      ${rows.length?rows.map(r=>`<div class="u-row"><div class="col" style="gap:0"><div class="b sm">${esc(r.name)}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button></div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
     </div>
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('المستخدمين','Users')}</h2></div>
-      ${(S.platUsers||[]).length?(S.platUsers||[]).map(u=>`<div class="ed-row"><div class="col" style="gap:0"><div class="b sm">${esc(u.username)}</div><div class="tiny muted">${esc(u.rest||'')} · ${esc(u.role)} · ${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="platreset" data-val="${esc(u.id)}">${L('كلمة سر','Password')}</button><button class="btn btn-ghost btn-sm" data-act="plattoggle" data-val="${esc(u.id)}">${u.active?L('وقّف','Off'):L('رجّع','On')}</button></div>`).join(''):`<div class="sm muted">${L('ما في مستخدمين','No users yet')}</div>`}
+      ${(S.platUsers||[]).length?(S.platUsers||[]).map(u=>`<div class="u-row"><div class="col" style="gap:0"><div class="b sm">${esc(u.username)}</div><div class="tiny muted">${esc(u.rest||'')} · ${esc(u.role)} · ${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="platreset" data-val="${esc(u.id)}">${L('كلمة سر','Password')}</button><button class="btn btn-ghost btn-sm" data-act="plattoggle" data-val="${esc(u.id)}">${u.active?L('وقّف','Off'):L('رجّع','On')}</button></div>`).join(''):`<div class="sm muted">${L('ما في مستخدمين','No users yet')}</div>`}
     </div>
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('مستخدم جديد','New user')}</h2></div>
       <div class="field"><label for="puRest">${L('المطعم','Restaurant')}</label><select id="puRest">${rows.map(r=>`<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('')}</select></div>
@@ -2399,7 +2407,7 @@ function loadUsers(){ api('/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){
 function renderUsers(){
   const list=S.usersList||[];
   return `<div class="card"><div class="card-head"><h2>${L('الكاشير','Cashiers')}</h2></div>
-    ${list.length?list.map(u=>`<div class="ed-row"><div class="col" style="gap:0">
+    ${list.length?list.map(u=>`<div class="u-row"><div class="col" style="gap:0">
       <div class="b sm">${esc(u.username)}</div>
       <div class="tiny muted">${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div>
       <div class="spacer"></div>
