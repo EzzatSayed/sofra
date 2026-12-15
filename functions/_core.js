@@ -133,7 +133,7 @@ async function handle(req, env){
       delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
       payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
       categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items', emoji:''}],
-      items:[{id:'i1', cat:'c1', ar:'صنف جديد', en:'New dish', price:0, available:true, photo:''}], hero:0, tz:'Asia/Beirut', country:'LB',
+      items:[], hero:0, tz:'Asia/Beirut', country:'LB',
       logo:String(b.logo||''), cover:String(b.cover||''), active:true, at:now};
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?)').bind(slug, now, JSON.stringify(menu)).run();
     let owner=null;
