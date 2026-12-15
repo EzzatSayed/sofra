@@ -560,6 +560,11 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .chat-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
 .chat-send svg{transform:rotate(180deg)}
 
+/* dashboard filter counts, chips not clipped, no floating button over a sheet */
+.fcount{font-size:10.5px;font-weight:800;opacity:.65;margin-inline-start:4px}
+.catbar .chips-scroll{padding-inline:2px 14px}
+body.sheet-on .fab{display:none}
+
 </style>
 </head>
 <body>
@@ -1179,7 +1184,7 @@ function chatHTML(){
     <div class="chat-body">${chatMsgsHTML()}</div>
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
     <form class="chat-input" data-act="sendform">
-      <input id="chatInput" placeholder="${t('typeHere')}" autocomplete="off">
+      <input class="chat-input-field" placeholder="${t('typeHere')}" autocomplete="off">
       <button type="submit" class="chat-send" aria-label="${L('إرسال','Send')}">${ICON('arrow',18)}</button>
       <button class="send" type="submit" aria-label="${t('send')}"></button>
     </form>
@@ -1208,10 +1213,12 @@ function renderChat(){
   $$('.chat-chips').forEach(c=>{c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')});
 }
 function updateCartBar(){
-  const bar=document.querySelector('.cartbar'); if(!bar||!S.menu)return;
-  const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
-  const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(cartSubtotal(),S.menu,S.lang);
-  const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
+  if(!S.menu)return;
+  document.querySelectorAll('.cartbar').forEach(bar=>{
+    const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
+    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(cartSubtotal(),S.menu,S.lang);
+    const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
+  });
 }
 function setActiveCat(id){
   const bar=document.querySelector('.catbar .chips-scroll'); if(!bar)return;
@@ -1331,15 +1338,16 @@ function renderSheet(){
 }
 function closeSheet(){S.sheet=null;const h=$('#sheet');if(h)h.innerHTML=''}
 /* every sheet is one back step: the X and the phone's back gesture both close it */
-function sheetPush(){try{if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'')}catch(e){}}
+function sheetPush(){try{if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'')}catch(e){}document.body.classList.add('sheet-on')}
 function closeTopSheet(){
   const h=$('#sheet'); if(h)h.innerHTML='';
-  S.sheet=null; S.checkout=null;
+  S.sheet=null; S.checkout=null; document.body.classList.remove('sheet-on');
   if(history.state&&history.state.sheet){try{history.back()}catch(e){}}
 }
 window.addEventListener('popstate',()=>{
   const h=$('#sheet');
   if(h&&h.innerHTML){h.innerHTML='';S.sheet=null;S.checkout=null}
+  document.body.classList.remove('sheet-on');
 });
 
 /* ---------- checkout sheet ---------- */
@@ -1398,6 +1406,19 @@ function paySheetHTML(o){
       <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="copylink">${L('انسخ رابط الدفع','Copy the link')}</button>
       <div class="tiny muted" style="margin-top:10px;text-align:center">${L('بعد ما تدفع، المطعم بيعلم الطلب مدفوع.','After paying, the restaurant marks the order paid.')}</div>
       <button class="btn btn-dark btn-block" style="margin-top:12px" data-act="closepay">${L('تم','OK')}</button>
+    </div></div></div>`;
+}
+function cancelSheetHTML(o){
+  const reasons=[L('الزبون غيّر رأيه','Customer changed their mind'),L('ما رد على التلفون','No answer on the phone'),
+                 L('خارج منطقة التوصيل','Outside the delivery area'),L('المطبخ مسكّر','Kitchen closed')];
+  return `<div class="sheet-wrap"><div class="sheet-veil" data-act="closecancel"></div>
+    <div class="sheet"><div class="sheet-body" style="padding-top:20px">
+      <h3>${L('إلغاء الطلب','Cancel order')} #${esc(String(o.no||''))}</h3>
+      <div class="sm muted" style="margin-top:6px">${L('اختر السبب — الطلب بينشال من مبيعات اليوم.','Pick a reason — the order is removed from today’s sales.')}</div>
+      <div class="pay-list" style="margin-top:12px">${reasons.map(r=>`<button class="pay-opt" data-act="docancel" data-val="${esc(r)}"><span class="pay-txt"><span class="pay-name">${esc(r)}</span></span></button>`).join('')}</div>
+      <div class="field" style="margin-top:12px"><label>${L('أو اكتب السبب','Or write the reason')}</label><input id="cancelReason" placeholder="${L('السبب','Reason')}"></div>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="docancel" data-val="">${L('أكّد الإلغاء','Confirm cancel')}</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="closecancel">${L('رجوع','Back')}</button>
     </div></div></div>`;
 }
 function openPaySheet(o){
@@ -1635,6 +1656,7 @@ function orderCard(o){
     if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
     if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
+    if(o.status!=='canceled'&&o.status!=='delivered')acts.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
     acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
   }
   return `<article class="order ${o.status==='new'?'new':''}">
@@ -1647,7 +1669,8 @@ function orderCard(o){
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
       <div class="ln">${ICON('pin',14)} ${esc(o.customer.area)} — ${esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
-      <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
+      ${o.status==='canceled'?`<div class="ln" style="color:#8e2e1c;font-weight:700">${ICON('x',14)} ${L('ملغى','Canceled')}${o.cancel_reason?` — ${esc(o.cancel_reason)}`:''}</div>`:''}
+    <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
     </div>
     <div class="lines">
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
@@ -1745,8 +1768,9 @@ function skelCards(n,kind){
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
   const today=list.filter(o=>tzDay(o.at)===tzToday());
-  const sales=today.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+o.total,0);
-  const avg=today.length?sales/today.length:0;
+  const sales=today.filter(o=>o.status!=='canceled').reduce((s,o)=>s+o.total,0);
+  const billed=today.filter(o=>o.status!=='canceled');
+  const avg=billed.length?sales/billed.length:0;
   const fresh=list.filter(o=>o.status==='new').length;
   const filter=S.ofilter||'all';
   const shown=filter==='all'?list:list.filter(o=>o.status===filter);
@@ -1758,8 +1782,9 @@ function viewOrders(){
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
-        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')]].map(f=>
-          `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]}</button>`).join('')}
+        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['canceled',L('ملغاة','Canceled')]].map(f=>{
+          const n=f[0]==='all'?list.length:list.filter(o=>o.status===f[0]).length;
+          return `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]} <span class="fcount">${n}</span></button>`}).join('')}
       </div>
     </div>
     ${shown.length?shown.map(orderCard).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3))}`;
@@ -1980,8 +2005,6 @@ function viewSettings(){
       <div class="field"><label>${L('ملاحظة للزبون (فرنسي)','Note to the customer (EN)')}</label><input id="payNoteFr" value="${esc(m.payment_en||m.payment_fr||'')}"></div>
     </div>
     <div class="tiny muted" style="margin-bottom:10px">${L('إذا حطيت رابط دفع، الزبون بيقدر يدفع أونلاين بعد ما يأكد الطلب — الرابط بيوصله لصفحة الدفع تبعتك، وانت بتأكد الدفع من الطلبات لما توصلك الفلوس.','If you paste a payment link, the customer can pay online after confirming — the link takes them to your payment page, and you confirm the payment from the orders when the money arrives.')}</div>
-    <div class="pay-locked"><span>${L('بطاقة / Apple Pay','Card / Apple Pay')}</span><span class="pay-soon">${L('قريباً','soon')}</span></div>
-    <div class="tiny muted" style="margin-bottom:10px">${L('الدفع بالبطاقة بدو حساب دفع للمطعم — بينفعّل لما نربطو.','Card payment needs a payment account for the restaurant — it can be switched on once connected.')}</div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>`;
 }
@@ -2003,7 +2026,13 @@ const API={
     if(!(this.can('owner')||this.can('cashier')))return this.refuse();
     const r=await api('/orders/'+order.id,{method:'PATCH',body:{status:st}});
     if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Server silent — nothing changed'):L('ما زبط التحديث','Update failed'));return false}
-    order.status=st; renderAdmin(); return true;
+    order.status=st; S.ofilter='all'; renderAdmin(); return true;
+  },
+  async cancel(order,reason){
+    if(!(this.can('owner')||this.can('cashier')))return this.refuse();
+    const r=await api('/orders/'+order.id,{method:'PATCH',body:{status:'canceled',reason:String(reason||'').slice(0,140)}});
+    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Server silent — nothing changed'):L('ما زبط الإلغاء','Cancel failed'));return false}
+    order.status='canceled'; order.cancel_reason=String(reason||'').slice(0,140); S.ofilter='all'; renderAdmin(); return true;
   },
   async setPaid(order,paid){
     if(!(this.can('owner')||this.can('cashier')))return this.refuse();
@@ -2156,6 +2185,15 @@ function handleAct(act,val){
     }
     case 'paynow': {const o=S.track; if(o)openPaySheet(o); return}
     case 'markpaid': {const o=findOrder(val); if(o)API.setPaid(o,!(o.paid)); return}
+    case 'askcancel': {const o=findOrder(val); if(!o)return; S.cancelFor=o.id; const hs=$('#sheet'); if(hs){sheetPush();hs.innerHTML=cancelSheetHTML(o)} return}
+    case 'docancel': {
+      const o=findOrder(S.cancelFor); if(!o)return;
+      const typed=(($('#cancelReason')||{}).value||'').trim();
+      const reason=val||typed||L('بدون سبب','No reason given');
+      API.cancel(o,reason).then(ok=>{if(ok)closeTopSheet()});
+      return;
+    }
+    case 'closecancel': closeTopSheet(); return;
     case 'togglecash': {
       const cur=payCfg(S.menu).cash;
       API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{cash:!cur})}).then(ok=>{if(ok)renderAdmin()});
@@ -2270,8 +2308,13 @@ document.addEventListener('click',e=>{
   if(act==='sendform')return;
   e.preventDefault(); handleAct(act,el.dataset.val||'');
 });
+function chatScope(){
+  const inSheet=document.querySelector('#sheet .chat');
+  return inSheet||document.querySelector('.chat');
+}
 function sendChat(){
-  const inp=$('#chatInput'); if(!inp)return false;
+  const scope=chatScope(); if(!scope)return false;
+  const inp=scope.querySelector('.chat-input-field'); if(!inp)return false;
   const v=(inp.value||'').trim(); if(!v)return false;
   inp.value=''; AI.text(v); return true;
 }
@@ -2283,7 +2326,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.shiftKey)return;
   const t=e.target;
-  if(!t||t.id!=='chatInput')return;
+  if(!t||!t.classList||!t.classList.contains('chat-input-field'))return;
   e.preventDefault(); sendChat();
 });
 document.addEventListener('click',e=>{
@@ -2410,4 +2453,4 @@ boot();
 
 </script>
 </body>
-</html>
+  </html>
