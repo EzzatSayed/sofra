@@ -180,6 +180,31 @@ async function handle(req, env){
     return J({ok:true, deleted:{slug, orders, users}}, 200, req);
   }
 
+  if (p === '/admin/orders' && m === 'GET'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const rows = await db.prepare('SELECT id,rest,no,day,at,status,name,phone,area,total,cur FROM orders ORDER BY at DESC LIMIT 120').all();
+    const names = {};
+    const mr = await db.prepare('SELECT rest, json FROM menus').all();
+    for (const row of (mr.results||[])){ try{ const j=JSON.parse(row.json); names[row.rest]=j.name_ar||j.name_en||row.rest }catch(e){ names[row.rest]=row.rest } }
+    return J({orders:(rows.results||[]).map(o=>Object.assign({},o,{rest_name:names[o.rest]||o.rest}))}, 200, req);
+  }
+  if (p === '/admin/password' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const pw = String(b.password||'');
+    if (pw.length < 10) return J({error:'password'}, 400, req);
+    const row = await db.prepare("SELECT id FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
+    if (!row) return J({error:'nouser'}, 404, req);
+    await db.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashPw(pw), row.id).run();
+    return J({ok:true}, 200, req);
+  }
+  if (p === '/admin/logout-all' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const row = await db.prepare("SELECT id FROM users WHERE role='platform' ORDER BY created LIMIT 1").first();
+    if (row) await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(row.id).run();
+    return J({ok:true}, 200, req);
+  }
+
   if (p === '/admin/restaurants' && m === 'GET'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
     const rows = await db.prepare('SELECT rest, json FROM menus').all();
