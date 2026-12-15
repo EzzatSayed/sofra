@@ -452,9 +452,10 @@ async function handle(req, env){
       .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
             String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
             JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+    let pr = null;
     try{
       const vk = await vapidKeys(db);
-      const pr = await pushToRest(db, vk, b.rest, {
+      pr = await pushToRest(db, vk, b.rest, {
         title: 'طلب جديد #'+no,
         body: (String(b.name||'')||'زبون')+' · '+lines.reduce((a,l)=>a+l.qty,0)+' صنف · '+total+' '+((menu.currency&&menu.currency.code)||''),
         no: no, id: id, url: '/?r='+encodeURIComponent(b.rest)+'&v=admin&tab=orders'
