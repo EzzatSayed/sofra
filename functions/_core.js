@@ -107,15 +107,87 @@ async function handle(req, env){
     return J({ok:true}, 200, req);
   }
 
+  if (p === '/restaurants' && m === 'GET'){
+    const rows = await db.prepare('SELECT rest, json FROM menus').all();
+    const out = (rows.results||[]).map(row=>{ let j={}; try{ j=JSON.parse(row.json) }catch(e){}
+      return {slug:row.rest, name_ar:j.name_ar||'', name_en:j.name_en||'', logo:j.logo||'', cover:j.cover||'', active:j.active!==false}; });
+    return J({restaurants: out}, 200, req);
+  }
+
+  if (p === '/admin/restaurants' && m === 'POST'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const slug = String(b.slug||'').trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,32}$/.test(slug)) return J({error:'slug'}, 400, req);
+    const nmAr = String(b.name_ar||'').trim(), nmEn = String(b.name_en||'').trim();
+    if (!nmAr && !nmEn) return J({error:'name'}, 400, req);
+    const exists = await db.prepare('SELECT rest FROM menus WHERE rest=?').bind(slug).first();
+    if (exists) return J({error:'taken'}, 409, req);
+    const cur = String(b.cur_base||'LBP').toUpperCase().slice(0,6);
+    const cur2 = String(b.cur_display||'USD').toUpperCase().slice(0,6);
+    const fee = Math.max(0, Number(b.fee)||0);
+    const now = Date.now();
+    const menu = {slug, name_ar:nmAr||nmEn, name_en:nmEn||nmAr, tagline_ar:'', tagline_en:'',
+      area_ar:'', area_en:'', phone:String(b.phone||''), openHour:10, closeHour:23,
+      hours_ar:'', hours_en:'', currency:{code:cur,dp:cur==='LBP'?0:2}, secondary:{code:cur2,dp:cur2==='LBP'?0:2},
+      delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
+      payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
+      categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items'}], items:[], hero:0, tz:'Asia/Beirut', country:'LB',
+      logo:String(b.logo||''), cover:String(b.cover||''), active:true, at:now};
+    await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?)').bind(slug, now, JSON.stringify(menu)).run();
+    let owner=null;
+    const un = String(b.username||'').trim(), pw = String(b.password||'');
+    if (un || pw){
+      if (!/^[a-z0-9._-]{3,32}$/i.test(un)) return J({error:'username'}, 400, req);
+      if (pw.length < 8) return J({error:'password'}, 400, req);
+      const dup = await db.prepare('SELECT id FROM users WHERE username=?').bind(un).first();
+      if (dup) return J({error:'taken'}, 409, req);
+      const id = 'u' + rnd(8);
+      await db.prepare("INSERT INTO users(id,rest,role,username,pw,active,created) VALUES(?,?,'owner',?,?,1,?)").bind(id, slug, un, await hashPw(pw), now).run();
+      owner = {username: un};
+    }
+    return J({ok:true, slug, url:'/?r='+slug, owner}, 200, req);
+  }
+
+  const arest = p.match(/^\/admin\/restaurants\/([a-z0-9-]+)$/);
+  if (arest && m === 'PATCH'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const row = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(arest[1]).first();
+    if (!row) return J({error:'notfound'}, 404, req);
+    let j={}; try{ j=JSON.parse(row.json) }catch(e){}
+    ['name_ar','name_en','phone','logo','cover','tagline_ar','tagline_en','area_ar','area_en'].forEach(k=>{ if(b[k]!==undefined) j[k]=String(b[k]); });
+    if (b.active!==undefined) j.active = !!b.active;
+    if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
+    if (b.cur_base){ j.currency = {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}; }
+    if (b.cur_display){ j.secondary = {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}; }
+    j.at = Date.now();
+    await db.prepare('UPDATE menus SET json=?, at=? WHERE rest=?').bind(JSON.stringify(j), j.at, arest[1]).run();
+    return J({ok:true, menu:j}, 200, req);
+  }
+  if (arest && m === 'DELETE'){
+    const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
+    const slug = arest[1];
+    const bb = await req.json().catch(()=>null) || {};
+    const b_force = !!bb.force;
+    const oc = await db.prepare('SELECT COUNT(*) AS n FROM orders WHERE rest=?').bind(slug).first();
+    const uc = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE rest=?').bind(slug).first();
+    const orders = (oc&&oc.n)||0, users=(uc&&uc.n)||0;
+    if ((orders||users) && !b_force) return J({error:'in-use', orders, users}, 409, req);
+    await db.prepare('DELETE FROM users WHERE rest=?').bind(slug).run();
+    await db.prepare('DELETE FROM menus WHERE rest=?').bind(slug).run();
+    return J({ok:true, deleted:{slug, orders, users}}, 200, req);
+  }
+
   if (p === '/admin/restaurants' && m === 'GET'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
     const rows = await db.prepare('SELECT rest, json FROM menus').all();
     const out = [];
     for (const row of (rows.results||[])){
       const c = await db.prepare('SELECT COUNT(*) AS n FROM orders WHERE rest=?').bind(row.rest).first();
-      let nm = row.rest;
-      try { const j = JSON.parse(row.json); nm = j.name_ar || j.name_en || row.rest; } catch(e){}
-      out.push({slug: row.rest, name: nm, orders: (c&&c.n)||0});
+      let nm = row.rest, lg = '', act = true, nmEn = '';
+      try { const j = JSON.parse(row.json); nm = j.name_ar || j.name_en || row.rest; nmEn = j.name_en||''; lg = j.logo||''; act = j.active!==false; } catch(e){}
+      out.push({slug: row.rest, name: nm, name_en: nmEn, logo: lg, active: act, orders: (c&&c.n)||0});
     }
     out.sort((a,b)=>a.slug<b.slug?-1:1);
     return J({restaurants: out}, 200, req);
