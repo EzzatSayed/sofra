@@ -565,6 +565,35 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .catbar .chips-scroll{padding-inline:2px 14px}
 body.sheet-on .fab{display:none}
 
+/* ---------- phone-first dashboard (menu editor, orders, settings) ---------- */
+@media (max-width:560px){
+  .wrap{padding:0 12px}
+  .card{padding:13px}
+  .card-head{gap:8px;flex-wrap:wrap}
+  .card-head h2{font-size:16px}
+  .admin-head h1{font-size:18px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:10px 12px}
+  .field-2{grid-template-columns:1fr}
+  /* one card per dish: photo + full name on top, then the controls on their own lines */
+  .ed-row{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px 10px;align-items:start;padding:12px 0}
+  .ed-thumb{width:48px;height:48px;border-radius:12px}
+  .ed-name{white-space:normal;overflow:visible;text-overflow:clip;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+  .ed-sub{white-space:normal;overflow-wrap:anywhere}
+  .ed-row > .row{grid-column:1 / -1;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:2px}
+  .ed-price{flex:1 1 120px}
+  .ed-price input{width:100%;min-width:0}
+  .ed-row .icon-btn,.ed-row .sw{flex:none}
+  .ord-line,.oc-line,.ticket-line{flex-wrap:wrap;gap:6px}
+  .ord-actions{flex-wrap:wrap;gap:8px}
+  .filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  .filters::-webkit-scrollbar{display:none}
+  .tabbar{grid-template-columns:repeat(5,1fr)}
+  .tabbar button{font-size:10.5px;padding:6px 2px}
+  img,.ed-thumb,.dish-img{max-width:100%}
+  .admin-main,.admin-wrap,main{min-width:0;max-width:100%;overflow-x:hidden}
+}
+
 </style>
 </head>
 <body>
@@ -2802,4 +2831,4 @@ boot();
 
 </script>
 </body>
-               </html>
+  </html>
