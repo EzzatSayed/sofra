@@ -14,6 +14,18 @@ async function pbkdf2(code, saltHex, iters){
 }
 const rnd = n => bufToHex(crypto.getRandomValues(new Uint8Array(n)));
 const STATUS = ['new','preparing','ready','onway','delivered','canceled'];
+const CURDP = {USD:2,EUR:2,AED:2,SAR:2,QAR:2,KWD:3,BHD:3,OMR:3,JOD:2,EGP:2,IQD:0,SYP:0,MAD:2,TND:3,DZD:2,LYD:2,YER:0,ILS:2,GBP:2,LBP:0};
+function dpOf(menu){ const c = (menu && menu.currency && menu.currency.code) || 'USD'; return CURDP[c] != null ? CURDP[c] : 2; }
+function money(v, dp){ const p = Math.pow(10, dp); return Math.round((Number(v)||0) * p) / p; }
+function roundMenu(menu){
+  const dp = dpOf(menu);
+  (menu.items || []).forEach(i => { i.price = money(i.price, dp); });
+  if (menu.delivery) {
+    if (menu.delivery.fee != null) menu.delivery.fee = money(menu.delivery.fee, dp);
+    if (menu.delivery.min != null) menu.delivery.min = money(menu.delivery.min, dp);
+  }
+  return menu;
+}
 
 async function authStaff(db, req){
   const h = req.headers.get('authorization') || '';
@@ -40,9 +52,10 @@ async function handle(req, env){
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
     const b = await req.json().catch(()=>null);
     if (!b || !b.menu) return J({error:'bad'}, 400, req);
+    const clean = roundMenu(b.menu);
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
-      .bind(s.rest, Date.now(), JSON.stringify(b.menu)).run();
-    return J({ok:true, at:Date.now()}, 200, req);
+      .bind(s.rest, Date.now(), JSON.stringify(clean)).run();
+    return J({ok:true, at:Date.now(), menu:clean}, 200, req);
   }
   if (p === '/staff/login' && m === 'POST'){
     const b = await req.json().catch(()=>null);
@@ -75,12 +88,15 @@ async function handle(req, env){
       if (!it) return J({error:'item', id:String(l.id)}, 409, req);
       if (it.available === false) return J({error:'unavailable', id:it.id}, 409, req);
       const qty = Math.max(1, Math.min(20, Math.round(Number(l.qty)||1)));
-      lines.push({id:it.id, ar:it.ar, fr:it.fr, price:it.price, qty, note:String(l.note||'').slice(0,140)});
-      sub += it.price*qty;
+      const unit = money(it.price, dp);
+      lines.push({id:it.id, ar:it.ar, fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
+      sub += unit*qty;
     }
-    const fee = Number((menu.delivery&&menu.delivery.fee)||0), min = Number((menu.delivery&&menu.delivery.min)||0);
+    const dp = dpOf(menu);
+    const fee = money(Number((menu.delivery&&menu.delivery.fee)||0), dp), min = money(Number((menu.delivery&&menu.delivery.min)||0), dp);
+    sub = money(sub, dp);
     if (sub < min) return J({error:'min', min}, 409, req);
-    const total = Math.round((sub+fee)*100)/100;
+    const total = money(sub + fee, dp);
     const tz = menu.tz || 'Asia/Beirut';
     const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
     const cnt = await db.prepare('SELECT COUNT(*) AS c FROM orders WHERE rest=? AND day=?').bind(b.rest, day).first();
