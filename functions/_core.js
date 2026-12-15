@@ -388,6 +388,9 @@ async function handle(req, env){
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
     const b = await req.json().catch(()=>null);
     if (!b || !b.menu) return J({error:'bad'}, 400, req);
+    /* never let a token write another restaurant's menu */
+    if (b.rest != null && String(b.rest) !== String(s.rest)) return J({error:'rest_mismatch', token_rest:s.rest}, 400, req);
+    if (b.menu.slug != null && String(b.menu.slug) !== String(s.rest)) return J({error:'slug_mismatch', token_rest:s.rest}, 400, req);
     const prevRow = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(s.rest).first();
     if (prevRow){
       let prevItems = 0;
