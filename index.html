@@ -1652,7 +1652,7 @@ function orderCardHTML(o){
     ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
     <div class="oc-total"><span>${t('total')}</span><span>${priceBase(o.total,m,S.lang)}</span></div>
-    <div class="tiny muted" style="margin-top:8px">${t('eta')}: ${S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr)}</div>
+    ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="tiny muted" style="margin-top:8px">${t('eta')}: ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</div>`:''}
   </div>`;
 }
 function renderChat(){
@@ -2100,7 +2100,7 @@ function renderTrack(){
     <div class="row-between tiny muted" style="margin-top:6px">
       <span>${stLabel('new')}</span><span>${stLabel('preparing')}</span><span>${stLabel('ready')}</span><span>${stLabel('onway')}</span>
     </div>
-    <div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>
+    ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
       <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
     ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
