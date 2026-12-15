@@ -556,6 +556,10 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 /* adding to the cart confirms in place: no re-render, no movement */
 .btn.added{background:#33603a;border-color:#33603a;color:#fff}
 
+/* chat send button */
+.chat-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
+.chat-send svg{transform:rotate(180deg)}
+
 </style>
 </head>
 <body>
@@ -1127,6 +1131,7 @@ function chatHTML(){
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
     <form class="chat-input" data-act="sendform">
       <input id="chatInput" placeholder="${t('typeHere')}" autocomplete="off">
+      <button type="submit" class="chat-send" aria-label="${L('إرسال','Envoyer')}">${ICON('arrow',18)}</button>
       <button class="send" type="submit" aria-label="${t('send')}"></button>
     </form>
   </div>`;
@@ -2190,11 +2195,26 @@ document.addEventListener('click',e=>{
   if(act==='sendform')return;
   e.preventDefault(); handleAct(act,el.dataset.val||'');
 });
+function sendChat(){
+  const inp=$('#chatInput'); if(!inp)return false;
+  const v=(inp.value||'').trim(); if(!v)return false;
+  inp.value=''; AI.text(v); return true;
+}
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-act="sendform"]'); if(!f)return;
-  e.preventDefault();
-  const inp=f.querySelector('input'); const v=(inp.value||'').trim();
-  if(!v)return; inp.value=''; AI.text(v);
+  e.preventDefault(); sendChat();
+});
+/* Enter in the chat box always sends, whatever the browser does with the form */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;
+  const t=e.target;
+  if(!t||t.id!=='chatInput')return;
+  e.preventDefault(); sendChat();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.chat-send');
+  if(!b)return;
+  e.preventDefault(); sendChat();
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='itemNote'&&S.sheet)S.sheet.note=e.target.value;
