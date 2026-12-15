@@ -535,11 +535,30 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 <script>
 const SEEDS={"abou-khalil":{"at":0,"slug":"abou-khalil","name_ar":"مطعم أبو خليل","name_fr":"Abou Khalil — Grill & Mezze","tagline_ar":"مشاوي على الفحم ومازة لبنانية، من الميناء لعندك","tagline_fr":"Grillades au charbon et mezzés libanais, livrés chez vous","area_ar":"الميناء، طرابلس","area_fr":"El Mina, Tripoli","phone":"+961 70 000 000","openHour":11,"closeHour":23.5,"hours_ar":"يومياً من 11:00 صباحاً حتى 11:30 مساءً","hours_fr":"Tous les jours de 11h00 à 23h30","delivery":{"fee":1.5,"min":8,"time_ar":"35–45 دقيقة","time_fr":"35 à 45 minutes","zone_ar":"طرابلس، الميناء، القبة، أبو سمراء، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Abou Samra, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"AK","categories":[{"id":"mezze","ar":"مقبلات ومازة","fr":"Mezzés","kw":{"ar":["مقبلات","مازة","مزه","مقبلة","مززة"],"fr":["mezze","mezzes","entree","entrees","hors","oeuvre"]},"mods_ar":["بدون ثوم","بدون ليمون","حار","زيت زيتون زيادة","بدون خبز"],"mods_fr":["sans ail","sans citron","épicé","plus d'huile d'olive","sans pain"]},{"id":"grill","ar":"مشاوي","fr":"Grillades","kw":{"ar":["مشاوي","مشوي","شوي","فحم","كريل"],"fr":["grillade","grillades","grille","grilles","barbecue"]},"mods_ar":["بدون بصل","بدون ثوم","حار","خبز زيادة","بدون خبز"],"mods_fr":["sans oignon","sans ail","épicé","plus de pain","sans pain"]},{"id":"sandwich","ar":"ساندويش","fr":"Sandwichs","kw":{"ar":["ساندويش","ساندويتش","سندويش","لفة","لفاف","خبز"],"fr":["sandwich","sandwichs","wrap","pain"]},"mods_ar":["بدون بصل","بدون مخلل","بدون ثوم","حار","جبنة زيادة","بدون خبز"],"mods_fr":["sans oignon","sans cornichons","sans ail","épicé","plus de fromage","sans pain"]},{"id":"plates","ar":"أطباق","fr":"Plats","kw":{"ar":["طبق","أطباق","اطباق","وجبة","وجبات"],"fr":["plat","plats","assiette","assiettes"]},"mods_ar":["بدون بصل","بدون ثوم","حار","أرز زيادة","بدون لبن"],"mods_fr":["sans oignon","sans ail","épicé","plus de riz","sans yaourt"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","مشروبات","شرب","عصير","شراب"],"fr":["boisson","boissons","jus","boire","drink"]},"mods_ar":["بدون سكر","بدون ثلج","حليب زيادة","حار"],"mods_fr":["sans sucre","sans glace","plus de lait","chaud"]},{"id":"desserts","ar":"حلويات","fr":"Desserts","kw":{"ar":["حلو","حلويات","تحلية","حلا","حلوة"],"fr":["dessert","desserts","sucrerie","gateau"]},"mods_ar":["بدون قطر","بدون مكسرات","فستق زيادة"],"mods_fr":["sans sirop","sans fruits secs","plus de pistaches"]}],"items":[{"id":"houmous","cat":"mezze","ar":"حمص بالطحينة","fr":"Houmous","desc_ar":"حمص مطحون مع طحينة وليمون وزيت زيتون","desc_fr":"Pois chiches, tahini, citron et huile d'olive","price":3.5,"available":true,"tag":"veg","alias":["حمص","حمص بطحينة","houmous","hommos","hummus","homs"],"img":0},{"id":"moutabal","cat":"mezze","ar":"متبل باذنجان","fr":"Moutabal","desc_ar":"باذنجان مشوي على الفحم مع طحينة وليمون","desc_fr":"Aubergines grillées au charbon, tahini et citron","price":3.5,"available":true,"tag":"veg","alias":["متبل","بابا غنوج","باذنجان","moutabal","mtabal","baba ganoush"],"img":1},{"id":"tabbouleh","cat":"mezze","ar":"تبولة","fr":"Taboulé","desc_ar":"بقدونس وبرغل وطماطم وليمون","desc_fr":"Persil, boulgour, tomate et citron","price":4,"available":true,"tag":"veg","alias":["تبولة","تبوله","tabboule","taboule","taboula"],"img":2},{"id":"fattouche","cat":"mezze","ar":"فتوش","fr":"Fattouche","desc_ar":"خضار مقطعة مع خبز مقلي ودبس رمان","desc_fr":"Salade de crudités, pain frit et mélasse de grenade","price":4.5,"available":true,"tag":"veg","alias":["فتوش","فتوشة","سلطة","fattouche","fattoush","salade"],"img":3},{"id":"warak","cat":"mezze","ar":"ورق عنب","fr":"Feuilles de vigne","desc_ar":"ورق عنب محشي أرز وخضار، ٨ قطع","desc_fr":"Feuilles de vigne farcies au riz, 8 pièces","price":4.5,"available":true,"tag":"veg","alias":["ورق عنب","ورق","يبرق","warak","feuilles de vigne","vigne"],"img":4},{"id":"kibbeh","cat":"mezze","ar":"كبة مقلية","fr":"Kibbeh frit","desc_ar":"٤ قطع كبة برغل محشية لحمة مفرومة","desc_fr":"4 pièces de kibbeh au boulgour farci à la viande","price":4,"available":true,"tag":"","alias":["كبة","كبة مقلية","kibbeh","kibbe","kebbe"],"img":5},{"id":"muhammara","cat":"mezze","ar":"محمرة","fr":"Muhammara","desc_ar":"فليفلة حمراء مشوية مع جوز ودبس رمان","desc_fr":"Poivrons rouges grillés, noix et mélasse de grenade","price":3.75,"available":true,"tag":"spicy","alias":["محمرة","محمّرة","muhammara","mhammara"],"img":6},{"id":"halloumi","cat":"mezze","ar":"جبنة حلوم مشوية","fr":"Halloumi grillé","desc_ar":"٤ قطع حلوم مشوية مع بندورة وزعتر","desc_fr":"4 pièces de halloumi grillé, tomate et thym","price":5,"available":true,"tag":"veg","alias":["حلوم","جبنة","جبنة حلوم","halloumi","halloum","fromage"],"img":7},{"id":"fries","cat":"mezze","ar":"بطاطا مقلية","fr":"Frites","desc_ar":"بطاطا مقلية مقرمشة مع كاتشب","desc_fr":"Frites croustillantes, ketchup","price":2.5,"available":true,"tag":"veg","alias":["بطاطا","بطاطس","فريت","fries","frites","batata"],"img":8},{"id":"taouk","cat":"grill","ar":"شيش طاووق","fr":"Chich taouk","desc_ar":"أسياخ دجاج متبلة مع ثوم وخبز وطحينة","desc_fr":"Brochettes de poulet marinées, ail, pain et tahini","price":9,"available":true,"tag":"popular","alias":["طاووق","شيش طاووق","دجاج مشوي","taouk","chich taouk","chicken"],"img":9},{"id":"kebab","cat":"grill","ar":"كباب لحم","fr":"Kebab d'agneau","desc_ar":"أسياخ لحمة غنم مفرومة مع بقدونس وبصل","desc_fr":"Brochettes d'agneau haché, persil et oignon","price":10,"available":true,"tag":"","alias":["كباب","كباب لحم","لحمة","kebab","kabab","agneau"],"img":10},{"id":"kefta","cat":"grill","ar":"كفتة مشوية","fr":"Kefta grillée","desc_ar":"لحمة مفرومة بالبهار على الفحم مع بندورة مشوية","desc_fr":"Viande hachée épicée au charbon, tomate grillée","price":9.5,"available":true,"tag":"","alias":["كفتة","كفتة مشوية","kefta","kafta","kofta"],"img":11},{"id":"lamb-chops","cat":"grill","ar":"ضلوع غنم","fr":"Côtes d'agneau","desc_ar":"٤ ضلوع غنم مشوية على الفحم","desc_fr":"4 côtes d'agneau grillées au charbon","price":14,"available":true,"tag":"","alias":["ضلوع","ريش","ضلوع غنم","lamb chops","cotes","cotes d agneau","agneau"],"img":12},{"id":"half-chicken","cat":"grill","ar":"نصف فروج مشوي","fr":"Demi-poulet grillé","desc_ar":"نصف فروج متبل بالثوم والليمون مع بطاطا","desc_fr":"Demi-poulet mariné ail-citron avec pommes de terre","price":8.5,"available":true,"tag":"","alias":["فروج","فروج مشوي","دجاج","نصف فروج","poulet","demi poulet"],"img":13},{"id":"mixed-grill","cat":"grill","ar":"مشاوي مشكلة لشخصين","fr":"Grillade mixte (2 pers.)","desc_ar":"طاووق وكباب وكفتة مع خضار وخبز وطحينة","desc_fr":"Taouk, kebab et kefta, légumes, pain et tahini","price":24,"available":true,"tag":"popular","alias":["مشاوي مشكلة","مشكل","مشاوي لشخصين","grillade mixte","mixte","mixed grill"],"img":14,"mods_ar":["بدون بصل","حار","خبز زيادة","بدون ثوم"],"mods_fr":["sans oignon","épicé","plus de pain","sans ail"]},{"id":"chawarma-chicken","cat":"sandwich","ar":"شاورما دجاج","fr":"Chawarma poulet","desc_ar":"شاورما دجاج مع ثوم ومخلل بخبز صاج","desc_fr":"Chawarma poulet, sauce à l'ail, cornichons, pain saj","price":4,"available":true,"tag":"popular","alias":["شاورما","شاورما دجاج","شاورمة","chawarma","shawarma","chawerma"],"img":15},{"id":"chawarma-meat","cat":"sandwich","ar":"شاورما لحم","fr":"Chawarma viande","desc_ar":"شاورما لحم مع طحينة وبندورة ومخلل","desc_fr":"Chawarma viande, tahini, tomate et cornichons","price":4.5,"available":true,"tag":"","alias":["شاورما لحم","شاورمة لحمة","chawarma viande","shawarma meat"],"img":16},{"id":"sand-kefta","cat":"sandwich","ar":"ساندويش كفتة","fr":"Sandwich kefta","desc_ar":"كفتة مشوية مع طحينة وبقدونس وبصل","desc_fr":"Kefta grillée, tahini, persil et oignon","price":4,"available":true,"tag":"","alias":["ساندويش كفتة","sandwich kefta","sandwich kafta"],"img":17},{"id":"sand-halloumi","cat":"sandwich","ar":"ساندويش حلوم","fr":"Sandwich halloumi","desc_ar":"حلوم مشوي مع بندورة وزعتر وخيار","desc_fr":"Halloumi grillé, tomate, thym et concombre","price":4.5,"available":true,"tag":"veg","alias":["ساندويش حلوم","sandwich halloumi","sandwich fromage"],"img":18},{"id":"sand-fries","cat":"sandwich","ar":"ساندويش بطاطا","fr":"Sandwich frites","desc_ar":"بطاطا مقلية مع ثوم ومخلل","desc_fr":"Frites, sauce à l'ail et cornichons","price":2.5,"available":true,"tag":"veg","alias":["ساندويش بطاطا","sandwich frites","sandwich batata"],"img":19},{"id":"burger","cat":"plates","ar":"برجر لحم","fr":"Burger maison","desc_ar":"برجر لحم ١٨٠ غ مع جبنة وخس وبطاطا","desc_fr":"Burger 180 g, fromage, salade, frites","price":7.5,"available":true,"tag":"","alias":["برجر","برغر","burger","hamburger"],"img":20,"mods_ar":["بدون بصل","جبنة زيادة","بدون مخلل","حار"],"mods_fr":["sans oignon","plus de fromage","sans cornichons","épicé"]},{"id":"maqlouba","cat":"plates","ar":"مقلوبة دجاج","fr":"Maqlouba poulet","desc_ar":"أرز باذنجان ودجاج مقلوب مع لبن","desc_fr":"Riz, aubergine et poulet renversé, yaourt","price":8,"available":true,"tag":"","alias":["مقلوبة","maqlouba","makloubeh"],"img":21},{"id":"kibbeh-labanieh","cat":"plates","ar":"كبة لبنية","fr":"Kibbeh labanieh","desc_ar":"كبة مطبوخة بلبن مطبوخ مع نعنع","desc_fr":"Kibbeh au yaourt cuit, menthe","price":8.5,"available":true,"tag":"","alias":["كبة لبنية","لبنية","kibbeh labanieh","kibbe labanieh"],"img":22},{"id":"fish","cat":"plates","ar":"سمك مشوي (حسب السوق)","fr":"Poisson grillé (selon marché)","desc_ar":"سمك طازج مشوي مع طحينة وسلطة","desc_fr":"Poisson frais grillé, tahini et salade","price":12,"available":false,"tag":"","alias":["سمك","سمكة","poisson","fish"],"img":23,"mods_ar":["بدون ثوم","حار","ليمون زيادة"],"mods_fr":["sans ail","épicé","plus de citron"]},{"id":"ayran","cat":"drinks","ar":"عيران","fr":"Ayran","desc_ar":"لبن مخفوق بارد مع نعنع","desc_fr":"Yaourt battu froid à la menthe","price":1.5,"available":true,"tag":"","alias":["عيران","لبن","ayran","laban"],"img":24},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":2.5,"available":true,"tag":"","alias":["ليموناضة","ليمون","عصير ليمون","lemonade","citron"],"img":25},{"id":"jallab","cat":"drinks","ar":"جلاب","fr":"Jallab","desc_ar":"شراب جلاب مع صنوبر وزبيب","desc_fr":"Sirop de jallab, pignons et raisins secs","price":2.5,"available":true,"tag":"","alias":["جلاب","jallab"],"img":26},{"id":"water","cat":"drinks","ar":"مياه معدنية","fr":"Eau minérale","desc_ar":"قنينة ٦٠٠ مل","desc_fr":"Bouteille 600 ml","price":1,"available":true,"tag":"","alias":["مياه","مي","ماء","water","eau"],"img":27,"mods_ar":["بارد","بدون ثلج"],"mods_fr":["froid","sans glace"]},{"id":"soda","cat":"drinks","ar":"مشروب غازي","fr":"Boisson gazeuse","desc_ar":"علبة ٣٣٠ مل","desc_fr":"Canette 330 ml","price":1.5,"available":true,"tag":"","alias":["بيبسي","كوكا","غازي","soda","pepsi","coca","gazeuse"],"img":28},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":1.5,"available":true,"tag":"","alias":["قهوة","كافي","coffee","cafe"],"img":29,"mods_ar":["بدون سكر","سكر زيادة","حار"],"mods_fr":["sans sucre","plus de sucre","chaud"]},{"id":"kneffeh","cat":"desserts","ar":"كنافة","fr":"Kneffeh","desc_ar":"كنافة بالجبنة مع قطر","desc_fr":"Kneffeh au fromage, sirop de sucre","price":4,"available":true,"tag":"popular","alias":["كنافة","كنافه","kneffeh","knafeh","kunafa"],"img":30,"mods_ar":["بدون قطر","جبنة زيادة","فستق زيادة"],"mods_fr":["sans sirop","plus de fromage","plus de pistaches"]},{"id":"mouhalabieh","cat":"desserts","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب بارد مع فستق","desc_fr":"Flan au lait froid, pistaches","price":3,"available":true,"tag":"","alias":["مهلبية","mouhalabieh","mhalabieh"],"img":31},{"id":"baklava","cat":"desserts","ar":"بقلاوة","fr":"Baklava","desc_ar":"٤ قطع بقلاوة بالفستق","desc_fr":"4 pièces de baklava aux pistaches","price":3.5,"available":true,"tag":"","alias":["بقلاوة","حلاوة","baklava","baqlawa"],"img":32}],"currency":{"code":"USD","dp":2},"secondary":{"enabled":true,"code":"LBP","rate":89500,"dp":0},"hero":14,"tz":"Asia/Beirut","country":"LB"},"chark":{"at":0,"slug":"chark","name_ar":"حلويات الشرق","name_fr":"Chark — Pâtisserie orientale","tagline_ar":"حلويات عربية طازجة كل يوم، من قلب طرابلس","tagline_fr":"Pâtisseries orientales fraîches, tous les jours","area_ar":"سوق الطويلة، طرابلس","area_fr":"Souk El Tawileh, Tripoli","phone":"+961 71 000 000","openHour":8,"closeHour":23,"hours_ar":"يومياً من 8:00 صباحاً حتى 11:00 مساءً","hours_fr":"Tous les jours de 8h00 à 23h00","currency":{"code":"LBP","dp":0},"secondary":{"enabled":true,"code":"USD","rate":1.12e-05,"dp":2},"delivery":{"fee":150000,"min":400000,"time_ar":"45–60 دقيقة","time_fr":"45 à 60 minutes","zone_ar":"طرابلس، الميناء، القبة، الزاهرية","zone_fr":"Tripoli, El Mina, Qobbeh, Zahriyeh"},"payment_ar":"الدفع كاش عند التسليم","payment_fr":"Paiement en espèces à la livraison","orderPrefix":"CH","categories":[{"id":"sweets","ar":"حلويات شرقية","fr":"Pâtisseries","kw":{"ar":["حلويات","حلو","بقلاوة","كنافة"],"fr":["patisserie","douceurs","baklava"]},"mods_ar":["بدون قطر","فستق زيادة","بدون مكسرات"],"mods_fr":["sans sirop","plus de pistaches","sans fruits secs"]},{"id":"bakery","ar":"كعك ومعجنات","fr":"Biscuits et pains","kw":{"ar":["كعك","معجنات","بسكوت"],"fr":["biscuits","pain","kaak"]},"mods_ar":["بدون سمسم","سكر زيادة"],"mods_fr":["sans sésame","plus de sucre"]},{"id":"drinks","ar":"مشروبات","fr":"Boissons","kw":{"ar":["مشروب","قهوة","عصير"],"fr":["boisson","cafe","jus"]},"mods_ar":["بدون سكر","بدون ثلج"],"mods_fr":["sans sucre","sans glace"]}],"items":[{"id":"kneffeh","cat":"sweets","ar":"كنافة بالجبنة","fr":"Kneffeh au fromage","desc_ar":"كنافة طازجة بالجبنة مع قطر وفستق","desc_fr":"Kneffeh fraîche au fromage, sirop et pistaches","price":120000,"available":true,"tag":"popular","img":30,"alias":["كنافة","kneffeh","knafeh"]},{"id":"baklava","cat":"sweets","ar":"بقلاوة بالفستق","fr":"Baklava pistache","desc_ar":"٤ قطع بقلاوة بالفستق الحلبي","desc_fr":"4 pièces de baklava aux pistaches","price":150000,"available":true,"tag":"","img":32,"alias":["بقلاوة","baklava"]},{"id":"maamoul","cat":"sweets","ar":"معمول بالتمر","fr":"Maamoul dattes","desc_ar":"٦ قطع معمول محشي تمر","desc_fr":"6 pièces de maamoul aux dattes","price":90000,"available":true,"tag":"","img":33,"alias":["معمول","maamoul"]},{"id":"siwar","cat":"sweets","ar":"سوار العسل","fr":"Siwar el asal","desc_ar":"شعيرات مقرمشة بالقطر والفستق","desc_fr":"Cheveux croustillants au sirop et pistaches","price":110000,"available":true,"tag":"","img":34,"alias":["سوار","siwar"]},{"id":"halawet","cat":"sweets","ar":"حلاوة الجبن","fr":"Halawet el jibn","desc_ar":"لفائف جبنة مع قشطة وفستق","desc_fr":"Rouleaux de fromage, crème et pistaches","price":130000,"available":true,"tag":"popular","img":35,"alias":["حلاوة الجبن","halawet"]},{"id":"om-ali","cat":"sweets","ar":"أم علي","fr":"Om Ali","desc_ar":"حلوى حليب ساخنة مع مكسرات","desc_fr":"Dessert chaud au lait et fruits secs","price":140000,"available":true,"tag":"","img":38,"alias":["ام علي","om ali"]},{"id":"mouhalabieh","cat":"sweets","ar":"مهلبية","fr":"Mouhalabieh","desc_ar":"حلوى حليب باردة بالفستق","desc_fr":"Flan au lait froid, pistaches","price":80000,"available":true,"tag":"","img":31,"alias":["مهلبية","mouhalabieh"]},{"id":"kaak","cat":"bakery","ar":"كعك بالسمسم","fr":"Kaak au sésame","desc_ar":"كعك طرابلسي بالسمسم، ٣ حبات","desc_fr":"Kaak de Tripoli au sésame, 3 pièces","price":35000,"available":true,"tag":"","img":36,"alias":["كعك","kaak"]},{"id":"ghoraybeh","cat":"bakery","ar":"غريبة","fr":"Ghoraybeh","desc_ar":"٦ قطع غريبة بالسميد والفستق","desc_fr":"6 pièces de ghoraybeh au semoule","price":60000,"available":true,"tag":"","img":37,"alias":["غريبة","ghoraybeh"]},{"id":"coffee","cat":"drinks","ar":"قهوة عربية","fr":"Café arabe","desc_ar":"قهوة عربية بالهيل","desc_fr":"Café arabe à la cardamome","price":25000,"available":true,"tag":"","img":29,"alias":["قهوة","cafe","coffee"]},{"id":"lemonade","cat":"drinks","ar":"ليموناضة","fr":"Limonade","desc_ar":"ليمون طازج مع نعنع","desc_fr":"Citron frais et menthe","price":45000,"available":true,"tag":"","img":25,"alias":["ليمون","limonade"]}],"hero":30,"tz":"Asia/Beirut","country":"LB"}};
 const HEROES=window.__HEROES||{};
-const __REG__={"product":"Sofra","version":1,"restaurants":[{"slug":"abou-khalil","seed":"data/abou-khalil.json","topics":{"menu":"sofra-mn-2fbb664bf381","orders":"sofra-od-f5833d927b3c"},"roles":["owner","cashier"],"auth":{"owner":{"s":"622cc4b7ccc454a20ddbf12357d305e6","h":"069090465999faa6ddc8db67af1a07e0f0517e345a0849adf02162a83d1365ff","i":200000},"cashier":{"s":"ef490053df1c2683174601760a5fc7e9","h":"5722d9a2cd3fcd86a075d6e9ac74d713c345073ab45b6a73316074d0a2cd144e","i":200000}}},{"slug":"chark","seed":"data/chark.json","topics":{"menu":"sofra-mn-8e7fcfe997a7","orders":"sofra-od-43c2c7f804b0"},"auth":{"owner":{"s":"9a321d2f2b58e5fbe320055f7e78567b","h":"9e77249434e190dc92129a4b85a55f99846f047bc3113d2366dfc2e5bdac8c1f","i":200000},"cashier":{"s":"44dedf758b4ebc236e6506ce12ae374e","h":"067a43d4d10f58f26e7caf1909efec22d7c0f214138aa3ca27679c1a7e753c22","i":200000}}}]};
+const __REG__={"product":"Sofra","version":1,"restaurants":[{"slug":"abou-khalil","seed":"data/abou-khalil.json","topics":{"menu":"sofra-mn-2fbb664bf381","orders":"sofra-od-f5833d927b3c"},"roles":["owner","cashier"]},{"slug":"chark","seed":"data/chark.json","topics":{"menu":"sofra-mn-8e7fcfe997a7","orders":"sofra-od-43c2c7f804b0"}}]};
 </script>
 <script>
 /* ================= Sofra v1 — restaurant ordering platform ================= */
 const NT='https://ntfy.sh';
+const API_BASE='https://sofra-7jd.pages.dev/api';
+const SESS='sofra:session';
+function sess(){try{return SS.get(SESS,'')}catch(e){return ''}}
+async function api(path,opts){
+  opts=opts||{};
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const timer=ctl?setTimeout(()=>{try{ctl.abort()}catch(e){}},12000):null;
+  const h={'content-type':'application/json'};
+  if(opts.auth!==false){const t=sess(); if(t)h['authorization']='Bearer '+t}
+  try{
+    const r=await fetch(API_BASE+path,{method:opts.method||'GET',headers:h,
+      body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:ctl?ctl.signal:undefined});
+    let data={}; try{data=await r.json()}catch(e){}
+    return {ok:r.ok,status:r.status,data:data};
+  }catch(e){
+    return {ok:false,status:0,offline:true,data:{}};
+  }finally{ if(timer)clearTimeout(timer) }
+}
+function netMsg(){return L('ما فينا نوصل للسيرفر — جرّب بعد شوي','Serveur injoignable — réessayez dans un instant')}
 const REG=__REG__;
 
 /* ---------- helpers ---------- */
@@ -662,71 +681,50 @@ const S={
   lang:LS.get('sofra:lang','ar'),
   view:'landing', slug:'', entry:null, menu:null, role:'',
   cart:[], msgs:[], chips:[], sheet:null, checkout:null, toastT:null,
-  orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false
+  orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false, netFail:false, statusTimer:null, menuTimer:null
 };
 
 /* ---------- store: local + ntfy relay ---------- */
 const keyOf=suffix=>`sofra:${suffix}:${S.slug}`;
 
-async function ntfyPoll(topic){
-  const r=await fetch(`${NT}/${topic}/json?poll=1&since=all`,{cache:'no-store'});
-  if(!r.ok) throw new Error('poll '+r.status);
-  const txt=await r.text();
-  return txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
-}
-async function ntfySend(topic,obj){
-  const r=await fetch(`${NT}/${topic}`,{method:'POST',body:JSON.stringify(obj),headers:{'Title':'sofra'}});
-  if(!r.ok) throw new Error('send '+r.status);
-  return r.json().catch(()=>({}));
-}
 function chunkBytes(str,max){
   const enc=new TextEncoder(),out=[];let cur='',len=0;
   for(const ch of str){const b=enc.encode(ch).length;if(len+b>max){out.push(cur);cur='';len=0}cur+=ch;len+=b}
   if(cur)out.push(cur);return out;
 }
-async function publishMenu(menu){
-  const payload=JSON.stringify(menu), parts=chunkBytes(payload,2000), set=now();
-  for(let i=0;i<parts.length;i++) await ntfySend(S.entry.topics.menu,{k:'m',s:set,i,n:parts.length,d:parts[i]});
-  return set;
-}
-async function fetchRemoteMenu(){
-  const msgs=await ntfyPoll(S.entry.topics.menu);
-  const sets={};
-  for(const m of msgs){try{const p=JSON.parse(m.message);if(p.k!=='m')continue;(sets[p.s]=sets[p.s]||{})[p.i]=p}catch(e){}}
-  const ids=Object.keys(sets).map(Number).sort((a,b)=>b-a);
-  for(const id of ids){
-    const parts=sets[id], keys=Object.keys(parts);
-    if(!keys.length)continue;
-    const n=parts[keys[0]].n;
-    if(keys.length<n)continue;
-    let s='';for(let i=0;i<n;i++){if(!parts[i]){s='';break}s+=parts[i].d}
-    if(!s)continue;
-    try{return JSON.parse(s)}catch(e){}
-  }
-  return null;
-}
 async function publishOrder(order){
-  let sent=false;
-  try{await ntfySend(S.entry.topics.orders,{k:'o',order});sent=true}catch(e){sent=false}
-  const list=LS.get(keyOf('orders'),[]);
-  if(!list.some(o=>o.id===order.id)){list.unshift(order);LS.set(keyOf('orders'),list.slice(0,200))}
-  return sent;
+  const r=await api('/orders',{method:'POST',auth:false,body:{
+    rest:S.slug,
+    name:order.customer.name, phone:order.customer.phone, area:order.customer.area,
+    addr:order.customer.street, notes:order.customer.note||'',
+    lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
+  }});
+  if(!r.ok||!r.data||!r.data.id)return null;
+  order.id=r.data.id; order.tok=r.data.tok; order.no=String(r.data.no);
+  order.at=r.data.at; order.total=r.data.total; order.status='new';
+  return order;
+}
+let ordersTimer=null;
+async function loadOrders(){
+  const r=await api('/orders?rest='+encodeURIComponent(S.slug));
+  if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;renderAdmin();return}
+  if(!r.ok){
+    S.netFail=true;
+    renderAdmin();
+    return;
+  }
+  S.netFail=false;
+  const list=(r.data&&r.data.orders)||[];
+  const prev=S.orders||[];
+  const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
+  S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
+  if(fresh.length&&prev.length){alertNewOrder(fresh[0])}
+  renderAdmin();
 }
 function subscribeOrders(){
-  if(S.es) return;
-  try{
-    const es=new EventSource(`${NT}/${S.entry.topics.orders}/sse?since=all`);
-    es.onmessage=ev=>{
-      try{
-        const m=JSON.parse(ev.data); if(m.event!=='message')return;
-        const p=JSON.parse(m.message);
-        if(p.k==='s'&&p.id){applyStatusEvent(p.id,p.st);return}
-        if(p.k!=='o'||!p.order)return;
-        addOrder(p.order);
-      }catch(e){}
-    };
-    S.es=es;
-  }catch(e){}
+  if(ordersTimer)clearInterval(ordersTimer);
+  loadOrders();
+  ordersTimer=setInterval(()=>{if(S.role)loadOrders()},8000);
 }
 function beep(){
   try{
@@ -1215,15 +1213,8 @@ async function placeOrder(){
   const tot0=orderTotal();
   if(tot0.sub<M.delivery.min){toast(L('الحد الأدنى للطلب '+priceBase(M.delivery.min,M,S.lang)+' — زيد '+priceBase(M.delivery.min-tot0.sub,M,S.lang),'Minimum de commande '+priceBase(M.delivery.min,M,S.lang)));return}
   const m=S.menu, tot=orderTotal();
-  let no='1';
-  try{
-    const msgs=await ntfyPoll(S.entry.topics.orders);
-    const today=msgs.map(x=>{try{const p=JSON.parse(x.message);return p.k==='o'?p.order:null}catch(e){return null}})
-      .filter(Boolean).filter(o=>tzDay(o.at)===tzToday());
-    no=String(today.length+1);
-  }catch(e){ no=String((S.orders||[]).filter(o=>tzDay(o.at)===tzToday()).length+1) }
   const order={
-    id:S.slug+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7), no, tok:Math.random().toString(16).slice(2,10), slug:S.slug, at:now(), status:'new', lang:S.lang,
+    id:'', no:'', tok:'', slug:S.slug, at:now(), status:'new', lang:S.lang,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     customer:{name:c.name,phone:c.phone,area:c.area,street:c.street,note:c.note},
     lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
@@ -1273,16 +1264,13 @@ function trackOrder(order){
   subscribeStatus(order);
 }
 function subscribeStatus(order){
-  try{
-    const es=new EventSource(`${NT}/${S.entry.topics.orders}/sse?since=all`);
-    es.onmessage=ev=>{
-      try{
-        const m=JSON.parse(ev.data); if(m.event!=='message')return;
-        const p=JSON.parse(m.message);
-        if(p.k==='s'&&p.id===order.id&&p.tok===order.tok){order.status=p.st;renderTrack()}
-      }catch(e){}
-    };
-  }catch(e){}
+  if(S.statusTimer)clearInterval(S.statusTimer);
+  const tick=async()=>{
+    const r=await api('/orders/'+encodeURIComponent(order.id)+'?tok='+encodeURIComponent(order.tok),{auth:false});
+    if(r.ok&&r.data&&r.data.order){order.status=r.data.order.status;renderTrack()}
+  };
+  S.statusTimer=setInterval(tick,10000);
+  setTimeout(tick,1500);
 }
 function renderTrack(){
   const host=$('#track'); if(!host||!S.track)return;
@@ -1303,21 +1291,7 @@ function renderTrack(){
 }
 
 /* ================= admin dashboard ================= */
-async function pbkdf2hex(code,saltHex,iters){
-  const enc=new TextEncoder();
-  const key=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
-  const salt=new Uint8Array(saltHex.match(/.{2}/g).map(h=>parseInt(h,16)));
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iters,hash:'SHA-256'},key,256);
-  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function roleFor(code){
-  const auth=S.entry.auth||{};
-  for(const role of ['owner','cashier']){
-    const rec=auth[role]; if(!rec) continue;
-    try{ if(await pbkdf2hex(code.trim(),rec.s,rec.i||150000)===rec.h) return role }catch(e){}
-  }
-  return '';
-}
+/* staff codes are checked by the server only; the page never holds them */
 function renderGate(){
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
     <div class="brandmark" style="margin-bottom:14px">${esc(initials(S.menu))}</div>
@@ -1330,15 +1304,18 @@ function renderGate(){
 }
 async function login(){
   const code=($('#code')||{}).value?.trim()||'';
-  const role=await roleFor(code);
-  if(!role){toast(t('wrongCode'));return}
-  S.role=role; SS.set(keyOf('role'),role);
+  const r=await api('/staff/login',{method:'POST',auth:false,body:{rest:S.slug,code:code}});
+  if(r.offline){toast(netMsg());return}
+  if(!r.ok||!r.data||!r.data.token){toast(t('wrongCode'));return}
+  SS.set(SESS,r.data.token);
+  const role=r.data.role;
+  S.role=role;
   try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
   beep();
   S.tab=role==='owner'?'orders':'orders';
   renderAdmin(); subscribeOrders();
 }
-function logout(){S.role='';SS.set(keyOf('role'),'');render()}
+function logout(){S.role='';SS.set(SESS,'');if(ordersTimer)clearInterval(ordersTimer);render()}
 
 function ordersSorted(){return S.orders.slice().sort((a,b)=>b.at-a.at)}
 function unreadOrders(){
@@ -1353,11 +1330,7 @@ function setStatus(order,st){
   order.status=st;
   const list=LS.get(keyOf('orders'),[]).map(o=>o.id===order.id?order:o);
   LS.set(keyOf('orders'),list); S.orders=list;
-  publishStatus(order);
   renderAdmin();
-}
-async function publishStatus(order){
-  try{await ntfySend(S.entry.topics.orders,{k:'s',id:order.id,tok:order.tok,st:order.status,at:now()})}catch(e){}
 }
 
 function statusPill(st){
@@ -1452,6 +1425,9 @@ function renderAdmin(){
         <div class="spacer"></div>
         <button class="icon-btn" data-act="lang">${S.lang==='ar'?'FR':'ع'}</button>
       </div>
+      ${S.netFail?`<div class="card" style="border-color:#e7b4a6;background:#fff5f2;margin-bottom:12px">
+        <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Serveur injoignable. Les commandes affichées datent de la dernière connexion.')}</div>
+        <button class="btn btn-ghost btn-sm" data-act="reloadorders">${L('جرّب','Réessayer')}</button></div></div>`:''}
       ${S.tab==='orders'?viewOrders():''}
       ${S.tab==='notifs'?viewNotifs():''}
       ${S.tab==='menu'?viewMenu():''}
@@ -1692,14 +1668,18 @@ const API={
   refuse(){toast(t('cantEdit'));return false},
   async saveMenu(mutator){
     if(!this.can('owner'))return this.refuse();
-    mutator(S.menu); S.menu.at=now();
-    LS.set(keyOf('menu'),S.menu);
-    try{await publishMenu(S.menu)}catch(e){toast(L('انحفظ محلياً، النشر فشل','Enregistré localement, publication échouée'))}
+    const draft=clone(S.menu);
+    mutator(draft); draft.at=now();
+    const r=await api('/menu',{method:'PUT',body:{menu:draft}});
+    if(!r.ok){toast(r.status===403?L('بس صاحب المطعم بيعدّل المنيو','Seul le propriétaire modifie le menu'):L('النشر فشل — ما تغيّر شي','Publication échouée — rien n\u2019a changé'));return false}
+    S.menu=draft; LS.set(keyOf('menu'),draft);
     toast(t('saved')); return true;
   },
   async setStatus(order,st){
     if(!(this.can('owner')||this.can('cashier')))return this.refuse();
-    setStatus(order,st); return true;
+    const r=await api('/orders/'+order.id,{method:'PATCH',body:{status:st}});
+    if(!r.ok){toast(r.offline?L('السيرفر ما رد — ما تغيّر شي','Serveur muet — rien n\u2019a changé'):L('ما زبط التحديث','Mise à jour échouée'));return false}
+    order.status=st; renderAdmin(); return true;
   }
 };
 
@@ -1832,6 +1812,7 @@ function handleAct(act,val){
     case 'closeticket': {const h3=$('#sheet'); if(h3)h3.innerHTML=''; return}
     case 'opennotif': {markSeen(val); S.tab='orders'; S.ofilter='all'; renderAdmin();
       const o=findOrder(val); if(o){const hs=$('#sheet'); if(hs){hs.innerHTML=ticketHTML(o);applyDigits()}} return}
+    case 'reloadorders': loadOrders(); return;
     case 'markall': {LS.set(keyOf('seen'),ordersSorted().map(o=>o.id)); renderAdmin(); return}
     case 'toggle': {
       const it=byId(val); if(!it)return;
@@ -1933,8 +1914,9 @@ window.addEventListener('beforeunload',e=>{
 async function loadMenuFor(entry){
   const seed=clone(SEEDS[S.slug]);
   const local=LS.get(keyOf('menu'),null);
-  let remote=null;
-  try{remote=await fetchRemoteMenu()}catch(e){}
+  const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+  const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
+  if(remote)LS.set(keyOf('menu'),remote);
   const cands=[seed,local,remote].filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));
   return cands[cands.length-1]||seed;
 }
@@ -1974,26 +1956,21 @@ async function boot(){
   AI.greet();
   renderPublic();
   if(oid&&tok) loadTracked(oid,tok);
-  subscribeOrdersPublic();
   subscribeMenuLive();
 }
 async function loadTracked(id,tok){
-  try{
-    const msgs=await ntfyPoll(S.entry.topics.orders);
-    let ord=null, st=null;
-    for(const m of msgs){try{const p=JSON.parse(m.message);
-      if(p.k==='o'&&p.order&&p.order.id===id&&p.order.tok===tok)ord=p.order;
-      if(p.k==='s'&&p.id===id&&p.tok===tok)st=p.st;
-    }catch(e){}}
-    if(ord){if(st)ord.status=st;S.track=ord;subscribeStatus(ord)}
-  }catch(e){}
-}
-function subscribeOrdersPublic(){
-  if(!S.track)return;
+  const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
+  if(!r.ok||!r.data||!r.data.order)return;
+  const o=r.data.order, m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
+  S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,
+    subtotal:Math.round((o.total-fee)*100)/100,fee:fee,lines:[],customer:{},lang:S.lang};
+  renderTrack();
+  subscribeStatus(S.track);
 }
 async function applyMenuUpdate(){
-  let next=null; try{next=await fetchRemoteMenu()}catch(e){return}
-  if(!next)return;
+  const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+  if(!r.ok||!r.data||!r.data.menu)return;
+  const next=r.data.menu;
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
   sanitizeCart();
@@ -2005,15 +1982,9 @@ async function applyMenuUpdate(){
   toast(L('المنيو تحدّث','Le menu a été mis à jour'));
 }
 function subscribeMenuLive(){
-  try{
-    const es=new EventSource(`${NT}/${S.entry.topics.menu}/sse`);
-    let t=null;
-    es.onmessage=ev=>{
-      try{const m=JSON.parse(ev.data); if(m.event!=='message')return;
-        const p=JSON.parse(m.message); if(p.k!=='m')return}catch(e){return}
-      clearTimeout(t); t=setTimeout(applyMenuUpdate,700);
-    };
-  }catch(e){}
+  if(S.menuTimer)clearInterval(S.menuTimer);
+  S.menuTimer=setInterval(()=>{if(S.view==='public')applyMenuUpdate()},25000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='public')applyMenuUpdate()});
 }
 function render(){
   document.documentElement.lang=S.lang;
@@ -2026,4 +1997,4 @@ boot();
 
 </script>
 </body>
-</html>
+                                                            </html>
