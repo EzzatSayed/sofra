@@ -1170,6 +1170,8 @@ function closeSheet(){S.sheet=null;const h=$('#sheet');if(h)h.innerHTML=''}
 
 /* ---------- checkout sheet ---------- */
 function openCheckout(){
+  const dropped=sanitizeCart();
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Retiré de votre panier : '+removedNames(dropped)+' — plus disponible'));
   if(!S.cart.length){toast(t('emptyCart'));return}
   S.checkout={customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
   renderCheckout();
@@ -2040,4 +2042,4 @@ boot();
 
 </script>
 </body>
-                                             </html>
+    </html>
