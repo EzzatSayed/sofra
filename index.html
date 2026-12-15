@@ -2051,7 +2051,36 @@ function renderPlatform(){
     <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
     <div class="card"><div class="card-head"><h2>${L('المطاعم','Restaurants')}</h2></div>
-      ${rows.length?rows.map(r=>`<div class="u-row"><div class="col" style="gap:0"><div class="b sm">${esc(r.name)}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button></div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
+      ${rows.length?rows.map(r=>`<div class="u-row">
+        <div class="img-thumb logo" style="${r.logo?`background-image:url('${esc(r.logo)}')`:'background-image:none'}">${r.logo?'':esc(initials({name_ar:r.name,name_en:r.name_en}))}</div>
+        <div class="col" style="gap:0;flex:1 1 120px"><div class="b sm">${esc(r.name)}${r.active===false?` <span class="tiny" style="color:#8e2e1c">· ${L('موقوف','paused')}</span>`:''}</div><div class="tiny muted">${esc(r.slug)} · ${r.orders} ${L('طلب','orders')}</div></div>
+        <button class="btn btn-ghost btn-sm" data-act="impersonate" data-val="${esc(r.slug)}">${L('افتح المطعم','Open')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platcopy" data-val="${esc(r.slug)}">${L('انسخ الرابط','Copy link')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platpause" data-val="${esc(r.slug)}" data-on="${r.active===false?'0':'1'}">${r.active===false?L('رجّع','Resume'):L('وقّف','Pause')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="platdel" data-val="${esc(r.slug)}">${L('احذف','Delete')}</button>
+      </div>`).join(''):`<div class="sm muted">${L('عمّال نحمّل…','Loading…')}</div>`}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('أضيف مطعم جديد','Add a restaurant')}</h2></div>
+      <div class="field-2">
+        <div class="field"><label for="nrAr">${L('الاسم بالعربي','Name in Arabic')}</label><input id="nrAr"></div>
+        <div class="field"><label for="nrEn">${L('الاسم بالإنكليزي','Name in English')}</label><input id="nrEn" dir="ltr"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label for="nrSlug">${L('الرابط (حروف إنكليزية وأرقام و-)','Link (letters, digits, dash)')}</label><input id="nrSlug" dir="ltr" autocomplete="off"></div>
+        <div class="field"><label for="nrPhone">${L('التلفون','Phone')}</label><input id="nrPhone" dir="ltr" inputmode="tel"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label for="nrFee">${L('بدل التوصيل','Delivery fee')}</label><input id="nrFee" dir="ltr" inputmode="decimal" value="0"></div>
+        <div class="field"><label for="nrCur">${L('العملة','Currency')}</label><select id="nrCur"><option value="LBP">LBP</option><option value="USD">USD</option></select></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label for="nrUser">${L('اسم مستخدم صاحب المطعم','Owner username')}</label><input id="nrUser" dir="ltr" autocomplete="off"></div>
+        <div class="field"><label for="nrPw">${L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)')}</label><input id="nrPw" type="password" dir="ltr" autocomplete="new-password"></div>
+      </div>
+      <div class="tiny muted" style="margin-bottom:8px">${L('بعد ما تنشئ، بيطلعلك رابط صفحة الزبون وبيانات صاحب المطعم — هيدول بتمرقهم للمطعم.','After saving you get the customer link and the owner credentials to hand over.')}</div>
+      <div id="nrErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-bottom:8px"></div>
+      <button class="btn btn-primary btn-block" data-act="platnewrest">${L('أضيف المطعم','Add the restaurant')}</button>
+      <div id="nrDone" style="display:none"></div>
     </div>
     <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('المستخدمين','Users')}</h2></div>
       ${(S.platUsers||[]).length?(S.platUsers||[]).map(u=>`<div class="u-row"><div class="col" style="gap:0"><div class="b sm">${esc(u.username)}</div><div class="tiny muted">${esc(u.rest||'')} · ${esc(u.role)} · ${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div><div class="spacer"></div><button class="btn btn-ghost btn-sm" data-act="platreset" data-val="${esc(u.id)}">${L('كلمة سر','Password')}</button><button class="btn btn-ghost btn-sm" data-act="plattoggle" data-val="${esc(u.id)}">${u.active?L('وقّف','Off'):L('رجّع','On')}</button></div>`).join(''):`<div class="sm muted">${L('ما في مستخدمين','No users yet')}</div>`}
@@ -2717,6 +2746,39 @@ function handleAct(act,val){
       api('/users/'+encodeURIComponent(val),{method:'PATCH',body:{active:!u.active}}).then(r=>{ if(r.ok){loadUsers()} else toast(L('ما زبط','That did not work')) });
       return;
     }
+    case 'platcopy': { const u=location.origin+'/?r='+val; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(L('انسخ الرابط','Link copied'))).catch(()=>toast(u)); return; }
+    case 'platpause': { const on=document.querySelector('[data-act="platpause"][data-val="'+val+'"]'); const cur=on&&on.getAttribute('data-on')==='1';
+      api('/admin/restaurants/'+encodeURIComponent(val),{method:'PATCH',body:{active:!cur}}).then(r=>{ if(r.ok){S.platRestaurants=null;S.platLoaded=0;renderPlatform()} else toast(L('ما زبط','That did not work')) }); return; }
+    case 'platdel': {
+      const c=prompt(L('اكتب اسم المطعم للتأكيد (\''+val+'\')','Type the restaurant slug to confirm ('+val+')'));
+      if(c!==val)return;
+      const force=confirm(L('إذا في طلبات أو مستخدمين، بدهن ينحذفوا كمان. تأكيد؟','If it has orders or users they will be deleted too. Confirm?'));
+      api('/admin/restaurants/'+encodeURIComponent(val),{method:'DELETE',body:{force:!!force}}).then(r=>{
+        if(r.ok){ toast(L('انحذف المطعم','Restaurant deleted')); S.platRestaurants=null;S.platLoaded=0;S.platUsers=null;S.platUsersLoaded=0;renderPlatform(); return }
+        if(r.status===409){ const d=r.data||{}; toast(L('في '+d.orders+' طلب و'+d.users+' مستخدم — أكّد الحذف','Has '+d.orders+' orders and '+d.users+' users — confirm to delete')); return }
+        toast(L('ما زبط','That did not work'));
+      }); return; }
+    case 'platnewrest': {
+      const v=id=>((document.getElementById(id)||{}).value||'').trim();
+      const e=document.getElementById('nrErr'); const fail=m=>{if(e){e.textContent=m;e.style.display='block'}};
+      if(e)e.style.display='none';
+      const body={name_ar:v('nrAr'), name_en:v('nrEn'), slug:v('nrSlug').toLowerCase(), phone:v('nrPhone'), fee:Number(v('nrFee'))||0,
+        cur_base:v('nrCur'), cur_display:v('nrCur')==='LBP'?'USD':'LBP', username:v('nrUser'), password:(document.getElementById('nrPw')||{}).value||''};
+      if(!body.name_ar&&!body.name_en)return fail(L('اكتب اسم المطعم','Give the restaurant a name'));
+      if(!/^[a-z0-9-]{2,32}$/.test(body.slug))return fail(L('الرابط لازم حروف إنكليزية صغيرة وأرقام و-','The link needs lowercase letters, digits and dashes'));
+      if(body.username && body.password.length<8)return fail(L('كلمة السر لازم ٨ خانات عالاقل','The password must be at least 8 characters'));
+      api('/admin/restaurants',{method:'POST',body}).then(r=>{
+        if(!r.ok){ fail(r.status===409?L('هالرابط مستعمل','That link is taken'):L('ما زبط','That did not work')); return }
+        const d=r.data||{}; const url=location.origin+(d.url||('/?r='+d.slug));
+        const box=document.getElementById('nrDone');
+        if(box){ box.style.display='block'; box.innerHTML=`<div class="card" style="margin-top:10px;background:#fbf6ee"><div class="b sm">${L('انعمل المطعم','Restaurant created')}</div>
+          <div class="tiny" style="margin-top:6px">${L('صفحة الزبون','Customer page')}: <code>${esc(url)}</code></div>
+          ${d.owner?`<div class="tiny" style="margin-top:4px">${L('صاحب المطعم','Owner')}: <code>${esc(d.owner.username)}</code></div>`:''}
+          <div class="row" style="margin-top:8px;gap:8px"><button class="btn btn-ghost btn-sm" data-act="copyurl" data-val="${esc(url)}">${t('copy')}</button></div></div>`; }
+        toast(L('انعمل المطعم','Restaurant created'));
+        S.platRestaurants=null;S.platLoaded=0;S.platUsers=null;S.platUsersLoaded=0;
+      }); return; }
+    case 'copyurl': { (navigator.clipboard?navigator.clipboard.writeText(val):Promise.reject()).then(()=>toast(t('copy'))).catch(()=>toast(val)); return; }
     case 'platreset': {
       const pw=prompt(L('كلمة سر جديدة (٨ خانات عالاقل)','New password (at least 8 characters)'));
       if(!pw)return;
@@ -3038,7 +3100,13 @@ async function boot(){
   const q=new URLSearchParams(location.search);
   if(q.get('v')==='setup'){ S.view='setup'; renderSetup(); return }
   S.slug=q.get('r')||'';
-  const entry=REG.restaurants.find(r=>r.slug===S.slug);
+  let entry=REG.restaurants.find(r=>r.slug===S.slug);
+  if(!entry && S.slug){
+    try{ const rr=await api('/restaurants',{}); const extra=(rr&&rr.data&&rr.data.restaurants)||[];
+      const hit=extra.find(x=>x.slug===S.slug);
+      if(hit){ entry={slug:hit.slug, name_ar:hit.name_ar, name_en:hit.name_en, seed:null, topics:{menu:'sofra-mn-'+hit.slug, orders:'sofra-od-'+hit.slug}}; REG.restaurants.push(entry); }
+    }catch(e){}
+  }
   if(!entry){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';renderLanding();return}
   S.entry=entry;
   document.documentElement.lang=S.lang;
