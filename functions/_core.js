@@ -247,8 +247,8 @@ async function handle(req, env){
     ['name_ar','name_en','phone','logo','cover','tagline_ar','tagline_en','area_ar','area_en'].forEach(k=>{ if(b[k]!==undefined) j[k]=String(b[k]); });
     if (b.active!==undefined) j.active = !!b.active;
     if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
-    if (b.cur_base){ j.currency = {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}; }
-    if (b.cur_display){ j.secondary = {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}; }
+    if (b.cur_base){ j.currency = Object.assign({}, j.currency||{}, {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}); }
+    if (b.cur_display){ j.secondary = Object.assign({enabled:true}, j.secondary||{}, {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}); }
     j.at = Date.now();
     await db.prepare('UPDATE menus SET json=?, at=? WHERE rest=?').bind(JSON.stringify(j), j.at, arest[1]).run();
     return J({ok:true, menu:j}, 200, req);
@@ -388,6 +388,13 @@ async function handle(req, env){
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
     const b = await req.json().catch(()=>null);
     if (!b || !b.menu) return J({error:'bad'}, 400, req);
+    const prevRow = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(s.rest).first();
+    if (prevRow){
+      let prevItems = 0;
+      try { prevItems = (JSON.parse(prevRow.json).items||[]).length } catch(e){}
+      const nextItems = (b.menu.items||[]).length;
+      if (prevItems > 0 && nextItems === 0 && !(b.force === true)) return J({error:'empty', prevItems}, 409, req);
+    }
     const clean = roundMenu(b.menu);
     const stamp = Date.now();
     clean.at = stamp;
