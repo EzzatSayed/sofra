@@ -298,9 +298,10 @@ async function handle(req, env){
     const out = [];
     for (const row of (rows.results||[])){
       const c = await db.prepare('SELECT COUNT(*) AS n FROM orders WHERE rest=?').bind(row.rest).first();
-      let nm = row.rest, lg = '', act = true, nmEn = '';
-      try { const j = JSON.parse(row.json); nm = j.name_ar || j.name_en || row.rest; nmEn = j.name_en||''; lg = j.logo||''; act = j.active!==false; } catch(e){}
-      out.push({slug: row.rest, name: nm, name_en: nmEn, logo: lg, active: act, orders: (c&&c.n)||0});
+      let nm = row.rest, lg = '', act = true, nmEn = '', ph = '', fee = 0, cb = '', cd = '';
+      try { const j = JSON.parse(row.json); nm = j.name_ar || j.name_en || row.rest; nmEn = j.name_en||''; lg = j.logo||''; act = j.active!==false;
+        ph = j.phone||''; fee = (j.delivery&&j.delivery.fee)||0; cb = (j.currency&&j.currency.code)||''; cd = (j.secondary&&j.secondary.code)||''; } catch(e){}
+      out.push({slug: row.rest, name: nm, name_en: nmEn, logo: lg, active: act, orders: (c&&c.n)||0, phone: ph, fee: fee, cur_base: cb, cur_display: cd});
     }
     out.sort((a,b)=>a.slug<b.slug?-1:1);
     return J({restaurants: out}, 200, req);
