@@ -27,6 +27,37 @@ function roundMenu(menu){
   return menu;
 }
 
+
+/* ---- delivery areas: every area carries an Arabic and an English name ---- */
+const AREA_EN = {'طرابلس':'Tripoli','الميناء':'El Mina','أبو سمرا':'Abou Samra','القبة':'Qobbeh','التل':'Zahriyeh'};
+function areaList(v){
+  const arr = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[،,\/]/);
+  const out = [];
+  arr.forEach(a => {
+    let ar = '', en = '';
+    if (a && typeof a === 'object'){ ar = String(a.ar || '').trim(); en = String(a.en || '').trim(); }
+    else {
+      const s = String(a == null ? '' : a).trim();
+      const i = s.indexOf('=');
+      if (i > 0){ ar = s.slice(0, i).trim(); en = s.slice(i + 1).trim(); }
+      else { ar = s; }
+    }
+    if (!ar) return;
+    if (!en) en = AREA_EN[ar] || '';
+    out.push({ ar, en });
+  });
+  return out;
+}
+/* an English name that is already stored is never blanked by a later save */
+function mergeAreaEn(next, prev){
+  const before = (prev || []).map(a => typeof a === 'string' ? { ar: a, en: '' } : { ar: (a && a.ar) || '', en: (a && a.en) || '' });
+  return areaList(next).map(a => {
+    let en = a.en;
+    if (!en){ const p = before.find(x => x.ar === a.ar); if (p && p.en) en = p.en; }
+    return { ar: a.ar, en };
+  });
+}
+
 async function authStaff(db, req){
   const h = req.headers.get('authorization') || '';
   const tok = h.replace(/^Bearer\s+/i,'').trim();
@@ -219,10 +250,8 @@ async function handle(req, env){
       hours_ar:'', hours_en:'', currency:{code:cur,dp:cur==='LBP'?0:2}, secondary:{code:cur2,dp:cur2==='LBP'?0:2},
       delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
       payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
-      areas: (Array.isArray(b.areas)&&b.areas.length? b.areas.map(a=>String(a).trim()).filter(Boolean)
-              : String(b.areas||'').split(/[،,\/]/).map(x=>x.trim()).filter(Boolean).length
-                ? String(b.areas).split(/[،,\/]/).map(x=>x.trim()).filter(Boolean)
-                : ['طرابلس','الميناء','أبو سمرا','القبة','التل']).map(a=>({ar:a, en:''})),
+      areas: (areaList(b.areas).length ? areaList(b.areas)
+              : areaList(['طرابلس','الميناء','أبو سمرا','القبة','التل'])),
       categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items', emoji:''}],
       items:[], hero:0, tz:'Asia/Beirut', country:'LB',
       logo:String(b.logo||''), cover:String(b.cover||''), active:true, at:now};
@@ -250,7 +279,7 @@ async function handle(req, env){
     let j={}; try{ j=JSON.parse(row.json) }catch(e){}
     ['name_ar','name_en','phone','logo','cover','tagline_ar','tagline_en','area_ar','area_en'].forEach(k=>{ if(b[k]!==undefined) j[k]=String(b[k]); });
     if (b.active!==undefined) j.active = !!b.active;
-    if (b.areas!==undefined){ const arr = Array.isArray(b.areas)? b.areas : String(b.areas).split(/[،,\/]/); j.areas = arr.map(a=>String(a).trim()).filter(Boolean).map(a=>({ar:a,en:''})); }
+    if (b.areas!==undefined){ j.areas = mergeAreaEn(b.areas, j.areas); }
     if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
     if (b.cur_base){ j.currency = Object.assign({}, j.currency||{}, {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}); }
     if (b.cur_display){ j.secondary = Object.assign({enabled:true}, j.secondary||{}, {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}); }
@@ -412,6 +441,11 @@ async function handle(req, env){
       if (prevItems > 0 && nextItems === 0 && !(b.force === true)) return J({error:'empty', prevItems}, 409, req);
     }
     const clean = roundMenu(b.menu);
+    if (prevRow && b.menu.areas !== undefined){
+      let prevAreas = [];
+      try { prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
+      clean.areas = mergeAreaEn(clean.areas, prevAreas);
+    }
     const stamp = Date.now();
     clean.at = stamp;
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
