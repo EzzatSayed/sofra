@@ -22,7 +22,7 @@ function roundMenu(menu){
   (menu.items || []).forEach(i => { i.price = money(i.price, dp); });
   if (menu.delivery) {
     if (menu.delivery.fee != null) menu.delivery.fee = money(menu.delivery.fee, dp);
-    if (menu.delivery.min != null) menu.delivery.min = money(menu.delivery.min, dp);
+    delete menu.delivery.min;
   }
   return menu;
 }
@@ -104,9 +104,9 @@ async function handle(req, env){
       lines.push({id:it.id, ar:it.ar, en:(it.en||it.fr||''), fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
       sub += unit*qty;
     }
-    const fee = money(Number((menu.delivery&&menu.delivery.fee)||0), dp), min = money(Number((menu.delivery&&menu.delivery.min)||0), dp);
+    const feeRaw = menu.delivery ? menu.delivery.fee : null;
+    const fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
     sub = money(sub, dp);
-    if (sub < min) return J({error:'min', min}, 409, req);
     const total = money(sub + fee, dp);
     const tz = menu.tz || 'Asia/Beirut';
     const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
@@ -120,6 +120,12 @@ async function handle(req, env){
     return J({ok:true, id, tok, no, at, total, day, pay, paid:0}, 200, req);
   }
   const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
+  if (om && m === 'DELETE'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    const r = await db.prepare('DELETE FROM orders WHERE id=? AND rest=?').bind(om[1], s.rest).run();
+    if (!r.meta || !r.meta.changes) return J({error:'notfound'}, 404, req);
+    return J({ok:true, id:om[1], deleted:true}, 200, req);
+  }
   if (om && m === 'PATCH'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     const b = await req.json().catch(()=>null);
