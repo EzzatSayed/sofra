@@ -1,7 +1,7 @@
 const ALLOW = ['https://ezzatsayed.github.io','https://sofra-7jd.pages.dev','http://localhost:8899'];
 function cors(req){
   const o = req.headers.get('Origin') || '';
-  const h = {'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'};
+  const h = {'Access-Control-Allow-Headers':'content-type,authorization','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'};
   if (ALLOW.includes(o)) h['Access-Control-Allow-Origin'] = o;
   return h;
 }
