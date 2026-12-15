@@ -1663,7 +1663,7 @@ function renderWelcome(){
       <div class="mod-grid">${areas.map(a=>`<button class="mod ${w.area===a?'on':''}" data-act="warea" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
     <div class="field"><label>${L('الشارع والمبنى','Street and building')}</label>
       <input id="wStreet" value="${esc(w.street||'')}" autocomplete="street-address" placeholder="${L('مثلاً: شارع الميناء، بناية ٤، طابق ٢','e.g. El Mina street, building 4, floor 2')}"></div>
-    ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل لـ'+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
+    ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل إلى '+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
     <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="wdone">${L('يلا نطلب','Start ordering')}</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="wback">${L('رجوع','Back')}</button>`;
   h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
