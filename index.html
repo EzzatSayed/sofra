@@ -1024,7 +1024,7 @@ const AI={
           S.menu.categories.map(c=>({label:catName(c),act:'cat:'+c.id})));
         renderChat(); return;
       }
-      openItem(it.id); return;
+      renderChat(); openItem(it.id); return;
     }
     if(cats.length){ this.run('cat',cats[0].id); return }
     pushBot(L(`ما لقيت "${raw}" عالمنيو. فيك تختار من الأقسام:`,`Je n'ai pas trouvé "${raw}". Choisissez une catégorie :`),
@@ -1369,7 +1369,7 @@ function paySheetHTML(o){
     </div></div></div>`;
 }
 function openPaySheet(o){
-  const c=payCfg(S.menu); if(!c.link)return;
+  const c=payCfg(S.menu); if(!c.link&&!(o.pay==='whish'&&c.whish))return;
   const h=$('#sheet'); if(h){sheetPush();h.innerHTML=paySheetHTML(o)}
 }
 function renderCheckout(){
@@ -1491,7 +1491,7 @@ async function placeOrderInner(){
   renderPublic();
   renderTrack();
   try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){try{window.scrollTo(0,0)}catch(_){}}
-  if(order.pay==='link')openPaySheet(order);
+  if(order.pay==='link'||order.pay==='whish')openPaySheet(order);
   $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
 }
 
@@ -2378,4 +2378,4 @@ boot();
 
 </script>
 </body>
-  </html>
+        </html>
