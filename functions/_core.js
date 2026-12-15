@@ -74,7 +74,7 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
     return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
@@ -133,7 +133,14 @@ async function handle(req, env){
     }
     const st = b && b.status;
     if (!STATUS.includes(st)) return J({error:'status'}, 400, req);
-    const r = await db.prepare('UPDATE orders SET status=? WHERE id=? AND rest=?').bind(st, om[1], s.rest).run();
+    const reason = st === 'canceled' ? String((b && b.reason) || '').slice(0, 160) : null;
+    let r;
+    try {
+      r = await db.prepare('UPDATE orders SET status=?, cancel_reason=? WHERE id=? AND rest=?')
+        .bind(st, reason, om[1], s.rest).run();
+    } catch (e) {
+      r = await db.prepare('UPDATE orders SET status=? WHERE id=? AND rest=?').bind(st, om[1], s.rest).run();
+    }
     if (!r.meta || !r.meta.changes) return J({error:'notfound'}, 404, req);
     return J({ok:true, id:om[1], status:st, at:Date.now()}, 200, req);
   }
