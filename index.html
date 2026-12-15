@@ -599,6 +599,16 @@ body.sheet-on .fab{display:none}
   .admin-main,.admin-wrap,main{min-width:0;max-width:100%;overflow-x:hidden}
 }
 
+/* narrow phones: nothing half-cut at the edges */
+@media (max-width:430px){
+  .catbar .chips-scroll{flex-wrap:wrap;overflow:visible;padding-inline:0}
+  .catbar .chip{font-size:12.5px;padding:8px 12px}
+  .cartbar-in{gap:8px;padding-inline:12px}
+  .cartbar .btn{padding:9px 12px;font-size:13px;max-width:52%}
+  .cartbar .cart-count{width:34px;height:34px;font-size:13px}
+  .hero-meta .pill{font-size:12px;padding:6px 10px}
+}
+
 </style>
 </head>
 <body>
