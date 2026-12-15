@@ -3135,7 +3135,7 @@ function handleAct(act,val){
     case 'placeorder': placeOrder(); return;
     case 'login': login(); return;
     case 'logout': logout(); return;
-    case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); return;
+    case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
     case 'filter': S.ofilter=val; renderAdmin(); return;
     case 'accept': {const o=findOrder(val); if(o)API.setStatus(o,'preparing'); return}
     case 'setready': {const o=findOrder(val); if(o)API.setStatus(o,'ready'); return}
