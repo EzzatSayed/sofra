@@ -629,6 +629,12 @@ body.sheet-on .fab{display:none}
 .img-thumb{background-size:cover;background-position:center;background-color:var(--brand-soft);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;color:var(--brand);font-size:12px}
 .img-thumb.logo{width:44px;height:44px;border-radius:12px}
 .img-thumb.cover{width:96px;height:44px;border-radius:12px}
+.empty-menu{padding:26px 18px;text-align:center;display:grid;gap:8px;justify-items:center}
+.empty-menu .em-ic{width:46px;height:46px;border-radius:14px;background:var(--brand-soft);display:grid;place-items:center;color:var(--brand)}
+.empty-menu .em-ic svg{width:22px;height:22px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empty-menu h2{font-size:17px}
+.empty-menu p{max-width:34ch}
+.empty-menu .em-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
 
 </style>
 </head>
@@ -1609,6 +1615,19 @@ window.addEventListener('scroll',()=>{
   if(catScrollT)return;
   catScrollT=setTimeout(()=>{catScrollT=null;syncCatChips()},70);
 },{passive:true});
+function emptyMenuHTML(m){
+  const ph=String(m.phone||'').replace(/[^0-9+]/g,'');
+  const wa=ph.replace(/^\+/,'');
+  return `<div class="card empty-menu">
+    <div class="em-ic">${ICON('menu',22)}</div>
+    <h2>${L('المنيو عم يتحضّر','The menu is being prepared')}</h2>
+    <p class="sm muted">${L('صاحب المطعم عم يجهّز الأصناف. بتقدر تتصل أو تراسل المطعم وبيوصلك طلبك.','The restaurant is still setting up its dishes. You can call or message it and it will take your order.')}</p>
+    <div class="em-actions">
+      ${ph?`<a class="btn btn-primary" href="tel:${esc(ph)}">${ICON('phone',16)} ${L('اتصل','Call')}</a>`:''}
+      ${wa?`<a class="btn btn-ghost" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${ICON('send',16)} ${L('واتساب','WhatsApp')}</a>`:''}
+    </div>
+  </div>`;
+}
 function renderPublic(){
   const m=S.menu, alt=priceAlt;
   const _keepTrack=S.track;
@@ -1644,13 +1663,15 @@ function renderPublic(){
       <div class="catbar"><div class="chips-scroll">
         ${m.categories.filter(c=>m.items.some(i=>i.cat===c.id)).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-act="jump" data-val="${c.id}">${esc(catName(c))}</button>`).join('')}
       </div></div>
-      ${m.categories.map(c=>{
-        const items=m.items.filter(i=>i.cat===c.id);
-        if(!items.length)return '';
-        return `<section id="cat-${c.id}">
+      ${(()=>{ const vis=m.items.filter(i=>i.available!==false);
+        if(!vis.length) return emptyMenuHTML(m);
+        return m.categories.map(c=>{
+          const items=m.items.filter(i=>i.cat===c.id);
+          if(!items.length)return '';
+          return `<section id="cat-${c.id}">
           <div class="section-head"><h2>${esc(catName(c))}</h2><span class="sm muted">${items.length}</span></div>
           <div class="menu-grid">${items.map(dishCard).join('')}</div></section>`;
-      }).join('')}
+        }).join(''); })()}
     </div>
     <aside>${chatHTML()}</aside>
   </div></div>
