@@ -133,7 +133,7 @@ a{color:inherit;text-decoration:none}
   margin:0 0 0;
 }
 .hero-img{
-  position:absolute;inset:0;background-image:url(hero.webp);background-size:cover;background-position:center;
+  position:absolute;inset:0;background-image:linear-gradient(140deg,#8a3f22,#c9793c 45%,#6b7a4a);background-size:cover;background-position:center;
   opacity:.62;transform:scale(1.02);
 }
 .hero-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,10,.25) 0%,rgba(20,14,10,.55) 55%,rgba(20,14,10,.88) 100%)}
@@ -1059,6 +1059,7 @@ function renderChat(){
 }
 function renderPublic(){
   const m=S.menu, alt=priceAlt;
+  const _keepTrack=S.track;
   const openNow=isOpen(m);
   $('#app').innerHTML=`
   <div class="topbar"><div class="wrap topbar-in">
@@ -1182,7 +1183,8 @@ function renderCheckout(){
           <div class="field"><label>${t('street')}</label><input id="fStreet" value="${esc(c.street)}" autocomplete="street-address"></div>
           <div class="field"><label>${t('noteForOrder')}</label><input id="fNote" value="${esc(c.note)}"></div>
         </div>
-        <button class="btn btn-primary btn-block" data-act="placeorder">${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        ${tot.sub<M.delivery.min?`<div class="tiny" style="color:#8e2e1c;text-align:center;margin:10px 0 0">${L('باقي '+priceBase(M.delivery.min-tot.sub,M,S.lang)+' للحد الأدنى ('+priceBase(M.delivery.min,M,S.lang)+')','Encore '+priceBase(M.delivery.min-tot.sub,M,S.lang)+' pour le minimum ('+priceBase(M.delivery.min,M,S.lang)+')')}</div>`:''}
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${tot.sub<M.delivery.min?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
         <div class="tiny muted" style="text-align:center;margin-top:10px">${esc(m.payment_ar&&S.lang==='ar'?m.payment_ar:m.payment_fr)}</div>
       </div>
     </div></div>`;
@@ -1465,7 +1467,7 @@ function viewOrders(){
 function viewNotifs(){
   const unread=unreadOrders(), seen=LS.get(keyOf('seen'),[]);
   const all=ordersSorted();
-  const groups=[['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')]];
+  const groups=[['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',t('onway')]];
   const item=o=>{
     const isUnread=!seen.includes(o.id);
     return `<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
@@ -1485,7 +1487,7 @@ function viewNotifs(){
     if(!list.length)continue; any=true;
     html+=`<div class="grp"><h3>${label}</h3><span class="n">${list.length}</span></div>${list.map(item).join('')}`;
   }
-  const rest=all.filter(o=>!['new','preparing','ready'].includes(o.status));
+  const rest=all.filter(o=>!['new','preparing','ready','onway'].includes(o.status));
   if(rest.length){html+=`<div class="grp"><h3>${S.lang==='ar'?'مكتملة':'Terminées'}</h3><span class="n">${rest.length}</span></div>${rest.slice(0,8).map(item).join('')}`}
   if(!any&&!rest.length)html+=`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`;
   return html;
@@ -1957,6 +1959,7 @@ async function boot(){
   renderPublic();
   if(oid&&tok) loadTracked(oid,tok);
   subscribeMenuLive();
+  if(S.track) renderTrack();
 }
 async function loadTracked(id,tok){
   const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
@@ -1997,4 +2000,4 @@ boot();
 
 </script>
 </body>
-                                                            </html>
+    </html>
