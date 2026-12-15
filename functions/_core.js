@@ -87,9 +87,11 @@ async function handle(req, env){
     /* the restaurant owns its payment methods: cash on by default, pay-by-link when it pasted a link */
     const pc = (menu.pay && typeof menu.pay === 'object') ? menu.pay : {};
     const linkUrl = (typeof pc.link === 'string' && /^https:\/\//i.test(pc.link.trim())) ? pc.link.trim() : '';
+    const whishNum = (typeof pc.whish === 'string' && /^\+961\d{7}$/.test(pc.whish.trim())) ? pc.whish.trim() : '';
     const wantPay = String(b.pay || 'cash');
     const pay = (wantPay === 'cash' && pc.cash !== false) ? 'cash'
-              : (wantPay === 'link' && linkUrl) ? 'link' : '';
+              : (wantPay === 'link' && linkUrl) ? 'link'
+              : (wantPay === 'whish' && whishNum) ? 'whish' : '';
     if (!pay) return J({error:'pay'}, 409, req);
     (menu.items||[]).forEach(i=>{ byId[i.id]=i });
     const lines = []; let sub = 0;
