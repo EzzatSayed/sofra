@@ -713,6 +713,37 @@ article.order.flash{animation:ordflash 2.4s ease}
 .pic-hint{border-color:#f1d6ca;background:#fffaf6}
 @media (max-width:430px){.setup-chips{gap:6px}.setup-chip{font-size:12px;padding:6px 9px}}
 
+/* ---------- 80mm receipt ---------- */
+#rcpt{display:none}
+#rcpt{width:74mm;color:#000;background:#fff;font-family:"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;font-size:10.5pt;line-height:1.35}
+#rcpt *{color:#000!important;background:none!important;box-shadow:none!important}
+#rcpt .r-logo{display:block;width:16mm;height:16mm;object-fit:cover;margin:0 auto 2mm;border-radius:2mm}
+#rcpt .r-mono{width:16mm;height:16mm;margin:0 auto 2mm;border:0.4mm solid #000;border-radius:2mm;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14pt}
+#rcpt .r-name{text-align:center;font-weight:800;font-size:13pt;line-height:1.2}
+#rcpt .r-sub{text-align:center;font-size:9pt}
+#rcpt .r-hr{border-top:0.3mm dashed #000;margin:2.5mm 0}
+#rcpt .r-kv{display:flex;justify-content:space-between;gap:3mm;font-size:10pt}
+#rcpt .r-kv span:last-child{text-align:end;white-space:nowrap}
+#rcpt .r-b{font-weight:800}
+#rcpt .r-cust{font-size:10pt}
+#rcpt .r-phone{font-weight:700}
+#rcpt .r-note{margin-top:1mm;font-style:italic}
+#rcpt .r-line{display:flex;gap:2mm;align-items:baseline}
+#rcpt .r-q{width:8mm;flex:0 0 auto;font-weight:700}
+#rcpt .r-nm{flex:1;min-width:0;overflow-wrap:anywhere}
+#rcpt .r-pr{white-space:nowrap;font-weight:700}
+#rcpt .r-lnote{font-size:9pt;padding-inline-start:8mm;overflow-wrap:anywhere}
+#rcpt .r-total{display:flex;justify-content:space-between;font-weight:800;font-size:13pt;margin-top:1.5mm;padding-top:1.5mm;border-top:0.4mm solid #000}
+#rcpt .r-track-l{font-size:9pt;margin-top:1mm}
+#rcpt .r-track{font-size:8pt;overflow-wrap:anywhere;direction:ltr;text-align:start}
+#rcpt .r-thanks{text-align:center;font-weight:800;margin-top:3mm;font-size:10pt}
+@page rcpt{size:80mm auto;margin:3mm}
+@media print{
+  body.printing{background:#fff!important}
+  body.printing #app,body.printing .tabbar,body.printing #toast,body.printing .sheet-wrap{display:none!important}
+  body.printing #rcpt{display:block!important;page:rcpt;width:auto}
+}
+
 </style>
 </head>
 <body>
@@ -820,6 +851,7 @@ const ICON=(n,sz=18)=>{const P={
  send:'M3 11l18-8-8 18-2-7-8-3z',
  orders:'M7 3h10a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z',
  bell:'M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2zM10 21h4',
+ print:'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z',
  menu:'M4 6h16M4 12h16M4 18h10',
  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
  kitchen:'M6 3v8a3 3 0 0 0 6 0V3M9 11v10M18 3c-1.5 2-2 3.5-2 6s.5 4 2 6v6',
@@ -2487,7 +2519,7 @@ function statusPill(st){
 }
 function orderCard(o){
   const m=S.menu, canWork=S.role==='owner'||S.role==='cashier';
-  const acts=[];
+  const acts=[`<button class="btn btn-ghost btn-sm" data-act="printrcpt" data-val="${o.id}">${ICON('print',14)} ${L('طباعة الفاتورة','Print receipt')}</button>`];
   if(canWork){
     if(o.status==='new')acts.push(`<button class="btn btn-primary btn-sm" data-act="accept" data-val="${o.id}">▶ ${t('accept')}</button>`);
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
@@ -2527,6 +2559,58 @@ function timeAgo(ts){
   if(d<60)return L(`قبل ${d} د`,`${d} min ago`);
   const h=Math.floor(d/60); return L(`قبل ${h} س`,`${h} h ago`);
 }
+/* ---------- 80mm receipt ---------- */
+function receiptLink(o){
+  const base=location.origin+location.pathname;
+  return base+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+}
+function receiptInner(o){
+  const m=S.menu, ar=S.lang==='ar';
+  const nm=ar?(m.name_ar||m.name_en||''):(m.name_en||m.name_ar||'');
+  const sub=ar?(m.area_ar||''):(m.area_en||'');
+  const payTxt=payName(o.pay,m);
+  const when=tzDate(o.at)+' · '+tzClock(o.at);
+  const logo=m.logo?`<img class="r-logo" src="${esc(m.logo)}" alt="">`:`<div class="r-mono">${esc(initials(m))}</div>`;
+  return `${logo}
+  <div class="r-name">${esc(nm)}</div>
+  ${sub?`<div class="r-sub">${esc(sub)}</div>`:''}
+  ${m.phone?`<div class="r-sub" dir="ltr">${esc(m.phone)}</div>`:''}
+  <div class="r-hr"></div>
+  <div class="r-kv"><span>${ar?'طلب':'Order'}</span><span class="r-b">#${esc(String(dailyNo(o)))}</span></div>
+  <div class="r-kv"><span>${ar?'التاريخ':'Date'}</span><span>${esc(when)}</span></div>
+  <div class="r-kv"><span>${ar?'الدفع':'Payment'}</span><span>${esc(payTxt)}</span></div>
+  <div class="r-hr"></div>
+  <div class="r-cust">
+    <div class="r-b">${esc(o.customer.name||'')}</div>
+    <div dir="ltr" class="r-phone">${esc(o.customer.phone||'')}</div>
+    <div>${esc(areaDisp(o.customer.area))}${o.customer.street?' — '+esc(o.customer.street):''}</div>
+    ${o.customer.note?`<div class="r-note">${esc(o.customer.note)}</div>`:''}
+  </div>
+  <div class="r-hr"></div>
+  <div class="r-lines">
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(priceBase(l.price*l.qty,m,ar?'ar':'en'))}</span></div>${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+  </div>
+  <div class="r-hr"></div>
+  <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(priceBase(o.subtotal,m,ar?'ar':'en'))}</span></div>
+  <div class="r-kv"><span>${ar?'التوصيل':'Delivery'}</span><span>${esc(priceBase(o.fee,m,ar?'ar':'en'))}</span></div>
+  <div class="r-total"><span>${ar?'الإجمالي':'Total'}</span><span>${esc(priceBase(o.total,m,ar?'ar':'en'))}</span></div>
+  <div class="r-hr"></div>
+  <div class="r-track-l">${ar?'تابع طلبك':'Track your order'}</div>
+  <div class="r-track">${esc(receiptLink(o))}</div>
+  <div class="r-thanks">${ar?'شكراً لطلبك':'Thank you'}</div>`;
+}
+function printReceipt(id){
+  const o=(S.orders||[]).find(x=>x.id===id); if(!o)return;
+  let el=document.getElementById('rcpt');
+  if(!el){ el=document.createElement('div'); el.id='rcpt'; document.body.appendChild(el) }
+  el.setAttribute('dir', S.lang==='ar'?'rtl':'ltr');
+  el.innerHTML=receiptInner(o);
+  document.body.classList.add('printing');
+  const done=function(){ document.body.classList.remove('printing'); window.removeEventListener('afterprint',done) };
+  window.addEventListener('afterprint',done);
+  setTimeout(function(){ try{ window.print() }catch(e){ done() } },80);
+}
+
 function ticketHTML(o){
   const m=S.menu;
   const stamp=`${tzDate(o.at)} · ${tzClock(o.at)}`;
@@ -3608,6 +3692,7 @@ function handleAct(act,val){
       return}
     case 'newitem': openItemForm(null,val); return;
     case 'edititem': openItemForm(val,null); return;
+    case 'printrcpt': printReceipt(val); return;
     case 'firstnopic': {
       const it=(S.menu.items||[]).find(i=>!hasPhoto(i));
       if(it)openItemForm(it.id); else toast(L('كل الأصناف عندها صور','Every dish has a photo'));
