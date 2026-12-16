@@ -8,6 +8,12 @@ function cors(req){
 const J = (o, st, req) => new Response(JSON.stringify(o), {status: st||200, headers: {'content-type':'application/json;charset=utf-8','cache-control':'no-store', ...cors(req)}});
 const hexToBuf = h => new Uint8Array(h.match(/.{2}/g).map(x=>parseInt(x,16)));
 const bufToHex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+let THROTTLE_READY = false;
+async function ensureThrottle(db){
+  if (THROTTLE_READY) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS auth_throttle(k TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_ts INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0)').run();
+  THROTTLE_READY = true;
+}
 async function pbkdf2(code, saltHex, iters){
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
   return bufToHex(await crypto.subtle.deriveBits({name:'PBKDF2', salt:hexToBuf(saltHex), iterations:iters, hash:'SHA-256'}, k, 256));
@@ -243,6 +249,50 @@ async function handle(req, env){
     return r;
   };
   const setupOpen = async () => { const c = await db.prepare("SELECT COUNT(*) AS c FROM users WHERE role='platform'").first(); return !(c && c.c); };
+  /* ---------- sign-in throttling ----------
+     a four-digit code is ten thousand guesses; these numbers make guessing
+     slower than asking. All of it lives in D1, so a reload changes nothing. */
+  const TH_WINDOW = 15*60*1000;                 /* failures older than this stop counting */
+  const TH_MAX = 5;                             /* failures inside the window before a lock */
+  const TH_STEPS = [60,120,240,480,960,1920,3600];  /* seconds: 1m, 2m, 4m, 8m, 16m, 32m, 1h */
+  const TH_FORGET = 24*3600*1000;               /* a quiet day wipes the strike history */
+  const thCheck = async keys => {
+    for (const k of keys){
+      const r = await db.prepare('SELECT until FROM auth_throttle WHERE k=?').bind(k).first();
+      const until = r ? Number(r.until)||0 : 0;
+      if (until > Date.now()) return {locked:true, retry_after:Math.ceil((until-Date.now())/1000)};
+    }
+    return null;
+  };
+  const thFail = async keys => {
+    const now = Date.now();
+    let retry = 0;
+    for (const k of keys){
+      const r = await db.prepare('SELECT fails,first_ts,until,strikes FROM auth_throttle WHERE k=?').bind(k).first();
+      let fails = 1, first = now, strikes = 0;
+      if (r){
+        const lastUntil = Number(r.until)||0;
+        const quiet = lastUntil && (now - lastUntil) > TH_FORGET;
+        const fresh = !quiet && (now - Number(r.first_ts)) < TH_WINDOW;
+        strikes = quiet ? 0 : (Number(r.strikes)||0);
+        fails = fresh ? (Number(r.fails)||0)+1 : 1;
+        first = fresh ? Number(r.first_ts) : now;
+      }
+      let until = 0;
+      if (fails >= TH_MAX){
+        strikes += 1;
+        const wait = TH_STEPS[Math.min(strikes-1, TH_STEPS.length-1)];
+        until = now + wait*1000;
+        retry = Math.max(retry, wait);
+        fails = 0; first = now;
+      }
+      await db.prepare('INSERT INTO auth_throttle(k,fails,first_ts,until,strikes) VALUES(?,?,?,?,?) ON CONFLICT(k) DO UPDATE SET fails=excluded.fails, first_ts=excluded.first_ts, until=excluded.until, strikes=excluded.strikes')
+        .bind(k, fails, first, until, strikes).run();
+    }
+    return retry;
+  };
+  const thClear = async keys => { for (const k of keys) await db.prepare('DELETE FROM auth_throttle WHERE k=?').bind(k).run(); };
+
   const loginLimited = async (ip, un) => {
     const since = Date.now() - 15*60*1000;
     const a = await db.prepare('SELECT COUNT(*) AS c FROM login_attempts WHERE username=? AND ts>?').bind(un, since).first();
@@ -615,16 +665,59 @@ async function handle(req, env){
   }
   if (p === '/staff/login' && m === 'POST'){
     const b = await req.json().catch(()=>null);
-    if (!b || !b.rest || !b.code) return J({error:'bad'}, 400, req);
-    const rows = await db.prepare('SELECT role,salt,hash,iters FROM staff WHERE rest=?').bind(b.rest).all();
-    let role = '';
-    for (const r of (rows.results||[])){
-      if (await pbkdf2(String(b.code).trim(), r.salt, r.iters) === r.hash) { role = r.role; break; }
+    if (!b || !b.rest) return J({error:'bad'}, 400, req);
+    const rest = String(b.rest).slice(0,60);
+    const secret = typeof b.secret === 'string' ? b.secret : '';
+    const code = typeof b.code === 'string' ? b.code.trim() : '';
+    if (!secret && !code) return J({error:'bad'}, 400, req);
+    await ensureThrottle(db);
+    const ip = req.headers.get('cf-connecting-ip') || '0';
+    const keys = ['rest:'+rest, 'ip:'+ip];
+    const lock = await thCheck(keys);
+    if (lock) return J({error:'locked', retry_after:lock.retry_after}, 429, req);
+    const rows = await db.prepare('SELECT role,salt,hash,iters FROM staff WHERE rest=?').bind(rest).all();
+    const list = rows.results||[];
+    const ownPw = list.find(r=>r.role==='ownerpw');
+    let role = '', retired = false;
+    if (secret){
+      if (ownPw && await pbkdf2(String(secret), ownPw.salt, ownPw.iters) === ownPw.hash) role = 'owner';
+    } else {
+      for (const r of list){
+        if (r.role === 'ownerpw') continue;
+        if (await pbkdf2(code, r.salt, r.iters) !== r.hash) continue;
+        /* once the owner has set his own secret, the four-digit owner code is retired */
+        if (r.role === 'owner' && ownPw){ retired = true; break; }
+        role = r.role; break;
+      }
     }
-    if (!role) return J({error:'code'}, 401, req);
+    if (!role){
+      const wait = await thFail(keys);
+      if (retired) return J({error:'ownerpw'}, 403, req);
+      return J({error:'code', retry_after:wait||0}, 401, req);
+    }
+    await thClear(keys);
     const tok = rnd(24), exp = Date.now() + 12*3600*1000;
-    await db.prepare('INSERT INTO sessions(tok,rest,role,exp) VALUES(?,?,?,?)').bind(tok, b.rest, role, exp).run();
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp) VALUES(?,?,?,?)').bind(tok, rest, role, exp).run();
     return J({token:tok, role, exp}, 200, req);
+  }
+  if (p === '/staff/mode' && m === 'GET'){
+    await ensureThrottle(db);
+    const rest = String(u.searchParams.get('rest')||'').slice(0,60);
+    const r = await db.prepare("SELECT role FROM staff WHERE rest=? AND role='ownerpw'").bind(rest).first();
+    return J({ownerpw: !!r}, 200, req);
+  }
+  if (p === '/staff/secret' && m === 'POST'){
+    const s = await authStaff(db, req);
+    if (!s || s.role !== 'owner') return J({error:'auth'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const pw = String(b.secret||'');
+    if (pw.length < 10) return J({error:'short'}, 400, req);
+    if (/^\d+$/.test(pw)) return J({error:'digits'}, 400, req);
+    const salt = rnd(16), iters = 100000;
+    const hash = await pbkdf2(pw, salt, iters);
+    await db.prepare('INSERT INTO staff(rest,role,salt,hash,iters) VALUES(?,?,?,?,?) ON CONFLICT(rest,role) DO UPDATE SET salt=excluded.salt, hash=excluded.hash, iters=excluded.iters')
+      .bind(s.rest,'ownerpw',salt,hash,iters).run();
+    return J({ok:true}, 200, req);
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
