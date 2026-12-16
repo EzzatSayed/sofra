@@ -721,7 +721,7 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    const rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
     return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
@@ -754,7 +754,23 @@ async function handle(req, env){
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
     const fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
     sub = money(sub, dp);
-    const total = money(sub + fee, dp);
+    /* coupons live in the menu the owner edits, and the server is the one that prices the order */
+    let discount = 0, coupon = '';
+    const wantCoupon = String(b.coupon||'').trim().toUpperCase().slice(0,24);
+    if (wantCoupon){
+      const cl = Array.isArray(menu.coupons) ? menu.coupons : [];
+      const cp = cl.find(x=>String(x&&x.code||'').trim().toUpperCase()===wantCoupon);
+      if (!cp) return J({error:'coupon', why:'unknown'}, 409, req);
+      if (cp.active === false) return J({error:'coupon', why:'off'}, 409, req);
+      if (cp.until && Date.now() > Number(cp.until)) return J({error:'coupon', why:'expired'}, 409, req);
+      const mn = Number(cp.min)||0;
+      if (mn > 0 && sub < mn) return J({error:'coupon', why:'min', min:money(mn,dp)}, 409, req);
+      const val = Math.max(0, Number(cp.value)||0);
+      const raw = (cp.kind === 'amount') ? val : sub*Math.min(100,val)/100;
+      discount = money(Math.min(sub, raw), dp);
+      if (discount > 0) coupon = wantCoupon;
+    }
+    const total = money(sub + fee - discount, dp);
     const tz = menu.tz || 'Asia/Beirut';
     const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
     const id = 'o'+rnd(8), tok = rnd(12), at = Date.now();
@@ -772,10 +788,10 @@ async function handle(req, env){
         no = ((mx && mx.m) || 0) + 1;
       }
       try{
-        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
                 String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
-                JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+                JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0, coupon, discount).run();
         inserted = true;
       }catch(e){ lastErr = e; }
     }
@@ -789,7 +805,7 @@ async function handle(req, env){
         no: no, id: id, url: '/?r='+encodeURIComponent(b.rest)+'&v=admin&tab=orders'
       });
     }catch(e){}
-    return J({ok:true, id, tok, no, at, total, day, pay, paid:0, push: pr}, 200, req);
+    return J({ok:true, id, tok, no, at, total, day, pay, paid:0, coupon, discount, sub, fee, push: pr}, 200, req);
   }
   const om = p.match(/^\/orders\/([a-z0-9]{4,40})$/);
   if (om && m === 'DELETE'){
@@ -825,7 +841,7 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
     try{ r.lines = JSON.parse(r.lines) }catch(e){ r.lines = [] }
