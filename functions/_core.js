@@ -15,6 +15,65 @@ async function pbkdf2(code, saltHex, iters){
 const rnd = n => bufToHex(crypto.getRandomValues(new Uint8Array(n)));
 const STATUS = ['new','preparing','ready','onway','delivered','canceled'];
 const CURDP = {USD:2,EUR:2,AED:2,SAR:2,QAR:2,KWD:3,BHD:3,OMR:3,JOD:2,EGP:2,IQD:0,SYP:0,MAD:2,TND:3,DZD:2,LYD:2,YER:0,ILS:2,GBP:2,LBP:0};
+/* one currency per country: the restaurant's country decides its money */
+const CCY = {LB:'LBP',SA:'SAR',AE:'AED',QA:'QAR',KW:'KWD',BH:'BHD',OM:'OMR',JO:'JOD',EG:'EGP',IQ:'IQD',SY:'SYP',
+  MA:'MAD',TN:'TND',DZ:'DZD',LY:'LYD',YE:'YER',PS:'ILS',TR:'TRY',FR:'EUR',DE:'EUR',ES:'EUR',IT:'EUR',NL:'EUR',
+  BE:'EUR',AT:'EUR',PT:'EUR',IE:'EUR',GR:'EUR',FI:'EUR',GB:'GBP',US:'USD',CA:'CAD',AU:'AUD',SE:'SEK',NO:'NOK',
+  DK:'DKK',CH:'CHF',PL:'PLN',RU:'RUB',IN:'INR',PK:'PKR',CN:'CNY',JP:'JPY',KR:'KRW',BR:'BRL',MX:'MXN',ZA:'ZAR',
+  NG:'NGN',KE:'KES',CI:'XOF',SN:'XOF',ML:'XOF',BF:'XOF',CM:'XAF',GA:'XAF',TD:'XAF',CG:'XAF',AO:'AOA',GH:'GHS'};
+const moneyCode = (country, fallback) => CCY[String(country||'').toUpperCase()] || fallback || 'USD';
+const dpOfCode = c => (CURDP[c] != null ? CURDP[c] : 2);
+
+/* units of a currency per 1 USD, cached in D1, refreshed daily, last good rate kept */
+async function rateOf(db, code){
+  code = String(code||'USD').toUpperCase();
+  if (code === 'USD') return {code:'USD', rate:1, src:'fixed', at:Date.now(), auto:1};
+  const row = await db.prepare('SELECT code,rate,at,auto FROM rates WHERE code=?').bind(code).first();
+  const fresh = row && Number(row.at) > Date.now() - 24*3600*1000 && Number(row.rate) > 0;
+  if (fresh) return {code, rate:Number(row.rate), src:'auto', at:Number(row.at), auto:Number(row.auto)||0};
+  let live = 0;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(()=>{ try{ctl.abort()}catch(e){} }, 3500);
+    const r = await fetch('https://open.er-api.com/v6/latest/USD', {signal: ctl.signal});
+    clearTimeout(t);
+    if (r.ok){
+      const j = await r.json();
+      const v = j && j.rates && j.rates[code];
+      if (v && Number(v) > 0) live = Number(v);
+    }
+  } catch(e){}
+  if (live > 0){
+    await db.prepare('INSERT INTO rates(code,rate,at,auto) VALUES(?,?,?,1) ON CONFLICT(code) DO UPDATE SET rate=excluded.rate, at=excluded.at, auto=1')
+      .bind(code, live, Date.now()).run();
+    return {code, rate:live, src:'auto', at:Date.now(), auto:1};
+  }
+  /* fetch failed: keep serving the last good rate rather than blanking prices */
+  if (row && Number(row.rate) > 0) return {code, rate:Number(row.rate), src:'stale', at:Number(row.at), auto:Number(row.auto)||0};
+  return {code, rate:1, src:'none', at:0, auto:0};
+}
+
+/* the restaurant's display money: its own override wins, otherwise the daily rate */
+async function moneyFor(db, menu){
+  const country = String(menu.country||'').toUpperCase();
+  const stored = menu.money && typeof menu.money === 'object' ? menu.money : {};
+  const code = String(stored.code || moneyCode(country, (menu.currency&&menu.currency.code)||'USD')).toUpperCase();
+  const auto = await rateOf(db, code);
+  const own = Number(stored.rate) > 0 && stored.src === 'owner';
+  return {
+    country: country || '',
+    code,
+    dp: dpOfCode(code),
+    rate: own ? Number(stored.rate) : auto.rate,
+    src: own ? 'owner' : auto.src,
+    at: own ? Number(stored.at)||0 : auto.at,
+    autoRate: auto.rate,
+    autoSrc: auto.src,
+    base: (menu.currency && menu.currency.code) || 'USD',
+    baseDp: (menu.currency && menu.currency.dp != null) ? menu.currency.dp : dpOfCode((menu.currency&&menu.currency.code)||'USD')
+  };
+}
+
 function dpOf(menu){ const c = (menu && menu.currency && menu.currency.code) || 'USD'; return CURDP[c] != null ? CURDP[c] : 2; }
 function money(v, dp){ const p = Math.pow(10, dp); return Math.round((Number(v)||0) * p) / p; }
 function roundMenu(menu){
@@ -42,19 +101,20 @@ function areaList(v){
       if (i > 0){ ar = s.slice(0, i).trim(); en = s.slice(i + 1).trim(); }
       else { ar = s; }
     }
-    if (!ar) return;
-    if (!en) en = AREA_EN[ar] || '';
+    if (!ar && !en) return;                 /* at least one name is enough */
     out.push({ ar, en });
   });
   return out;
 }
 /* an English name that is already stored is never blanked by a later save */
-function mergeAreaEn(next, prev){
+function mergeAreaNames(next, prev){
   const before = (prev || []).map(a => typeof a === 'string' ? { ar: a, en: '' } : { ar: (a && a.ar) || '', en: (a && a.en) || '' });
   return areaList(next).map(a => {
-    let en = a.en;
-    if (!en){ const p = before.find(x => x.ar === a.ar); if (p && p.en) en = p.en; }
-    return { ar: a.ar, en };
+    const p = before.find(x => (a.ar && x.ar === a.ar) || (!a.ar && a.en && x.en === a.en));
+    let ar = a.ar, en = a.en;
+    if (!ar && p && p.ar) ar = p.ar;      /* a save never blanks a name that was already stored */
+    if (!en && p && p.en) en = p.en;
+    return { ar, en };
   });
 }
 
@@ -222,6 +282,11 @@ async function handle(req, env){
     return J({role:s.role, rest:s.rest, imp:s.imp||null}, 200, req);
   }
 
+  if (p === '/rate' && m === 'GET'){
+    const code = String(u.searchParams.get('c') || 'USD').toUpperCase().slice(0,6);
+    const r = await rateOf(db, code);
+    return J({code:r.code, rate:r.rate, src:r.src, at:r.at, dp:dpOfCode(code)}, 200, req);
+  }
   if (p === '/push/key' && m === 'GET'){
     const k = await vapidKeys(db);
     return J({key: k.publicKey || ''}, 200, req);
@@ -274,6 +339,8 @@ async function handle(req, env){
       hours_ar:'', hours_en:'', currency:{code:cur,dp:cur==='LBP'?0:2}, secondary:{code:cur2,dp:cur2==='LBP'?0:2},
       delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
       payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
+      country: String(b.country||'LB').toUpperCase().slice(0,2),
+      money: { code: moneyCode(String(b.country||'LB'), cur2) },
       areas: (areaList(b.areas).length ? areaList(b.areas)
               : areaList(['طرابلس','الميناء','أبو سمرا','القبة','التل'])),
       categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items', emoji:''}],
@@ -303,8 +370,25 @@ async function handle(req, env){
     let j={}; try{ j=JSON.parse(row.json) }catch(e){}
     ['name_ar','name_en','phone','logo','cover','tagline_ar','tagline_en','area_ar','area_en'].forEach(k=>{ if(b[k]!==undefined) j[k]=String(b[k]); });
     if (b.active!==undefined) j.active = !!b.active;
-    if (b.areas!==undefined){ j.areas = mergeAreaEn(b.areas, j.areas); }
+    if (b.areas!==undefined){ j.areas = mergeAreaNames(b.areas, j.areas); }
     if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
+    if (b.country!==undefined){
+      j.country = String(b.country||'').toUpperCase().slice(0,2);
+      const mm = Object.assign({}, j.money||{});
+      if (!b.money || !b.money.code){ mm.code = moneyCode(j.country, mm.code || (j.currency&&j.currency.code) || 'USD'); }
+      j.money = mm;
+    }
+    if (b.money!==undefined && b.money && typeof b.money==='object'){
+      const mm = Object.assign({}, j.money||{});
+      if (b.money.code) mm.code = String(b.money.code).toUpperCase().slice(0,6);
+      if (b.money.clear || b.money.auto){ delete mm.rate; delete mm.src; delete mm.at; }
+      else if (b.money.rate !== undefined && b.money.rate !== null && String(b.money.rate) !== ''){
+        const rr = Number(b.money.rate);
+        if (!(rr > 0)) return J({error:'rate'}, 400, req);
+        mm.rate = rr; mm.src = 'owner'; mm.at = Date.now();
+      }
+      j.money = mm;
+    }
     if (b.cur_base){ j.currency = Object.assign({}, j.currency||{}, {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}); }
     if (b.cur_display){ j.secondary = Object.assign({enabled:true}, j.secondary||{}, {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}); }
     j.at = Date.now();
@@ -328,10 +412,30 @@ async function handle(req, env){
   if (p === '/admin/orders' && m === 'GET'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
     const rows = await db.prepare('SELECT id,rest,no,day,at,status,name,phone,area,total,cur FROM orders ORDER BY at DESC LIMIT 120').all();
-    const names = {};
+    const names = {}, baseRate = {}, dispRate = {}, dispCode = {};
     const mr = await db.prepare('SELECT rest, json FROM menus').all();
-    for (const row of (mr.results||[])){ try{ const j=JSON.parse(row.json); names[row.rest]=j.name_ar||j.name_en||row.rest }catch(e){ names[row.rest]=row.rest } }
-    return J({orders:(rows.results||[]).map(o=>Object.assign({},o,{rest_name:names[o.rest]||o.rest}))}, 200, req);
+    for (const row of (mr.results||[])){
+      let j={};
+      try{ j=JSON.parse(row.json) }catch(e){ names[row.rest]=row.rest; continue }
+      names[row.rest]=j.name_ar||j.name_en||row.rest;
+      /* units of the stored base per USD */
+      const bc=(j.currency&&j.currency.code)||'USD';
+      if (bc==='USD') baseRate[row.rest]=1;
+      else if (j.secondary && j.secondary.enabled && j.secondary.code==='USD' && Number(j.secondary.rate)>0) baseRate[row.rest]=1/Number(j.secondary.rate);
+      else baseRate[row.rest]=1;
+      try{ const mny = await moneyFor(db, j); dispRate[row.rest]=Number(mny.rate)>0?Number(mny.rate):1; dispCode[row.rest]=mny.code; }
+      catch(e){ dispRate[row.rest]=1; dispCode[row.rest]=bc; }
+    }
+    return J({orders:(rows.results||[]).map(o=>{
+      const br=baseRate[o.rest]||1, dr=dispRate[o.rest]||1;
+      const usd = (Number(o.total)||0) / br;
+      return Object.assign({}, o, {
+        rest_name: names[o.rest]||o.rest,
+        cur_disp: dispCode[o.rest]||o.cur||'USD',
+        total_disp: Math.round(usd*dr*100)/100,
+        usd: Math.round(usd*100)/100
+      });
+    })}, 200, req);
   }
   if (p === '/admin/password' && m === 'POST'){
     const s = await sessUser(req); if (!s || s.role!=='platform') return J({error:'forbidden'}, 403, req);
@@ -447,7 +551,11 @@ async function handle(req, env){
   if (p === '/menu' && m === 'GET'){
     const rest = u.searchParams.get('rest') || '';
     const r = await db.prepare('SELECT json,at FROM menus WHERE rest=?').bind(rest).first();
-    return r ? J({menu: JSON.parse(r.json), at: r.at}, 200, req) : J({menu:null}, 404, req);
+    if (!r) return J({menu:null}, 404, req);
+    const menu = JSON.parse(r.json);
+    let money = null;
+    try { money = await moneyFor(db, menu); } catch(e){}
+    return J({menu, at: r.at, money}, 200, req);
   }
   if (p === '/menu' && m === 'PUT'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
@@ -468,7 +576,7 @@ async function handle(req, env){
     if (prevRow && b.menu.areas !== undefined){
       let prevAreas = [];
       try { prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
-      clean.areas = mergeAreaEn(clean.areas, prevAreas);
+      clean.areas = mergeAreaNames(clean.areas, prevAreas);
     }
     const stamp = Date.now();
     clean.at = stamp;
