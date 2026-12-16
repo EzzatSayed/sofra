@@ -781,6 +781,17 @@ article.order.flash{animation:ordflash 2.4s ease}
 .rep-hb.on{background:var(--brand)}
 .rep-hl{font-size:9px;color:#a9998a;height:11px;line-height:11px;font-variant-numeric:tabular-nums}
 
+/* ---------- assistant on a phone ----------
+   below 1024px the inline chat is hidden and the sheet is the only one on screen,
+   otherwise the page carries two live copies of the same conversation. */
+@media (max-width:1023px){
+  .layout > aside{display:none}
+}
+.sheet .chat{display:flex;flex-direction:column;max-height:88dvh;border:0;box-shadow:none;border-radius:0;overflow:hidden;background:var(--card)}
+.sheet .chat-body{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.sheet .chat-input{flex:0 0 auto;position:relative;z-index:2}
+.sheet .chat-chips{flex:0 0 auto}
+
 </style>
 </head>
 <body>
@@ -3149,6 +3160,12 @@ function viewReports(){
 }
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
+  /* a demo restaurant must say so, right where an owner would read the customer names */
+  const sample=m.sampleOrders?`<div class="card" style="border-color:#e9cbbd;background:#fff8f3;margin-bottom:12px">
+    <div class="row-between" style="gap:10px"><div class="sm b">${L('هي طلبات تجريبية — مو زبائن حقيقيين','These are sample orders — not real customers')}</div>
+    <span class="tiny muted">${L('لل عرض','for the demo')}</span></div>
+    <div class="tiny muted" style="margin-top:4px">${L('الأسماء والأرقام تحت معمولة للعرض بس.','The names and numbers below are made up for the demo.')}</div>
+  </div>`:'';
   const todayAll=list.filter(o=>tzDay(o.at)===tzToday());
   const today=todayAll.filter(o=>o.status!=='canceled');
   const sales=today.filter(o=>o.status!=='canceled').reduce((s,o)=>s+o.total,0);
@@ -3157,7 +3174,7 @@ function viewOrders(){
   const fresh=list.filter(o=>o.status==='new').length;
   const filter=S.ofilter||'all';
   const shown=filter==='all'?list:list.filter(o=>o.status===filter);
-  return `<div class="stats">
+  return `${sample}<div class="stats">
       <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
       <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
       <div class="stat olive stat-money"><div class="k">${t('todaySales')}</div><div class="v v-money">${S.ordersReady?priceDualTile(sales,m,S.lang):'—'}</div></div>
