@@ -2141,6 +2141,18 @@ function renderSetup(){
     <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="dosetup">${L('إنشاء الحساب','Create the account')}</button>
   </div></div>`;
 }
+function renderReset(){
+  document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  $('#app').innerHTML=`<div class="gate"><div class="gate-card">
+    <div class="brandmark" style="margin-bottom:14px">س</div>
+    <h2 style="font-size:20px">${L('كلمة سر جديدة','A new password')}</h2>
+    <p class="sm muted" style="margin:4px 0 16px">${L('اختار كلمة سر جديدة لحسابك. الرابط بيشتغل مرة وحدة وبينتهي بعد ساعة.','Pick a new password for your account. This link works once and expires in an hour.')}</p>
+    ${pwRow('rsPw', L('كلمة السر الجديدة (١٠ خانات عالاقل)','New password (at least 10 characters)'), 10)}
+    ${pwRow('rsPw2', L('أعد كتابة كلمة السر','Repeat the password'), 10)}
+    <div id="rsErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="doreset">${L('احفظ وسجّل دخول','Save and sign in')}</button>
+  </div></div>`;
+}
 function pwRow(id,label,min){
   return `<div class="field"><label for="${id}">${label}</label>
     <div class="pw-wrap"><input id="${id}" type="password" dir="ltr" autocomplete="new-password">
@@ -3148,6 +3160,23 @@ function handleAct(act,val){
       });
       return;
     }
+    case 'doreset': {
+      const p1=(($('#rsPw')||{}).value||''), p2=(($('#rsPw2')||{}).value||'');
+      const e=$('#rsErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
+      if(e){e.style.display='none'}
+      if(p1.length<10)return fail(L('كلمة السر لازم ١٠ خانات عالاقل','The password must be at least 10 characters'));
+      if(p1!==p2)return fail(L('كلمتين السر ما متطابقتين','The two passwords do not match'));
+      api('/reset',{method:'POST',auth:false,body:{token:S.resetTok,password:p1}}).then(r=>{
+        if(r.ok&&r.data&&r.data.token){
+          SS.set(SESS,r.data.token);
+          if(r.data.role==='platform')SS.set('sofra:role:platform','platform');
+          $('#app').innerHTML='<div class="gate"><div class="gate-card"><h2 style="font-size:20px">'+L('تم','Done')+'</h2><p class="sm muted" style="margin-top:8px">'+L('كلمة السر تغيّرت وسجّلنا دخولك.','The password is changed and you are signed in.')+'</p><a class="btn btn-primary btn-block" style="margin-top:14px" href="'+location.pathname+'?r=abou-khalil&v=admin">'+L('افتح لوحة المنصة','Open the platform dashboard')+'</a></div></div>';
+          return;
+        }
+        fail(L('الرابط غير صالح أو منتهي. اطلب رابط جديد.','This link is invalid or expired. Ask for a new one.'));
+      });
+      return;
+    }
     case 'platout': { api('/auth/logout',{method:'POST',body:{}}).then(()=>{}); SS.del(SESS); SS.del('sofra:role:platform'); S.role=''; location.href=location.pathname+'?r='+(S.slug||'abou-khalil')+'&v=admin'; return }
     case 'impersonate': {
       api('/admin/impersonate',{method:'POST',body:{rest:val}}).then(r=>{
@@ -3431,6 +3460,7 @@ async function boot(){
   applySprite();
   const q=new URLSearchParams(location.search);
   if(q.get('v')==='setup'){ S.view='setup'; renderSetup(); return }
+  if(q.get('reset')){ S.view='reset'; S.resetTok=String(q.get('reset')||''); renderReset(); return }
   S.slug=q.get('r')||'';
   let entry=REG.restaurants.find(r=>r.slug===S.slug);
   if(!entry && S.slug){
