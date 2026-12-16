@@ -2427,7 +2427,8 @@ function renderGate(){
 }
 const CCY_DP=code=>({LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]!=null?{LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]:2);
 function refreshMenu(){
-  return api('/menu?rest='+encodeURIComponent(S.slug),{auth:false}).then(r=>{
+  /* send the session when we have one: the owner's copy carries the coupon codes, a customer's does not */
+  return api('/menu?rest='+encodeURIComponent(S.slug)).then(r=>{
     if(r.ok&&r.data&&r.data.menu){ S.menu=r.data.menu; if(r.data.money)S.money=r.data.money; LS.set(keyOf('menu'),r.data.menu); }
     if(S.view==='admin')renderAdmin(); else if(S.view==='platform')renderPlatform();
     return r.ok;
