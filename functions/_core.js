@@ -164,6 +164,30 @@ async function handle(req, env){
 
   if (p === '/setup/status' && m === 'GET') return J({open: await setupOpen()}, 200, req);
 
+  /* ---- one-time password reset link: the token alone decides, nothing reveals a username ---- */
+  if (p === '/reset/check' && m === 'GET'){
+    const tok = String(u.searchParams.get('token')||'').trim();
+    const row = tok ? await db.prepare('SELECT user_id,exp,used FROM resets WHERE tok=?').bind(tok).first() : null;
+    const ok = !!(row && !row.used && Number(row.exp) > Date.now());
+    return J({ok}, ok ? 200 : 404, req);
+  }
+  if (p === '/reset' && m === 'POST'){
+    const b = await req.json().catch(()=>null) || {};
+    const tok = String(b.token||'').trim(), pw = String(b.password||'');
+    const row = tok ? await db.prepare('SELECT user_id,exp,used FROM resets WHERE tok=?').bind(tok).first() : null;
+    if (!row || row.used || Number(row.exp) <= Date.now()) return J({error:'token'}, 400, req);
+    if (pw.length < 10) return J({error:'password'}, 400, req);
+    const usr = await db.prepare('SELECT id,rest,role,username,active FROM users WHERE id=?').bind(row.user_id).first();
+    if (!usr || !usr.active) return J({error:'token'}, 400, req);
+    await db.prepare('UPDATE users SET pw=? WHERE id=?').bind(await hashPw(pw), usr.id).run();
+    await db.prepare('DELETE FROM resets WHERE tok=?').bind(tok).run();
+    await db.prepare('DELETE FROM resets WHERE user_id=?').bind(usr.id).run();
+    await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(usr.id).run();
+    const stok = rnd(24), exp = Date.now() + 12*3600*1000;
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp,user_id) VALUES(?,?,?,?,?)').bind(stok, usr.rest||'', usr.role, exp, usr.id).run();
+    return J({ok:true, token:stok, role:usr.role, rest:usr.rest||null, exp}, 200, req);
+  }
+
   if (p === '/setup' && m === 'POST'){
     if (!(await setupOpen())) return J({error:'closed'}, 404, req);
     const b = await req.json().catch(()=>null) || {};
