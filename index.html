@@ -740,6 +740,7 @@ article.order.flash{animation:ordflash 2.4s ease}
 @page rcpt{size:80mm auto;margin:3mm}
 @media print{
   body.printing{background:#fff!important}
+  body.printing > *:not(#rcpt){display:none!important}
   body.printing #app,body.printing .tabbar,body.printing #toast,body.printing .sheet-wrap{display:none!important}
   body.printing #rcpt{display:block!important;page:rcpt;width:auto}
 }
@@ -2606,7 +2607,19 @@ function printReceipt(id){
   el.setAttribute('dir', S.lang==='ar'?'rtl':'ltr');
   el.innerHTML=receiptInner(o);
   document.body.classList.add('printing');
-  const done=function(){ document.body.classList.remove('printing'); window.removeEventListener('afterprint',done) };
+  /* the paper has to be exactly as tall as the receipt, or the print dialog falls back to A4/Letter.
+     Chrome rejects "80mm auto", so measure the receipt and hand it a real height. */
+  let ps=document.getElementById('rcptPage');
+  if(!ps){ ps=document.createElement('style'); ps.id='rcptPage'; document.head.appendChild(ps) }
+  let hmm=160;
+  try{
+    el.style.cssText='display:block;position:absolute;left:-10000px;top:0;width:74mm';
+    const hpx=el.getBoundingClientRect().height;
+    el.style.cssText='';
+    if(hpx>0)hmm=Math.max(40,Math.ceil(hpx*25.4/96)+8);
+  }catch(e){ el.style.cssText='' }
+  ps.textContent='@page{size:80mm '+hmm+'mm;margin:3mm}';
+  const done=function(){ document.body.classList.remove('printing'); const s=document.getElementById('rcptPage'); if(s)s.remove(); window.removeEventListener('afterprint',done) };
   window.addEventListener('afterprint',done);
   setTimeout(function(){ try{ window.print() }catch(e){ done() } },80);
 }
