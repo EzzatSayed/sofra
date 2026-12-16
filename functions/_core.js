@@ -628,7 +628,7 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    const rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
     return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
