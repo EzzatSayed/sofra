@@ -1361,9 +1361,11 @@ function modsIn(text){
     if(isNeg||isPos){
       const target=[]; let j=i+1;
       while(j<t.length){
-        const nx=anorm(t[j]);
-        if(NEGW.has(nx)||POSW.has(nx)||['و','مع','ويا','and','with','بس','خلص','please'].includes(nx))break;
-        target.push(t[j]==='the'?'':t[j]); j++;
+        const raw=t[j], nx=anorm(raw);
+        if(NEGW.has(nx)||POSW.has(nx)||['و','مع','ويا','and','with','بس','خلص','please','وكمان','كمان','plus'].includes(nx))break;
+        /* a glued "و" starts a new item: "بلا ثوم وكمان عيران" is garlic then ayran */
+        if(raw.length>2&&raw[0]==='و'&&(matchDish(raw.slice(1))||/^و(كمان|مع)$/.test(raw)))break;
+        target.push(raw==='the'?'':raw); j++;
       }
       if(target.filter(Boolean).length){mods.push((isNeg?'بدون ':'زيادة ')+target.filter(Boolean).join(' '));i=j-1;continue}
     }
@@ -1709,12 +1711,15 @@ const AI={
       const picked=[],seen={};
       segs.forEach(sg=>{
         const hit=matchDish(sg); if(!hit||seen[hit.id])return;
-        seen[hit.id]=1; picked.push({it:hit,q:qtyIn(sg)||1});
+        seen[hit.id]=1;
+        const mdSeg=modsIn(sg);
+        /* the note belongs to the item it was said about, never to the whole sentence */
+        picked.push({it:hit,q:qtyIn(mdSeg.rest||sg)||qtyIn(sg)||1,note:mdSeg.mods.join(' · ')});
       });
       if(picked.length>1){
         const gone=picked.filter(x=>x.it.available===false);
         if(gone.length){say(L(`${esc(nameOf(gone[0].it))} خلص اليوم — بتحب تشوف شي تاني؟`,`${esc(nameOf(gone[0].it))} is sold out today — want something else?`),cats);return}
-        picked.forEach(x=>addToCart(x.it.id,x.q,note||''));
+        picked.forEach(x=>addToCart(x.it.id,x.q,cleanNote(x.note||'',x.it)));
         S.aiLast=picked[picked.length-1].it.id;
         say(L('زدتلك '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join('، ')+'. بتحب تزيد شي؟',
               'Added '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join(', ')+'. Anything else?'));return
@@ -2157,7 +2162,6 @@ function payBlockHTML(m){
         ${p.on?(p.id===sel?`<span class="pay-tick">${ICON('check',16)}</span>`:''):`<span class="pay-soon">${L('قريباً','soon')}</span>`}
       </button>`).join('')}</div>
     ${!payReady(m)?`<div class="tiny" style="color:#8e2e1c;margin-top:8px">${L('المطعم ما فعّل طريقة دفع بعد — ما فيك تأكد الطلب.','This restaurant has not enabled a payment method yet.')}</div>`:''}
-    ${note?`<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>`:''}
   </div>`;
 }
 function paySheetHTML(o){
