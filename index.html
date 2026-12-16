@@ -811,8 +811,39 @@ const CUR={
   JOD:{sym:'د.أ',dp:2,pos:'post'}, EGP:{sym:'ج.م',dp:2,pos:'post'}, IQD:{sym:'ع.د',dp:0,pos:'post'},
   SYP:{sym:'ل.س',dp:0,pos:'post'}, MAD:{sym:'د.م',dp:2,pos:'post'}, TND:{sym:'د.ت',dp:3,pos:'post'},
   DZD:{sym:'د.ج',dp:2,pos:'post'}, LYD:{sym:'د.ل',dp:2,pos:'post'}, YER:{sym:'ر.ي',dp:0,pos:'post'},
-  ILS:{sym:'₪',dp:2,pos:'pre'}, GBP:{sym:'£',dp:2,pos:'pre'}
+  ILS:{sym:'₪',dp:2,pos:'pre'}, GBP:{sym:'£',dp:2,pos:'pre'},
+  TRY:{sym:'₺',dp:2,pos:'post'}, CAD:{sym:'C$',dp:2,pos:'pre'}, AUD:{sym:'A$',dp:2,pos:'pre'},
+  CHF:{sym:'CHF',dp:2,pos:'post'}, SEK:{sym:'kr',dp:2,pos:'post'}, NOK:{sym:'kr',dp:2,pos:'post'},
+  DKK:{sym:'kr',dp:2,pos:'post'}, PLN:{sym:'zł',dp:2,pos:'post'}, RUB:{sym:'₽',dp:2,pos:'post'},
+  INR:{sym:'₹',dp:2,pos:'pre'}, PKR:{sym:'₨',dp:0,pos:'post'}, CNY:{sym:'¥',dp:2,pos:'pre'},
+  JPY:{sym:'¥',dp:0,pos:'pre'}, KRW:{sym:'₩',dp:0,pos:'pre'}, BRL:{sym:'R$',dp:2,pos:'pre'},
+  MXN:{sym:'MX$',dp:2,pos:'pre'}, ZAR:{sym:'R',dp:2,pos:'pre'}, NGN:{sym:'₦',dp:0,pos:'pre'},
+  KES:{sym:'KSh',dp:0,pos:'post'}, GHS:{sym:'₵',dp:2,pos:'pre'}, XOF:{sym:'CFA',dp:0,pos:'post'},
+  XAF:{sym:'FCFA',dp:0,pos:'post'}, AOA:{sym:'Kz',dp:0,pos:'post'}
 };
+/* one currency per country */
+const CCY={LB:'LBP',SA:'SAR',AE:'AED',QA:'QAR',KW:'KWD',BH:'BHD',OM:'OMR',JO:'JOD',EG:'EGP',IQ:'IQD',SY:'SYP',
+  MA:'MAD',TN:'TND',DZ:'DZD',LY:'LYD',YE:'YER',PS:'ILS',TR:'TRY',FR:'EUR',DE:'EUR',ES:'EUR',IT:'EUR',NL:'EUR',
+  BE:'EUR',AT:'EUR',PT:'EUR',IE:'EUR',GR:'EUR',FI:'EUR',GB:'GBP',US:'USD',CA:'CAD',AU:'AUD',SE:'SEK',NO:'NOK',
+  DK:'DKK',CH:'CHF',PL:'PLN',RU:'RUB',IN:'INR',PK:'PKR',CN:'CNY',JP:'JPY',KR:'KRW',BR:'BRL',MX:'MXN',ZA:'ZAR',
+  NG:'NGN',KE:'KES',CI:'XOF',SN:'XOF',ML:'XOF',BF:'XOF',CM:'XAF',GA:'XAF',TD:'XAF',CG:'XAF',AO:'AOA',GH:'GHS'};
+const COUNTRY_NAME={
+  LB:['لبنان','Lebanon'],SA:['السعودية','Saudi Arabia'],AE:['الإمارات','United Arab Emirates'],QA:['قطر','Qatar'],
+  KW:['الكويت','Kuwait'],BH:['البحرين','Bahrain'],OM:['عمان','Oman'],JO:['الأردن','Jordan'],EG:['مصر','Egypt'],
+  IQ:['العراق','Iraq'],SY:['سوريا','Syria'],PS:['فلسطين','Palestine'],MA:['المغرب','Morocco'],TN:['تونس','Tunisia'],
+  DZ:['الجزائر','Algeria'],LY:['ليبيا','Libya'],YE:['اليمن','Yemen'],TR:['تركيا','Turkey'],FR:['فرنسا','France'],
+  DE:['ألمانيا','Germany'],ES:['إسبانيا','Spain'],IT:['إيطاليا','Italy'],NL:['هولندا','Netherlands'],
+  BE:['بلجيكا','Belgium'],AT:['النمسا','Austria'],PT:['البرتغال','Portugal'],IE:['إيرلندا','Ireland'],
+  GR:['اليونان','Greece'],FI:['فنلندا','Finland'],GB:['بريطانيا','United Kingdom'],US:['أمريكا','United States'],
+  CA:['كندا','Canada'],AU:['أستراليا','Australia'],SE:['السويد','Sweden'],NO:['النرويج','Norway'],
+  DK:['الدنمارك','Denmark'],CH:['سويسرا','Switzerland'],PL:['بولندا','Poland'],RU:['روسيا','Russia'],
+  IN:['الهند','India'],PK:['باكستان','Pakistan'],CN:['الصين','China'],JP:['اليابان','Japan'],KR:['كوريا الجنوبية','South Korea'],
+  BR:['البرازيل','Brazil'],MX:['المكسيك','Mexico'],ZA:['جنوب أفريقيا','South Africa'],NG:['نيجيريا','Nigeria'],
+  KE:['كينيا','Kenya'],CI:['ساحل العاج','Ivory Coast'],SN:['السنغال','Senegal'],ML:['مالي','Mali'],BF:['بوركينا فاسو','Burkina Faso'],
+  CM:['الكاميرون','Cameroon'],GA:['الغابون','Gabon'],TD:['تشاد','Chad'],CG:['الكونغو','Congo'],AO:['أنغولا','Angola'],GH:['غانا','Ghana']
+};
+const cName=cc=>{const n=COUNTRY_NAME[cc];return n?(S.lang==='ar'?n[0]:n[1]):cc};
+const countryOptions=sel=>Object.keys(COUNTRY_NAME).map(cc=>`<option value="${cc}"${cc===sel?' selected':''}>${esc(cName(cc))} · ${CCY[cc]}</option>`).join('');
 function fmtNum(v,dp,lang){
   const loc='en-US';
   try{return new Intl.NumberFormat(loc,{minimumFractionDigits:dp,maximumFractionDigits:dp}).format(v)}catch(e){return String(v)}
@@ -822,8 +853,41 @@ function fmtCur(v,code,lang){
   const n=fmtNum(v,c.dp,lang);
   return c.pos==='pre'?c.sym+n:n+' '+c.sym;
 }
-const priceBase=(v,menu,lang)=>fmtCur(v,menu.currency.code,lang);
-const priceAlt=(v,menu,lang)=>menu.secondary&&menu.secondary.enabled?fmtCur(v*menu.secondary.rate,menu.secondary.code,lang):'';
+/* money: prices stay stored in the menu's own base; every display converts to the
+   restaurant's currency, whose rate is the daily one unless the owner set his own. */
+function moneyCodeNow(){
+  if(S.money&&S.money.code)return S.money.code;
+  const m=S.menu||{};
+  if(m.money&&m.money.code)return m.money.code;
+  return (m.currency&&m.currency.code)||'USD';
+}
+function moneyRate(){
+  if(S.money&&Number(S.money.rate)>0)return Number(S.money.rate);
+  const m=(S.menu&&S.menu.money)||null;
+  if(m&&m.src==='owner'&&Number(m.rate)>0)return Number(m.rate);
+  return 0;
+}
+function toUsd(v){
+  const m=S.menu||{}, base=(m.currency&&m.currency.code)||'USD', val=Number(v)||0;
+  if(base==='USD')return val;
+  if(m.secondary&&m.secondary.enabled&&m.secondary.code==='USD'&&Number(m.secondary.rate)>0)return val*Number(m.secondary.rate);
+  const r=moneyRate();
+  return r>0?val/r:val;
+}
+function convTo(v,code){
+  const m=S.menu||{}, base=(m.currency&&m.currency.code)||'USD', val=Number(v)||0;
+  if(!code||code===base)return val;
+  const usd=toUsd(val);
+  if(code==='USD')return usd;
+  const r=moneyRate();
+  return r>0?usd*r:usd;
+}
+const priceBase=(v,menu,lang)=>{const code=moneyCodeNow();return fmtCur(convTo(v,code),code,lang)};
+const priceAlt=(v,menu,lang)=>{
+  const code=moneyCodeNow();
+  if(code!=='USD'){const usd=convTo(v,'USD');return usd>0?fmtCur(usd,'USD',lang):''}
+  return menu.secondary&&menu.secondary.enabled?fmtCur(v*menu.secondary.rate,menu.secondary.code,lang):'';
+};
 
 /* ---------- restaurant-local time ---------- */
 const COUNTRY_TZ={LB:'Asia/Beirut',AE:'Asia/Dubai',SA:'Asia/Riyadh',QA:'Asia/Qatar',KW:'Asia/Kuwait',
@@ -1229,8 +1293,8 @@ function zonePairs(){
   return ar.map((a,i)=>({ar:a,en:en[i]||''}));
 }
 function zoneList(){return zonePairs().map(p=>S.lang==='ar'?p.ar:(p.en||p.ar))}
-function areaPairs(){const m=S.menu; if(m&&m.areas&&m.areas.length)return m.areas.map(a=>typeof a==='string'?{ar:a,en:a}:{ar:a.ar||'',en:a.en||a.ar||''}); return zonePairs()}
-function areaLabel(p){return S.lang==='ar'?p.ar:(p.en||p.ar)}
+function areaPairs(){const m=S.menu; if(m&&m.areas&&m.areas.length)return m.areas.map(a=>typeof a==='string'?{ar:a,en:a}:{ar:a.ar||a.en||'',en:a.en||a.ar||''}).filter(p=>p.ar||p.en); return zonePairs()}
+function areaLabel(p){return S.lang==='ar'?(p.ar||p.en||''):(p.en||p.ar||'')}
 function areaDisp(v){if(!v)return ''; const p=areaPairs().find(x=>x.ar===v||x.en===v); return p?areaLabel(p):v}
 const ZONE_SKIP=new Set(['توصيل','دليفري','رسوم','طلب','طلبية','منيو','سلتي','delivery','fee','order','منطقه','areas'].map(x=>anorm(x)));
 function zoneAsk(text){
@@ -2128,6 +2192,14 @@ function renderGate(){
   const i=$('#code'); if(i){i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('login')})}
   const p=$('#guPw'); if(p)p.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('loginuser')});
 }
+const CCY_DP=code=>({LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]!=null?{LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]:2);
+function refreshMenu(){
+  return api('/menu?rest='+encodeURIComponent(S.slug),{auth:false}).then(r=>{
+    if(r.ok&&r.data&&r.data.menu){ S.menu=r.data.menu; if(r.data.money)S.money=r.data.money; LS.set(keyOf('menu'),r.data.menu); }
+    if(S.view==='admin')renderAdmin(); else if(S.view==='platform')renderPlatform();
+    return r.ok;
+  });
+}
 function renderSetup(){
   document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
@@ -2174,11 +2246,13 @@ function renderPlatform(){
   const orders=S.platOrders||[];
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const todayOrders=orders.filter(o=>String(o.day)===today);
-  const sumByCur=list=>{ const m={}; list.forEach(o=>{ const c=o.cur||''; m[c]=(m[c]||0)+(Number(o.total)||0) }); const ks=Object.keys(m); return ks.length? ks.map(c=>Math.round(m[c]).toLocaleString('en-US')+' '+c).join(' · ') : '0'; };
-  const todaySales=sumByCur(todayOrders);
+  /* platform totals are one figure in the dollar base: restaurants no longer share a currency */
+  const sumUsd=list=>{ const t=list.reduce((a,o)=>a+(Number(o.usd!=null?o.usd:o.total)||0),0); return Math.round(t*100)/100; };
+  const usdText=v=>'$'+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const todaySales=usdText(sumUsd(todayOrders));
   const weekAgo=Date.now()-7*86400000;
   const weekOrders=orders.filter(o=>Number(o.at)>=weekAgo);
-  const weekSales=sumByCur(weekOrders);
+  const weekSales=usdText(sumUsd(weekOrders));
   $('#app').innerHTML=`<div class="plat"><main class="plat-main">
     <div class="dash-head"><h1>${L('لوحة المنصة','Platform')}</h1><div class="spacer"></div>
       <button class="btn btn-ghost btn-sm" data-act="platout">${t('logout')}</button></div>
@@ -2226,6 +2300,9 @@ function renderPlatform(){
         <div class="field"><label for="nrFee">${L('بدل التوصيل','Delivery fee')}</label><input id="nrFee" dir="ltr" inputmode="decimal" value="0"></div>
         <div class="field"><label for="nrCur">${L('العملة','Currency')}</label><select id="nrCur"><option value="LBP">LBP</option><option value="USD">USD</option></select></div>
       </div>
+      <div class="field"><label for="nrCountry">${L('بلد المطعم','Restaurant country')}</label>
+        <select id="nrCountry" data-act="nrcountry">${countryOptions('LB')}</select>
+        <div class="tiny muted" id="nrCcyNote">${L('العملة بتتبع البلد','The currency follows the country')}: <strong id="nrCcy">LBP</strong></div></div>
       <div class="field"><label for="nrAreas">${L('مناطق التوصيل (عربي=English، افصل بفاصلة)','Delivery areas (Arabic=English, comma separated)')}</label><input id="nrAreas" value="طرابلس=Tripoli، الميناء=El Mina، أبو سمرا=Abou Samra، القبة=Qobbeh، التل=Zahriyeh"></div>
       <div class="tiny muted" style="margin-bottom:8px">${L('الزبون بيختار منطقته من هاللائحة وقت الطلب. بتقدر تعدّلها بعدين من إعدادات المطعم.','The customer picks their area from this list at checkout. The owner can edit it later in Settings.')}</div>
       <div class="field-2">
@@ -2249,7 +2326,7 @@ function renderPlatform(){
       <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
     </div>`:''}
     ${tab==='orders'?`<div class="card"><div class="card-head"><h2>${L('آخر الطلبات','Recent orders')}</h2></div>
-      ${orders.length?orders.map(o=>`<div class="u-row"><div class="col" style="gap:0;flex:1 1 130px"><div class="b sm">${esc(o.rest_name||o.rest)} · #${o.no}</div><div class="tiny muted">${esc(o.name||'')} · ${esc(o.phone||'')} · ${esc(o.day||'')}</div></div><div class="spacer"></div><div class="b sm">${(Number(o.total)||0).toLocaleString('en-US')} ${esc(o.cur||'')}</div><div class="tiny muted">${esc(o.status||'')}</div></div>`).join(''):`<div class="sm muted">${L('ما في طلبات','No orders yet')}</div>`}
+      ${orders.length?orders.map(o=>`<div class="u-row"><div class="col" style="gap:0;flex:1 1 130px"><div class="b sm">${esc(o.rest_name||o.rest)} · #${o.no}</div><div class="tiny muted">${esc(o.name||'')} · ${esc(o.phone||'')} · ${esc(o.day||'')}</div></div><div class="spacer"></div><div class="b sm">${fmtCur(Number(o.total_disp!=null?o.total_disp:o.total)||0, o.cur_disp||o.cur||'USD', S.lang)}</div><div class="tiny muted">${esc(o.status||'')}</div></div>`).join(''):`<div class="sm muted">${L('ما في طلبات','No orders yet')}</div>`}
     </div>`:''}
     ${tab==='nums'?`<div class="stats">
       <div class="stat"><div class="k">${L('المطاعم','Restaurants')}</div><div class="v">${rows.length}</div></div>
@@ -2791,8 +2868,26 @@ function viewSettings(){
     <input type="file" id="imgPick" accept="image/*" style="display:none">
   </div>
   <div class="card" style="margin-top:12px">
+    <div class="card-head"><h2>${L('العملة','Currency')}</h2></div>
+    ${(()=>{const MN=S.money||{};const cc=(m.country||'').toUpperCase();const code=MN.code||CCY[cc]||(m.currency&&m.currency.code)||'USD';
+      const auto=Number(MN.autoRate||0);const mine=MN.src==='owner'?Number(MN.rate||0):0;
+      const when=MN.at?new Date(MN.at).toLocaleString('en-GB',{timeZone:TZ(),day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+      const srcTxt=MN.src==='owner'?L('سعرك','your rate'):(MN.src==='stale'?L('آخر سعر محفوظ (تعذّر التحديث)','last saved rate (refresh failed)'):(MN.src==='auto'?L('تلقائي، بيتحدّث كل يوم','automatic, refreshed daily'):L('غير متوفر بعد','not available yet')));
+      return `<div class="field"><label for="ccyCountry">${L('بلد المطعم','Restaurant country')}</label>
+        <select id="ccyCountry" data-act="savecountry">${countryOptions(cc)}</select></div>
+      <div class="tiny muted" style="margin:-4px 0 10px">${L('العملة بتتبع البلد','The currency follows the country')}: <strong>${esc(code)}</strong> · ${L('الأسعار محفوظة بالدولار وما بتتغيّر لما تبدّل العملة','prices stay stored in the dollar base and are not rewritten when the currency changes')}</div>
+      <div class="field"><label>${L('سعر الصرف التلقائي','Automatic rate')}</label>
+        <div class="tiny" style="padding:8px 0">1 USD = <strong>${auto?fmtNum(auto,CCY_DP(code),'en'):'—'}</strong> ${esc(code)} <span class="muted">· ${esc(srcTxt)}${when?' · '+esc(when):''}</span></div></div>
+      <div class="field"><label for="ccyRate">${L('سعرك أنت (اختياري)','Your own rate (optional)')}</label>
+        <input id="ccyRate" dir="ltr" inputmode="decimal" value="${mine||''}" placeholder="${auto?String(auto):''}">
+        <div class="tiny muted">${L('إذا كتبت سعرك، بينحسب هو بدل التلقائي.','If you type your own rate it is used instead of the automatic one.')}${mine?' · '+L('سعرك الحالي','your current rate')+': '+fmtNum(mine,CCY_DP(code),'en'):''}</div></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-primary btn-sm" data-act="saverate">${L('احفظ سعري','Save my rate')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="clearrate">${L('رجّع للتلقائي','Back to automatic')}</button></div>`})()}
+  </div>
+  <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>${L('مناطق التوصيل','Delivery areas')}</h2></div>
-    <div class="tiny muted" style="margin-bottom:8px">${L('كل منطقة إلها اسم عربي واسم إنجليزي. الزبون بيشوف الاسم حسب لغة الصفحة، فما بيطلع اسم عربي بالنسخة الإنجليزية.','Every area has an Arabic name and an English one. The customer sees the name that matches the page language, so no Arabic name shows up in the English version.')}</div>
+    <div class="tiny muted" style="margin-bottom:8px">${L('اكتب اسم المنطقة بالعربي أو بالإنجليزي أو التنين — المطلوب اسم واحد عالاقل. الزبون بيشوف الاسم حسب لغة الصفحة، وإذا ناقص اسم بينعرض الاسم التاني بداله.','Type an area name in Arabic, in English, or both — at least one is required. The customer sees the name for the page language, and if one is missing the other is shown instead.')}</div>
     <div id="areasRows">${(m.areas||[]).map((a,i)=>{const ar=typeof a==='string'?a:(a.ar||'');const en=typeof a==='string'?'':(a.en||'');return `<div class="area-row" data-row="${i}" style="display:flex;gap:6px;margin-bottom:6px">
         <input class="ar-in" value="${esc(ar)}" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}">
         <input class="en-in" dir="ltr" value="${esc(en)}" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}">
@@ -3038,12 +3133,14 @@ function handleAct(act,val){
         const ar=((r.querySelector('.ar-in')||{}).value||'').trim();
         const en=((r.querySelector('.en-in')||{}).value||'').trim();
         if(!ar && !en) return;
-        let use=en;
-        if(!use){ const p=cur.find(x=>x.ar===ar); if(p&&p.en) use=p.en; }
-        if(!ar || !use){ if(!missing) missing=ar||en; return; }
-        out.push({ar, en:use});
+        const p=cur.find(x=>(ar&&x.ar===ar)||(!ar&&en&&x.en===en));
+        let useAr=ar, useEn=en;
+        if(!useAr&&p&&p.ar) useAr=p.ar;
+        if(!useEn&&p&&p.en) useEn=p.en;
+        if(!useAr && !useEn){ if(!missing) missing=ar||en; return; }
+        out.push({ar:useAr, en:useEn});
       });
-      if(missing){ toast(L('كل منطقة بتحتاج اسم عربي واسم إنجليزي — ناقص: ','Every area needs an Arabic name and an English one — missing: ')+missing); return; }
+      if(missing){ toast(L('كل منطقة بتحتاج اسم واحد عالاقل — ناقص: ','Every area needs at least one name — missing: ')+missing); return; }
       API.saveMenu(d=>{ d.areas=out }).then(ok=>{ if(ok){ toast(L('انحفظت المناطق','Areas saved')); renderAdmin(); } }); return; }
     case 'addarea': {
       const box=$('#areasRows'); if(!box) return;
@@ -3101,12 +3198,17 @@ function handleAct(act,val){
         if(r.status===409){ const d=r.data||{}; toast(L('في '+d.orders+' طلب و'+d.users+' مستخدم — أكّد الحذف','Has '+d.orders+' orders and '+d.users+' users — confirm to delete')); return }
         toast(L('ما زبط','That did not work'));
       }); return; }
+    case 'nrcountry': {
+      const cc=(($('#nrCountry')||{}).value||'LB').toUpperCase();
+      const el=document.getElementById('nrCcy'); if(el)el.textContent=CCY[cc]||'USD';
+      const sel=document.getElementById('nrCur'); if(sel){ const want=CCY[cc]==='LBP'?'LBP':'USD'; if([...sel.options].some(o=>o.value===want))sel.value=want; }
+      return; }
     case 'platnewrest': {
       const v=id=>((document.getElementById(id)||{}).value||'').trim();
       const e=document.getElementById('nrErr'); const fail=m=>{if(e){e.textContent=m;e.style.display='block'}};
       if(e)e.style.display='none';
       const body={name_ar:v('nrAr'), name_en:v('nrEn'), slug:v('nrSlug').toLowerCase(), phone:v('nrPhone'), fee:Number(v('nrFee'))||0,
-        cur_base:v('nrCur'), cur_display:v('nrCur')==='LBP'?'USD':'LBP', username:v('nrUser'), password:(document.getElementById('nrPw')||{}).value||'', areas:v('nrAreas')};
+        country:v('nrCountry')||'LB', cur_base:v('nrCur'), cur_display:v('nrCur')==='LBP'?'USD':'LBP', username:v('nrUser'), password:(document.getElementById('nrPw')||{}).value||'', areas:v('nrAreas')};
       if(!body.name_ar&&!body.name_en)return fail(L('اكتب اسم المطعم','Give the restaurant a name'));
       if(!/^[a-z0-9-]{2,32}$/.test(body.slug))return fail(L('الرابط لازم حروف إنكليزية صغيرة وأرقام و-','The link needs lowercase letters, digits and dashes'));
       if(body.username && body.password.length<8)return fail(L('كلمة السر لازم ٨ خانات عالاقل','The password must be at least 8 characters'));
@@ -3160,6 +3262,20 @@ function handleAct(act,val){
       });
       return;
     }
+    case 'savecountry': {
+      const v=(($('#ccyCountry')||{}).value||'').toUpperCase(); if(!v)return;
+      API.saveMenu(d=>{ d.country=v }).then(ok=>{ if(ok){ toast(L('العملة صارت '+(CCY[v]||''),'Currency is now '+(CCY[v]||''))); refreshMenu(); } });
+      return; }
+    case 'saverate': {
+      const raw=(($('#ccyRate')||{}).value||'').trim();
+      if(!raw){ toast(L('اكتب سعرك أولاً','Type your rate first')); return; }
+      const r=Number(raw);
+      if(!(r>0)){ toast(L('السعر لازم يكون رقم أكبر من صفر','The rate must be a number above zero')); return; }
+      API.saveMenu(d=>{ d.money={rate:r} }).then(ok=>{ if(ok){ toast(L('انحفظ سعرك','Your rate is saved')); refreshMenu(); } });
+      return; }
+    case 'clearrate': {
+      API.saveMenu(d=>{ d.money={clear:true} }).then(ok=>{ if(ok){ toast(L('رجعنا للسعر التلقائي','Back to the automatic rate')); refreshMenu(); } });
+      return; }
     case 'doreset': {
       const p1=(($('#rsPw')||{}).value||''), p2=(($('#rsPw2')||{}).value||'');
       const e=$('#rsErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
@@ -3432,6 +3548,7 @@ async function loadMenuFor(entry){
   const seed=SEEDS[S.slug]?clone(SEEDS[S.slug]):null;
   const local=LS.get(keyOf('menu'),null);
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+  if(r.ok&&r.data&&r.data.money)S.money=r.data.money;
   const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
   if(remote&&r.data.at&&(!remote.at||r.data.at>remote.at))remote.at=r.data.at;
   if(remote)LS.set(keyOf('menu'),remote);
