@@ -1706,7 +1706,7 @@ const AI={
     }
 
     /* ---- one sentence, several dishes ---- */
-    const segs=segments(body);
+    const segs=segments(raw);
     if(segs.length>1){
       const picked=[],seen={};
       segs.forEach(sg=>{
