@@ -359,13 +359,15 @@ async function handle(req, env){
     if (!nmAr && !nmEn) return J({error:'name'}, 400, req);
     const exists = await db.prepare('SELECT rest FROM menus WHERE rest=?').bind(slug).first();
     if (exists) return J({error:'taken'}, 409, req);
-    const cur = String(b.cur_base||'LBP').toUpperCase().slice(0,6);
-    const cur2 = String(b.cur_display||'USD').toUpperCase().slice(0,6);
+    /* the country decides the money: no separate currency picker on the create form */
+    const cur = String(b.cur_base || moneyCode(String(b.country||'LB'), 'LBP')).toUpperCase().slice(0,6);
+    const cur2 = String(b.cur_display || (cur==='USD' ? 'LBP' : 'USD')).toUpperCase().slice(0,6);
     const fee = Math.max(0, Number(b.fee)||0);
     const now = Date.now();
     const menu = {slug, name_ar:nmAr||nmEn, name_en:nmEn||nmAr, tagline_ar:'', tagline_en:'',
       area_ar:'', area_en:'', phone:String(b.phone||''), openHour:10, closeHour:23,
-      hours_ar:'', hours_en:'', currency:{code:cur,dp:cur==='LBP'?0:2}, secondary:{code:cur2,dp:cur2==='LBP'?0:2},
+      hours_ar:'', hours_en:'', currency:{code:cur,dp:(CURDP[cur]!=null?CURDP[cur]:2)}, secondary:{code:cur2,dp:(CURDP[cur2]!=null?CURDP[cur2]:2)},
+      priceModel:'own',
       delivery:{fee:fee, time_ar:'', time_en:'', zone_ar:'', zone_en:''},
       payment_ar:'', payment_en:'', orderPrefix:slug.slice(0,2).toUpperCase(),
       country: String(b.country||'LB').toUpperCase().slice(0,2),
