@@ -732,7 +732,7 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,no,day,at,status,total,cur,pay,paid FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
     return r ? J({order:r}, 200, req) : J({error:'auth'}, 401, req);
   }
   return J({error:'notfound'}, 404, req);
