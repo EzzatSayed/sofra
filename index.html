@@ -1580,7 +1580,10 @@ const AI={
        Arabic keeps substring matching, because prefixes and suffixes ride on the word. */
     const has=(...ws)=>ws.some(w=>{
       const s=squash(w); if(!s)return false;
-      if(/^[a-z0-9 ]+$/.test(s)&&s.length<=4) return new RegExp('(?:^| )'+s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: |$)').test(n);
+      const esc=s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      if(/^[a-z0-9 ]+$/.test(s)&&s.length<=4) return new RegExp('(?:^| )'+esc+'(?: |$)').test(n);
+      /* short Arabic words must start a word: "كم" inside "وكمان" is not a price question */
+      if(s.length<=3) return new RegExp('(?:^| )'+esc).test(n);
       return n.includes(s);
     });
     const md=modsIn(raw), body=md.rest||raw, note=md.mods.join(' · ');
