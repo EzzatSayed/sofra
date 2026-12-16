@@ -914,6 +914,25 @@ function convTo(v,code){
   const r=moneyRate();
   return r>0?usd*r:usd;
 }
+/* an amount stored in one currency, shown in the restaurant's current one.
+   Order history keeps the number and the currency it was placed in; only the display converts. */
+function convFrom(v,fromCur){
+  const val=Number(v)||0, disp=moneyCodeNow();
+  if(!fromCur||fromCur===disp)return val;
+  const rate=moneyRate(); if(!(rate>0))return val;
+  const usd=(fromCur==='USD')?val:val/rate;
+  return disp==='USD'?usd:usd*rate;
+}
+function normOrder(o){
+  if(!o||!o.cur||o.cur===moneyCodeNow())return o;
+  const f=x=>convFrom(x,o.cur);
+  o.total=f(o.total);
+  if(o.subtotal!=null)o.subtotal=f(o.subtotal);
+  if(o.fee!=null)o.fee=f(o.fee);
+  (o.lines||[]).forEach(l=>{ if(l.price!=null)l.price=f(l.price) });
+  o.currency=o.cur; o.cur=moneyCodeNow();
+  return o;
+}
 const priceBase=(v,menu,lang)=>{const code=moneyCodeNow();return fmtCur(convTo(v,code),code,lang)};
 const priceAlt=(v,menu,lang)=>{
   const code=moneyCodeNow();
@@ -1028,7 +1047,7 @@ async function loadOrders(){
   const list=(r.data&&r.data.orders)||[];
   const prev=S.orders||[];
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
-  S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
+  S.orders=list.map(o=>Object.assign(normOrder(o),{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
   if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0],fresh.length)}
   S.ordersSeen=true;
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
@@ -3771,7 +3790,7 @@ async function boot(){
 async function loadTracked(id,tok){
   const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
   if(!r.ok||!r.data||!r.data.order)return;
-  const o=r.data.order, m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
+  const o=normOrder(r.data.order), m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
   S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
     subtotal:Math.round((o.total-fee)*100)/100,fee:fee,lines:[],customer:{},lang:S.lang};
   renderTrack();
