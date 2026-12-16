@@ -590,14 +590,14 @@ async function handle(req, env){
     const clean = roundMenu(b.menu);
     if (prevRow){
       let pj = {}; try{ pj = JSON.parse(prevRow.json) }catch(e){}
-      if (b.menu.money !== undefined || b.menu.country !== undefined){
-        const patch = (b.menu.money && typeof b.menu.money==='object') ? b.menu.money : {};
-        const isPatch = patch.rate!==undefined || patch.clear || patch.auto || patch.follow || patch.code;
+      {
+        /* only an explicit money_op changes money; a round-tripped menu never pins or re-rates */
+        const patch = (b.menu.money_op && typeof b.menu.money_op==='object') ? b.menu.money_op : {};
         const country = String(b.menu.country || pj.country || '').toUpperCase().slice(0,2);
-        const mm = mergeMoney(pj.money, country, isPatch ? patch : {});
+        const mm = mergeMoney(pj.money, country, patch);
         if (!mm) return J({error:'rate'}, 400, req);
-        clean.country = country; clean.money = mm;
-      } else { if (pj.money) clean.money = pj.money; if (pj.country) clean.country = pj.country; }
+        clean.country = country; clean.money = mm; delete clean.money_op;
+      }
     }
     if (prevRow && b.menu.areas !== undefined){
       let prevAreas = [];
