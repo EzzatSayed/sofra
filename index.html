@@ -4263,7 +4263,15 @@ async function boot(){
   if(q.get('v')==='admin'){
     S.role=SS.get(keyOf('role'),'');
     { const tk=SS.get(SESS,'');
-      if(tk){ try{ const me=await api('/auth/me',{}); if(me.ok&&me.data&&me.data.role==='platform'){ S.role='platform'; S.view='platform'; SS.set('sofra:role:platform','platform'); renderPlatform(); return } }catch(e){} }
+      if(tk){ try{ const me=await api('/auth/me',{});
+        if(me.ok&&me.data){
+          if(me.data.role==='platform'){ S.role='platform'; S.view='platform'; SS.set('sofra:role:platform','platform'); renderPlatform(); return }
+          /* a session belongs to one restaurant: opening another restaurant's dashboard
+             address must not paint that restaurant's name over these orders */
+          const home=me.data.rest||'';
+          if(home && home!==S.slug){ location.replace(location.pathname+'?r='+encodeURIComponent(home)+'&v=admin'); return }
+        }
+      }catch(e){} }
     }
     S.view='admin'; renderAdmin(); if(S.role)subscribeOrders();
     return;
