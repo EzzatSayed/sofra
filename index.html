@@ -1778,7 +1778,28 @@ function removedNames(list){
   return list.map(l=>{const it=byId(l.id); const nm=it?(S.lang==='ar'?it.ar:(it.en||it.fr)):(S.lang==='ar'?l.ar:(l.en||l.fr));
     return nm||(S.lang==='ar'?'طبق ما عاد موجود':'a dish that is no longer on the menu')}).join('، ');
 }
-function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=m.delivery&&m.delivery.fee;const fee=(sub>0&&f!=null)?f:0;return{sub,fee,total:sub+fee,free:sub>0&&f==null}}
+function couponFind(code){
+  const want=String(code||'').trim().toUpperCase();
+  if(!want)return null;
+  const list=Array.isArray(S.menu.coupons)?S.menu.coupons:[];
+  return list.find(x=>String(x&&x.code||'').trim().toUpperCase()===want)||null;
+}
+/* the server prices the order; this is only what the customer sees before confirming */
+function couponCalc(){
+  const cp=S.coupon; if(!cp)return {discount:0,code:'',why:''};
+  const sub=cartSubtotal();
+  if(cp.active===false)return {discount:0,code:'',why:'off'};
+  if(cp.until&&now()>Number(cp.until))return {discount:0,code:'',why:'expired'};
+  const mn=Number(cp.min)||0;
+  if(mn>0&&sub<mn)return {discount:0,code:'',why:'min',min:mn};
+  const val=Math.max(0,Number(cp.value)||0);
+  const raw=(cp.kind==='amount')?val:sub*Math.min(100,val)/100;
+  const d=Math.min(sub,Math.round(raw*100)/100);
+  return {discount:d,code:String(cp.code||'').toUpperCase(),why:''};
+}
+function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=m.delivery&&m.delivery.fee;const fee=(sub>0&&f!=null)?f:0;
+  const cc=couponCalc(); const disc=cc.discount||0;
+  return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
 function feeText(m){const f=m.delivery&&m.delivery.fee;return priceBase((f==null||f==='')?0:f,m,S.lang)}
 
 
@@ -2190,7 +2211,13 @@ function renderCheckout(){
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
+          ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
           <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
+          <div class="row" style="gap:8px;margin-top:10px">
+            <input id="fCoupon" style="flex:1;text-transform:uppercase" placeholder="${L('رمز الخصم (اختياري)','Coupon code (optional)')}" value="${esc(S.couponInput||'')}" dir="ltr">
+            <button class="btn btn-ghost btn-sm" data-act="applycoupon">${L('طبّق','Apply')}</button>
+          </div>
+          ${S.couponMsg?`<div class="tiny" style="margin-top:6px;color:${S.couponOk?'#3f6b25':'#8e2e1c'}">${esc(S.couponMsg)}</div>`:''}
         </div>
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')}</label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name"></div>
@@ -2253,6 +2280,7 @@ async function placeOrderInner(){
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     customer:{name:c.name,phone:c.phone,area:c.area,street:c.street,note:c.note},
     lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,en:(it.en||it.fr||''),fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
+    coupon:tot.coupon||'', discount:tot.discount||0,
     subtotal:tot.sub, fee:tot.fee, total:tot.total
   };
   LS.set(keyOf('cust'),c);
@@ -2639,6 +2667,7 @@ function orderCard(o){
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
       <div class="ln">${ICON('pin',14)} ${esc(areaDisp(o.customer.area))} — ${esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
+      ${Number(o.discount)>0?`<div class="ln" style="color:#3f6b25;font-weight:700">${L('خصم','Discount')}${o.coupon?' · '+esc(o.coupon):''} − ${priceBase(o.discount,m,S.lang)}</div>`:''}
       ${o.status==='canceled'?`<div class="ln" style="color:#8e2e1c;font-weight:700">${ICON('x',14)} ${L('ملغى','Canceled')}${o.cancel_reason?` — ${esc(o.cancel_reason)}`:''}</div>`:''}
     <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
     </div>
@@ -2849,6 +2878,7 @@ function receiptInner(o){
   </div>
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
+  ${Number(o.discount)>0?`<div class="r-kv"><span>${ar?'خصم':'Discount'}${o.coupon?' · '+esc(o.coupon):''}</span><span>− ${esc(rmoney(o.discount))}</span></div>`:''}
   <div class="r-kv"><span>${ar?'التوصيل':'Delivery'}</span><span>${esc(rmoney(o.fee))}</span></div>
   <div class="r-total"><span>${ar?'الإجمالي':'Total'}</span><span>${esc(rmoney(o.total))}</span></div>
   <div class="r-hr"></div>
@@ -3450,7 +3480,26 @@ document.addEventListener('change',async ev=>{
 });
 function viewSettings(){
   const m=S.menu;
+  const CPS=(Array.isArray(m.coupons)?m.coupons:[]);
+  const cpKind=cp=>cp.kind==='amount'?L('مبلغ','Amount'):L('نسبة','Percent');
+  const cpVal=cp=>cp.kind==='amount'?priceBase(Number(cp.value)||0,m,S.lang):(Number(cp.value)||0)+'%';
   return `${S.role==='owner'?`<div class="card">
+    <div class="card-head"><h2>${L('رموز الخصم','Coupon codes')}</h2></div>
+    <div class="sm muted">${L('الزبون بيكتب الرمز بآخر خطوة قبل ما يأكد الطلب، والخصم بينحسب على المبلغ قبل التوصيل.','The customer types the code at the last step before confirming, and the discount comes off the food total, not the delivery.')}</div>
+    ${CPS.length?`<div style="margin-top:10px">${CPS.map((cp,i)=>`<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px">
+        <div class="col" style="gap:2px;min-width:0"><div class="b sm" dir="ltr">${esc(cp.code)}</div>
+          <div class="tiny muted">${cpKind(cp)} · ${esc(cpVal(cp))}${Number(cp.min)>0?' · '+L('حد أدنى','min')+' '+priceBase(Number(cp.min),m,S.lang):''}${cp.until?' · '+L('لحد','until')+' '+esc(tzDate(cp.until)):''}</div></div>
+        <button class="btn btn-ghost btn-sm" data-act="togglecoupon" data-val="${i}">${cp.active===false?L('شغّله','Turn on'):L('وقّفه','Turn off')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="delcoupon" data-val="${i}">${ICON('x',14)}</button>
+      </div>`).join('')}</div>`:`<div class="sm muted" style="margin-top:10px">${L('ما في رموز بعد','No codes yet')}</div>`}
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+      <input id="cpCode" placeholder="${L('الرمز','Code')}" dir="ltr" style="flex:1 1 110px;text-transform:uppercase">
+      <select id="cpKind" style="flex:0 0 auto"><option value="percent">${L('نسبة %','Percent %')}</option><option value="amount">${L('مبلغ','Amount')}</option></select>
+      <input id="cpVal" inputmode="decimal" placeholder="${L('القيمة','Value')}" dir="ltr" style="flex:0 0 90px">
+      <input id="cpMin" inputmode="decimal" placeholder="${L('حد أدنى','Min')}" dir="ltr" style="flex:0 0 90px">
+    </div>
+    <button class="btn btn-primary btn-sm" style="margin-top:10px" data-act="addcoupon">${L('أضف الرمز','Add the code')}</button>
+  </div>`:''}${S.role==='owner'?`<div class="card">
     <div class="card-head"><h2>${L('كلمة السر تبع الدخول','Your sign-in password')}</h2></div>
     <div class="sm muted">${L('من بعد ما تحطها، رمز الدخول الرباعي بيبطّل يفتح حساب صاحب المطعم. رمز الكاشير بيضل شغّال. 10 خانات عالاقل، وما بتمشي أرقام بس.','Once you set it, the four-digit code stops opening the owner account. The cashier keeps his own code. At least 10 characters, and digits alone will not do.')}</div>
     <div class="field" style="margin-top:10px"><label for="setpw">${L('كلمة سر جديدة','New password')}</label><input id="setpw" type="password" autocomplete="new-password" dir="ltr"></div>
@@ -4005,6 +4054,39 @@ function handleAct(act,val){
     case 'savepw': saveOwnerPw(); return;
     case 'logout': logout(); return;
     case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
+    case 'addcoupon': {
+      const code=(($('#cpCode')||{}).value||'').trim().toUpperCase().replace(/\s+/g,'');
+      const kind=(($('#cpKind')||{}).value||'percent');
+      const val=Number((($('#cpVal')||{}).value||'').replace(',','.'));
+      const mn=Number((($('#cpMin')||{}).value||'').replace(',','.'))||0;
+      if(!/^[A-Z0-9_-]{3,24}$/.test(code)){toast(L('الرمز 3 خانات عالاقل، حروف وأرقام بس','The code needs 3+ letters or digits, no spaces'));return}
+      if(!(val>0)){toast(L('حط قيمة للخصم','Give the coupon a value'));return}
+      if(kind==='percent'&&val>100){toast(L('النسبة ما بتزيد عن 100','A percent cannot pass 100'));return}
+      API.saveMenu(d=>{ d.coupons=Array.isArray(d.coupons)?d.coupons:[];
+        const i=d.coupons.findIndex(x=>String(x.code||'').toUpperCase()===code);
+        const row={code,kind,value:val,min:mn,active:true};
+        if(i>=0)d.coupons[i]=row; else d.coupons.push(row);
+      }).then(ok=>{ if(ok)renderAdmin() });
+      return;
+    }
+    case 'delcoupon': { const i=Number(val); API.saveMenu(d=>{ if(Array.isArray(d.coupons))d.coupons.splice(i,1) }).then(ok=>{ if(ok)renderAdmin() }); return }
+    case 'togglecoupon': { const i=Number(val); API.saveMenu(d=>{ if(Array.isArray(d.coupons)&&d.coupons[i])d.coupons[i].active=d.coupons[i].active===false }).then(ok=>{ if(ok)renderAdmin() }); return }
+    case 'applycoupon': {
+      const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
+      S.couponInput=v; S.couponMsg=''; S.couponOk=false;
+      if(!v){ S.coupon=null; renderCheckout(); return }
+      const cp=couponFind(v);
+      if(!cp){ S.coupon=null; S.couponMsg=L('ما في رمز بهالاسم','No coupon with that code') }
+      else {
+        S.coupon=cp;
+        const cc=couponCalc();
+        if(cc.why==='off'){ S.coupon=null; S.couponMsg=L('هالرمز موقّف','That coupon is switched off') }
+        else if(cc.why==='expired'){ S.coupon=null; S.couponMsg=L('هالرمز خلصت مدته','That coupon has expired') }
+        else if(cc.why==='min'){ S.coupon=null; S.couponMsg=L('هالرمز بيحتاج طلب من '+priceBase(cc.min,S.menu,S.lang),'That coupon needs an order of at least '+priceBase(cc.min,S.menu,S.lang)) }
+        else { S.couponOk=true; S.couponMsg=L('انطبّق · خصم '+priceBase(cc.discount,S.menu,S.lang),'Applied · '+priceBase(cc.discount,S.menu,S.lang)+' off') }
+      }
+      renderCheckout(); return;
+    }
     case 'rrange': S.rrange=val; renderAdmin(); return;
     case 'filter': S.ofilter=val; renderAdmin(); return;
     case 'accept': {const o=findOrder(val); if(o)API.setStatus(o,'preparing'); return}
