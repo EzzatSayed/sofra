@@ -32,6 +32,21 @@ const COUNTRY_TZ_C = {LB:'Asia/Beirut',SA:'Asia/Riyadh',AE:'Asia/Dubai',QA:'Asia
   KE:'Africa/Nairobi',CI:'Africa/Abidjan',SN:'Africa/Dakar',ML:'Africa/Bamako',BF:'Africa/Ouagadougou',CM:'Africa/Douala',
   GA:'Africa/Libreville',TD:'Africa/Ndjamena',CG:'Africa/Brazzaville',AO:'Africa/Luanda',GH:'Africa/Accra',MA:'Africa/Casablanca',
   TN:'Africa/Tunis',DZ:'Africa/Algiers',LY:'Africa/Tripoli',YE:'Asia/Aden'};
+/* merge a money patch into the stored money object: pin, follow, own rate, clear */
+function mergeMoney(prev, country, patch){
+  const mm = Object.assign({}, prev||{});
+  patch = patch || {};
+  if (patch.follow){ delete mm.pinned; mm.code = moneyCode(country, mm.code); }
+  if (patch.code){ mm.code = String(patch.code).toUpperCase().slice(0,6); if (patch.pin !== false) mm.pinned = true; }
+  if (patch.clear || patch.auto){ delete mm.rate; delete mm.src; delete mm.at; }
+  else if (patch.rate !== undefined && patch.rate !== null && String(patch.rate) !== ''){
+    const rr = Number(patch.rate);
+    if (!(rr > 0)) return null;
+    mm.rate = rr; mm.src = 'owner'; mm.at = Date.now();
+  }
+  if (!mm.pinned) mm.code = moneyCode(country, mm.code);
+  return mm;
+}
 const dpOfCode = c => (CURDP[c] != null ? CURDP[c] : 2);
 
 /* units of a currency per 1 USD, cached in D1, refreshed daily, last good rate kept */
@@ -67,11 +82,14 @@ async function rateOf(db, code){
 async function moneyFor(db, menu){
   const country = String(menu.country||'').toUpperCase();
   const stored = menu.money && typeof menu.money === 'object' ? menu.money : {};
-  const code = String(stored.code || moneyCode(country, (menu.currency&&menu.currency.code)||'USD')).toUpperCase();
+  const code = String(stored.pinned && stored.code ? stored.code : moneyCode(country, stored.code || (menu.currency&&menu.currency.code) || 'USD')).toUpperCase();
+  const pinned = !!(stored.pinned && stored.code);
   const auto = await rateOf(db, code);
   const own = Number(stored.rate) > 0 && stored.src === 'owner';
   return {
     country: country || '',
+    pinned,
+    countryCode: moneyCode(country, 'USD'),
     code,
     dp: dpOfCode(code),
     rate: own ? Number(stored.rate) : auto.rate,
@@ -382,25 +400,12 @@ async function handle(req, env){
     if (b.active!==undefined) j.active = !!b.active;
     if (b.areas!==undefined){ j.areas = mergeAreaNames(b.areas, j.areas); }
     if (b.fee!==undefined){ j.delivery = j.delivery||{}; j.delivery.fee = Math.max(0, Number(b.fee)||0); }
-    if (b.country!==undefined){
-      j.country = String(b.country||'').toUpperCase().slice(0,2);
-      const mm = Object.assign({}, j.money||{});
-      if (!b.money || !b.money.code){ mm.code = moneyCode(j.country, mm.code || (j.currency&&j.currency.code) || 'USD'); }
+    if (b.country!==undefined) j.country = String(b.country||'').toUpperCase().slice(0,2);
+    if (b.country!==undefined || b.money!==undefined){
+      const mm = mergeMoney(j.money, j.country, (b.money && typeof b.money==='object') ? b.money : {});
+      if (!mm) return J({error:'rate'}, 400, req);
       j.money = mm;
     }
-    if (b.money!==undefined && b.money && typeof b.money==='object'){
-      const mm = Object.assign({}, j.money||{});
-      if (b.money.code) mm.code = String(b.money.code).toUpperCase().slice(0,6);
-      if (b.money.clear || b.money.auto){ delete mm.rate; delete mm.src; delete mm.at; }
-      else if (b.money.rate !== undefined && b.money.rate !== null && String(b.money.rate) !== ''){
-        const rr = Number(b.money.rate);
-        if (!(rr > 0)) return J({error:'rate'}, 400, req);
-        mm.rate = rr; mm.src = 'owner'; mm.at = Date.now();
-      }
-      j.money = mm;
-    }
-    if (b.cur_base){ j.currency = Object.assign({}, j.currency||{}, {code:String(b.cur_base).toUpperCase().slice(0,6), dp:String(b.cur_base).toUpperCase()==='LBP'?0:2}); }
-    if (b.cur_display){ j.secondary = Object.assign({enabled:true}, j.secondary||{}, {code:String(b.cur_display).toUpperCase().slice(0,6), dp:String(b.cur_display).toUpperCase()==='LBP'?0:2}); }
     j.at = Date.now();
     await db.prepare('UPDATE menus SET json=?, at=? WHERE rest=?').bind(JSON.stringify(j), j.at, arest[1]).run();
     return J({ok:true, menu:j}, 200, req);
@@ -583,6 +588,17 @@ async function handle(req, env){
       if (prevItems > 0 && nextItems === 0 && !(b.force === true)) return J({error:'empty', prevItems}, 409, req);
     }
     const clean = roundMenu(b.menu);
+    if (prevRow){
+      let pj = {}; try{ pj = JSON.parse(prevRow.json) }catch(e){}
+      if (b.menu.money !== undefined || b.menu.country !== undefined){
+        const patch = (b.menu.money && typeof b.menu.money==='object') ? b.menu.money : {};
+        const isPatch = patch.rate!==undefined || patch.clear || patch.auto || patch.follow || patch.code;
+        const country = String(b.menu.country || pj.country || '').toUpperCase().slice(0,2);
+        const mm = mergeMoney(pj.money, country, isPatch ? patch : {});
+        if (!mm) return J({error:'rate'}, 400, req);
+        clean.country = country; clean.money = mm;
+      } else { if (pj.money) clean.money = pj.money; if (pj.country) clean.country = pj.country; }
+    }
     if (prevRow && b.menu.areas !== undefined){
       let prevAreas = [];
       try { prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
