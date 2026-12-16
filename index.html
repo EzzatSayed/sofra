@@ -1112,6 +1112,7 @@ async function publishOrder(order){
     name:order.customer.name, phone:order.customer.phone, area:order.customer.area,
     addr:order.customer.street, notes:order.customer.note||'',
     pay:order.pay||'cash',
+    coupon:order.coupon||'',
     lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
   }});
   if(!r.ok||!r.data||!r.data.id){
