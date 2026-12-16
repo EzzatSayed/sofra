@@ -2291,6 +2291,11 @@ function subscribeStatus(order){
 function renderTrack(){
   const host=$('#track'); if(!host||!S.track)return;
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
+  /* the tracking page follows the receipt: Arabic symbols in Arabic, Latin codes in English */
+  const tmoney=(v)=>{
+    const code=moneyCodeNow(), cur=CUR[code]||{sym:code,dp:2};
+    return S.lang==='ar'?fmtCur(v,code,'ar'):(fmtNum(v,cur.dp,'en')+' '+code);
+  };
   const idx=steps.indexOf(o.status);
   host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
     <div class="row-between"><div class="b">${L('طلبك','Your order')}</div>
@@ -2306,10 +2311,10 @@ function renderTrack(){
       <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
       return `<div class="track-items" style="margin-top:12px">
-        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(priceBase(l.price*l.qty,m,S.lang))}</span></div>${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
       </div>
-      <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(priceBase(o.subtotal,m,S.lang))}</span></div>
-      <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(priceBase(o.fee,m,S.lang))}</span></div>
+      <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
+      <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
       <div class="ti-total"><span>${t('total')}</span><span>${esc(priceBase(o.total,m,S.lang))}</span></div>` })()}
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
     <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order'))}</div>
