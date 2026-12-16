@@ -96,6 +96,7 @@ async function moneyFor(db, menu){
     src: own ? 'owner' : auto.src,
     at: own ? Number(stored.at)||0 : auto.at,
     autoRate: auto.rate,
+    autoAt: auto.at,
     autoSrc: auto.src,
     base: (menu.currency && menu.currency.code) || 'USD',
     baseDp: (menu.currency && menu.currency.dp != null) ? menu.currency.dp : dpOfCode((menu.currency&&menu.currency.code)||'USD')
