@@ -1786,17 +1786,29 @@ function couponFind(code){
   return list.find(x=>String(x&&x.code||'').trim().toUpperCase()===want)||null;
 }
 /* the server prices the order; this is only what the customer sees before confirming */
+/* the server decides what a code is worth; the page only shows its answer */
 function couponCalc(){
-  const cp=S.coupon; if(!cp)return {discount:0,code:'',why:''};
-  const sub=cartSubtotal();
-  if(cp.active===false)return {discount:0,code:'',why:'off'};
-  if(cp.until&&now()>Number(cp.until))return {discount:0,code:'',why:'expired'};
-  const mn=Number(cp.min)||0;
-  if(mn>0&&sub<mn)return {discount:0,code:'',why:'min',min:mn};
-  const val=Math.max(0,Number(cp.value)||0);
-  const raw=(cp.kind==='amount')?val:sub*Math.min(100,val)/100;
-  const d=Math.min(sub,Math.round(raw*100)/100);
-  return {discount:d,code:String(cp.code||'').toUpperCase(),why:''};
+  const ck=S.couponCheck;
+  if(!ck||!ck.ok)return {discount:0,code:'',why:''};
+  return {discount:Number(ck.discount)||0,code:String(ck.code||'').toUpperCase(),why:''};
+}
+async function applyCoupon(){
+  const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
+  S.couponInput=v; S.couponMsg=''; S.couponOk=false; S.couponCheck=null;
+  if(!v){ renderCheckout(); return }
+  const r=await api('/coupon?rest='+encodeURIComponent(S.slug)+'&code='+encodeURIComponent(v)+'&sub='+cartSubtotal(),{auth:false});
+  const t=(r&&r.data)||{ok:false,why:'unknown'};
+  if(!t.ok){
+    S.couponMsg = t.why==='max' ? L('هالرمز استعمل كل مراته ('+t.used+' من '+t.max+')','That code has used all of its '+t.max+' uses')
+      : t.why==='off' ? L('هالرمز موقّف','That coupon is switched off')
+      : t.why==='expired' ? L('هالرمز خلصت مدته','That coupon has expired')
+      : t.why==='min' ? L('هالرمز بيحتاج طلب من '+priceBase(t.min,S.menu,S.lang),'That coupon needs an order of at least '+priceBase(t.min,S.menu,S.lang))
+      : L('ما في رمز بهالاسم','No coupon with that code');
+  } else {
+    S.couponCheck=t; S.couponOk=true;
+    S.couponMsg=L('انطبّق · خصم '+priceBase(t.discount,S.menu,S.lang),'Applied · '+priceBase(t.discount,S.menu,S.lang)+' off');
+  }
+  renderCheckout();
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=m.delivery&&m.delivery.fee;const fee=(sub>0&&f!=null)?f:0;
   const cc=couponCalc(); const disc=cc.discount||0;
@@ -3484,12 +3496,13 @@ function viewSettings(){
   const CPS=(Array.isArray(m.coupons)?m.coupons:[]);
   const cpKind=cp=>cp.kind==='amount'?L('مبلغ','Amount'):L('نسبة','Percent');
   const cpVal=cp=>cp.kind==='amount'?priceBase(Number(cp.value)||0,m,S.lang):(Number(cp.value)||0)+'%';
+  const cpUsed=code=>(S.orders||[]).filter(o=>o.status!=='canceled'&&String(o.coupon||'').toUpperCase()===String(code||'').toUpperCase()).length;
   return `${S.role==='owner'?`<div class="card">
     <div class="card-head"><h2>${L('رموز الخصم','Coupon codes')}</h2></div>
     <div class="sm muted">${L('الزبون بيكتب الرمز بآخر خطوة قبل ما يأكد الطلب، والخصم بينحسب على المبلغ قبل التوصيل.','The customer types the code at the last step before confirming, and the discount comes off the food total, not the delivery.')}</div>
     ${CPS.length?`<div style="margin-top:10px">${CPS.map((cp,i)=>`<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px">
         <div class="col" style="gap:2px;min-width:0"><div class="b sm" dir="ltr">${esc(cp.code)}</div>
-          <div class="tiny muted">${cpKind(cp)} · ${esc(cpVal(cp))}${Number(cp.min)>0?' · '+L('حد أدنى','min')+' '+priceBase(Number(cp.min),m,S.lang):''}${cp.until?' · '+L('لحد','until')+' '+esc(tzDate(cp.until)):''}</div></div>
+          <div class="tiny muted">${cpKind(cp)} · ${esc(cpVal(cp))}${Number(cp.min)>0?' · '+L('حد أدنى','min')+' '+priceBase(Number(cp.min),m,S.lang):''}${Number(cp.max)>0?' · '+L('استعمل','used')+' '+cpUsed(cp.code)+'/'+Number(cp.max):''}${cp.until?' · '+L('لحد','until')+' '+esc(tzDate(cp.until)):''}</div></div>
         <button class="btn btn-ghost btn-sm" data-act="togglecoupon" data-val="${i}">${cp.active===false?L('شغّله','Turn on'):L('وقّفه','Turn off')}</button>
         <button class="btn btn-ghost btn-sm" data-act="delcoupon" data-val="${i}">${ICON('x',14)}</button>
       </div>`).join('')}</div>`:`<div class="sm muted" style="margin-top:10px">${L('ما في رموز بعد','No codes yet')}</div>`}
@@ -3498,6 +3511,7 @@ function viewSettings(){
       <select id="cpKind" style="flex:0 0 auto"><option value="percent">${L('نسبة %','Percent %')}</option><option value="amount">${L('مبلغ','Amount')}</option></select>
       <input id="cpVal" inputmode="decimal" placeholder="${L('القيمة','Value')}" dir="ltr" style="flex:0 0 90px">
       <input id="cpMin" inputmode="decimal" placeholder="${L('حد أدنى','Min')}" dir="ltr" style="flex:0 0 90px">
+      <input id="cpMax" inputmode="numeric" placeholder="${L('أقصى استعمال','Max uses')}" dir="ltr" style="flex:0 0 110px">
     </div>
     <button class="btn btn-primary btn-sm" style="margin-top:10px" data-act="addcoupon">${L('أضف الرمز','Add the code')}</button>
   </div>`:''}${S.role==='owner'?`<div class="card">
@@ -4060,34 +4074,20 @@ function handleAct(act,val){
       const kind=(($('#cpKind')||{}).value||'percent');
       const val=Number((($('#cpVal')||{}).value||'').replace(',','.'));
       const mn=Number((($('#cpMin')||{}).value||'').replace(',','.'))||0;
+      const mx=Math.max(0,Math.round(Number((($('#cpMax')||{}).value||'').replace(',','.'))||0));
       if(!/^[A-Z0-9_-]{3,24}$/.test(code)){toast(L('الرمز 3 خانات عالاقل، حروف وأرقام بس','The code needs 3+ letters or digits, no spaces'));return}
       if(!(val>0)){toast(L('حط قيمة للخصم','Give the coupon a value'));return}
       if(kind==='percent'&&val>100){toast(L('النسبة ما بتزيد عن 100','A percent cannot pass 100'));return}
       API.saveMenu(d=>{ d.coupons=Array.isArray(d.coupons)?d.coupons:[];
         const i=d.coupons.findIndex(x=>String(x.code||'').toUpperCase()===code);
-        const row={code,kind,value:val,min:mn,active:true};
+        const row={code,kind,value:val,min:mn,max:mx,active:true};
         if(i>=0)d.coupons[i]=row; else d.coupons.push(row);
       }).then(ok=>{ if(ok)renderAdmin() });
       return;
     }
     case 'delcoupon': { const i=Number(val); API.saveMenu(d=>{ if(Array.isArray(d.coupons))d.coupons.splice(i,1) }).then(ok=>{ if(ok)renderAdmin() }); return }
     case 'togglecoupon': { const i=Number(val); API.saveMenu(d=>{ if(Array.isArray(d.coupons)&&d.coupons[i])d.coupons[i].active=d.coupons[i].active===false }).then(ok=>{ if(ok)renderAdmin() }); return }
-    case 'applycoupon': {
-      const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
-      S.couponInput=v; S.couponMsg=''; S.couponOk=false;
-      if(!v){ S.coupon=null; renderCheckout(); return }
-      const cp=couponFind(v);
-      if(!cp){ S.coupon=null; S.couponMsg=L('ما في رمز بهالاسم','No coupon with that code') }
-      else {
-        S.coupon=cp;
-        const cc=couponCalc();
-        if(cc.why==='off'){ S.coupon=null; S.couponMsg=L('هالرمز موقّف','That coupon is switched off') }
-        else if(cc.why==='expired'){ S.coupon=null; S.couponMsg=L('هالرمز خلصت مدته','That coupon has expired') }
-        else if(cc.why==='min'){ S.coupon=null; S.couponMsg=L('هالرمز بيحتاج طلب من '+priceBase(cc.min,S.menu,S.lang),'That coupon needs an order of at least '+priceBase(cc.min,S.menu,S.lang)) }
-        else { S.couponOk=true; S.couponMsg=L('انطبّق · خصم '+priceBase(cc.discount,S.menu,S.lang),'Applied · '+priceBase(cc.discount,S.menu,S.lang)+' off') }
-      }
-      renderCheckout(); return;
-    }
+    case 'applycoupon': { applyCoupon(); return }
     case 'rrange': S.rrange=val; renderAdmin(); return;
     case 'filter': S.ofilter=val; renderAdmin(); return;
     case 'accept': {const o=findOrder(val); if(o)API.setStatus(o,'preparing'); return}
