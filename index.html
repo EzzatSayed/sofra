@@ -4101,6 +4101,13 @@ async function boot(){
 async function loadTracked(id,tok){
   const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
   if(!r.ok||!r.data||!r.data.order)return;
+  const raw=r.data.order;
+  /* the link carries the order's own restaurant; never render someone else's order under this menu */
+  if(raw && raw.rest && raw.rest!==S.slug){
+    try{ history.replaceState({},'',`?r=${encodeURIComponent(raw.rest)}&o=${encodeURIComponent(raw.id)}&t=${encodeURIComponent(tok)}`) }catch(e){}
+    location.replace(location.pathname+'?r='+encodeURIComponent(raw.rest)+'&o='+encodeURIComponent(raw.id)+'&t='+encodeURIComponent(tok));
+    return;
+  }
   const o=normOrder(r.data.order), m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
   S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
     subtotal:Math.round((o.total-fee)*100)/100,fee:fee,lines:[],customer:{},lang:S.lang};
