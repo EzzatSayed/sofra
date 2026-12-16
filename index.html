@@ -756,6 +756,31 @@ article.order.flash{animation:ordflash 2.4s ease}
 .ti-note{font-size:11.5px;color:var(--muted);padding-inline-start:30px;margin-top:-2px}
 .ti-total{display:flex;justify-content:space-between;font-weight:800;font-size:15px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
 
+/* ---------- reports ---------- */
+.rep-delta{font-size:12px;font-weight:700;border-radius:99px;padding:2px 7px;background:#f2eade;color:#7a6a58;white-space:nowrap}
+.rep-delta.up{background:#eaf3e0;color:#3f6b25}
+.rep-delta.down{background:#fdeee9;color:#8e2e1c}
+.rep-cmp{display:flex;flex-direction:column;margin-top:4px}
+.rep-cmp-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rep-cmp-row:last-child{border-bottom:0}
+.rep-cmp-k{color:#7a6a58;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-cmp-a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-cmp-b{color:#a9998a;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-list{display:flex;flex-direction:column;gap:11px;margin-top:6px}
+.rep-item{display:flex;flex-direction:column;gap:5px}
+.rep-line{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:9px;align-items:center;font-size:14px}
+.rep-rank{color:#b6a596;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+.rep-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-qty{color:#7a6a58;font-size:12px;font-variant-numeric:tabular-nums}
+.rep-rev{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-track{height:5px;border-radius:99px;background:#f2eade;overflow:hidden;margin-inline-start:29px}
+.rep-fill{display:block;height:100%;background:var(--brand);border-radius:99px}
+.rep-hours{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:14px}
+.rep-h{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.rep-hb{width:100%;background:#eadfce;border-radius:4px 4px 0 0;min-height:3px}
+.rep-hb.on{background:var(--brand)}
+.rep-hl{font-size:9px;color:#a9998a;height:11px;line-height:11px;font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
@@ -877,6 +902,7 @@ const ICON=(n,sz=18)=>{const P={
  plus:'M12 5v14M5 12h14',
  check:'M4 12l5 5L20 6',
  star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
+  chart:'M4 20V4M4 20h17M8 20v-6M12.5 20V9M17 20v-9M21 20v-4',
  bolt:'M13 2L4 14h6l-1 8 9-12h-6l1-8z',
  x:'M6 6l12 12M18 6L6 18',
  arrow:'M5 12h14M13 6l6 6-6 6',
@@ -937,6 +963,9 @@ function fmtNum(v,dp,lang){
 function fmtCur(v,code,lang){
   const c=CUR[code]||{sym:code,dp:2,pos:'post'};
   const n=fmtNum(v,c.dp,lang);
+  /* the language of the page decides the symbol, not the country:
+     Latin codes in English (SAR, USD, LBP), the local symbols in Arabic */
+  if(lang==='en')return n+' '+code;
   return c.pos==='pre'?c.sym+n:n+' '+c.sym;
 }
 /* money: prices stay stored in the menu's own base; every display converts to the
@@ -2838,8 +2867,8 @@ function renderAdmin(){
   if(!S.role){renderGate();return}
   const m=S.menu, own=S.role==='owner';
   const unread=unreadOrders().length;
-  const NIC={orders:'orders',notifs:'bell',menu:'menu',settings:'gear',kitchen:'kitchen',users:'gear'};
-  const tabs=own?[['orders',t('orders')],['notifs',t('notifs')],['menu',t('menu')],['users',L('المستخدمين','Users')],['settings',t('settings')]]
+  const NIC={orders:'orders',reports:'chart',notifs:'bell',menu:'menu',settings:'gear',kitchen:'kitchen',users:'gear'};
+  const tabs=own?[['orders',t('orders')],['reports',L('التقارير','Reports')],['notifs',t('notifs')],['menu',t('menu')],['users',L('المستخدمين','Users')],['settings',t('settings')]]
                  :[['orders',t('orders')],['kitchen',t('kitchen')]];
   $('#app').innerHTML=`<div class="dash">
     <aside class="side">
@@ -2856,7 +2885,7 @@ function renderAdmin(){
     </aside>
     <main class="dash-main">
       <div class="dash-head">
-        <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
+        <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):S.tab==='reports'?L('التقارير','Reports'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)} ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</button>
         <div class="spacer"></div>
@@ -2868,6 +2897,7 @@ function renderAdmin(){
         <button class="btn btn-ghost btn-sm" data-act="reloadorders">${L('جرّب','Try again')}</button></div></div>`:''}
       ${setupStrip(S.menu||{})}
       ${S.tab==='orders'?viewOrders():''}
+      ${S.tab==='reports'?viewReports():''}
       ${S.tab==='notifs'?viewNotifs():''}
       ${S.tab==='menu'?viewMenu():''}
       ${S.tab==='users'?renderUsers():''}
@@ -2913,6 +2943,90 @@ function setupStrip(m){
       <span class="sc-ic">${x.done?ICON('check',13):ICON('plus',13)}</span>${esc(L(x.ar,x.en))}</button>`).join('')}</div>
     <div class="tiny muted" style="margin-top:8px">${L('صفحة الزبون بتضل تقول "المنيو عم يتجهّز" لحد ما تضيف أول صنف.','Your customer page says the menu is being prepared until you add your first dish.')}</div>
   </div>`;
+}
+/* ---------- reports ---------- */
+function tzHour(ts,tz){
+  try{
+    const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz||TZ(),hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts));
+    const h=p.find(x=>x.type==='hour');
+    return h?Number(h.value):-1;
+  }catch(e){return -1}
+}
+function lastDays(n){
+  const out=[], t=now();
+  for(let i=n-1;i>=0;i--)out.push(tzDay(t-i*86400000));
+  return out;
+}
+/* every number here comes from the restaurant's own orders; nothing is estimated */
+function reportData(){
+  const list=(S.orders||[]).filter(o=>o.status!=='canceled');
+  const inDays=(o,ds)=>ds.indexOf(tzDay(o.at))>=0;
+  const d7=lastDays(7), d14=lastDays(14);
+  const wk=list.filter(o=>inDays(o,d7));
+  const pw=list.filter(o=>inDays(o,d14)&&!inDays(o,d7));
+  const range=S.rrange||'7';
+  const rd=range==='today'?[tzToday()]:range==='30'?lastDays(30):range==='all'?null:lastDays(7);
+  const rows=rd?list.filter(o=>inDays(o,rd)):list;
+  const sum=a=>a.reduce((s,o)=>s+Number(o.total||0),0);
+  const items={};
+  rows.forEach(o=>(o.lines||[]).forEach(l=>{
+    const k=String(l.en||l.ar||'').trim().toLowerCase();
+    if(!k)return;
+    const it=items[k]||(items[k]={en:l.en||l.ar||'',ar:l.ar||l.en||'',qty:0,rev:0});
+    it.qty+=Number(l.qty||0);
+    it.rev+=Number(l.qty||0)*Number(l.price||0);
+  }));
+  const top=Object.keys(items).map(k=>items[k]).sort((a,b)=>b.qty-a.qty||b.rev-a.rev).slice(0,8);
+  const hours=new Array(24).fill(0);
+  rows.forEach(o=>{const h=tzHour(o.at); if(h>=0&&h<24)hours[h]+=1});
+  const maxH=hours.reduce((a,b)=>Math.max(a,b),0);
+  return {rows,rev:sum(rows),avg:rows.length?sum(rows)/rows.length:0,
+    wk:{n:wk.length,rev:sum(wk),avg:wk.length?sum(wk)/wk.length:0},
+    pw:{n:pw.length,rev:sum(pw),avg:pw.length?sum(pw)/pw.length:0},
+    top,topMax:top.length?top[0].qty:0,hours,maxH,peak:maxH?hours.indexOf(maxH):-1};
+}
+function deltaChip(a,b){
+  if(!b)return a?`<span class="rep-delta up">${L('جديد','new')}</span>`:'';
+  const d=Math.round((a-b)/b*100);
+  const cls=d>0?'up':d<0?'down':'flat';
+  const ar=d>0?'\u25b2':d<0?'\u25bc':'\u00b7';
+  return `<span class="rep-delta ${cls}">${ar} ${Math.abs(d)}%</span>`;
+}
+function viewReports(){
+  const m=S.menu, d=reportData(), range=S.rrange||'7';
+  const RL=[['today',L('اليوم','Today')],['7',L('آخر 7 أيام','Last 7 days')],['30',L('آخر 30 يوم','Last 30 days')],['all',L('الكل','All')]];
+  const name=it=>S.lang==='ar'?(it.ar||it.en):(it.en||it.ar);
+  const hourTxt=h=>String(h).padStart(2,'0')+':00';
+  return `<div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div class="seg">${RL.map(r=>`<button class="${range===r[0]?'on':''}" data-act="rrange" data-val="${r[0]}">${r[1]}</button>`).join('')}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">${L('طلبات','Orders')}</div><div class="v">${S.ordersReady?d.rows.length:'\u2014'}</div></div>
+      <div class="stat olive stat-money"><div class="k">${L('الإيراد','Revenue')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.rev,m,S.lang):'\u2014'}</div></div>
+      <div class="stat stat-money"><div class="k">${L('متوسط الطلب','Average order')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.avg,m,S.lang):'\u2014'}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${L('هالأسبوع مقابل اللي قبله','This week vs the week before')}</h2></div>
+      <div class="rep-cmp">
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الطلبات','Orders')}</span><span class="rep-cmp-a">${d.wk.n}</span><span class="rep-cmp-b">${d.pw.n}</span>${deltaChip(d.wk.n,d.pw.n)}</div>
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الإيراد','Revenue')}</span><span class="rep-cmp-a">${priceBase(d.wk.rev,m,S.lang)}</span><span class="rep-cmp-b">${priceBase(d.pw.rev,m,S.lang)}</span>${deltaChip(d.wk.rev,d.pw.rev)}</div>
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('متوسط الطلب','Average order')}</span><span class="rep-cmp-a">${priceBase(d.wk.avg,m,S.lang)}</span><span class="rep-cmp-b">${priceBase(d.pw.avg,m,S.lang)}</span>${deltaChip(d.wk.avg,d.pw.avg)}</div>
+      </div>
+      <div class="tiny muted" style="margin-top:8px">${L('العامود الأول هالأسبوع، والتاني الأسبوع اللي قبله.','First number is this week, the grey one the week before.')}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${L('الأكثر طلباً','Top items')}</h2></div>
+      ${d.top.length?`<div class="rep-list">${d.top.map((it,i)=>`<div class="rep-item">
+          <div class="rep-line"><span class="rep-rank">${i+1}</span><span class="rep-name">${esc(name(it))}</span><span class="rep-qty">${it.qty}\u00d7</span><span class="rep-rev">${esc(priceBase(it.rev,m,S.lang))}</span></div>
+          <div class="rep-track"><span class="rep-fill" style="width:${Math.max(3,Math.round(it.qty/(d.topMax||1)*100))}%"></span></div>
+        </div>`).join('')}</div>`:`<div class="sm muted">${L('ما في طلبات بهالفترة','No orders in this range')}</div>`}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${L('أوقات الذروة','Peak hours')}</h2></div>
+      <div class="rep-hours">${d.hours.map((n,h)=>`<div class="rep-h"><div class="rep-hb ${h===d.peak?'on':''}" style="height:${d.maxH?Math.max(3,Math.round(n/d.maxH*100)):3}%" title="${hourTxt(h)} \u00b7 ${n}"></div><div class="rep-hl">${h%3===0?h:''}</div></div>`).join('')}</div>
+      <div class="sm" style="margin-top:10px">${d.peak>=0?L(`الذروة عندك بين ${hourTxt(d.peak)} و${hourTxt((d.peak+1)%24)}، بـ${d.hours[d.peak]} طلب.`,`Your busiest hour is ${hourTxt(d.peak)}\u2013${hourTxt((d.peak+1)%24)}, with ${d.hours[d.peak]} orders.`):L('ما في طلبات بهالفترة','No orders in this range')}</div>
+    </div>
+    <div class="tiny muted" style="margin-top:10px">${L('كل الأرقام من طلباتك الحقيقية (آخر 200 طلب)، والطلبات الملغاة ما بتنحسب.','Every number comes from your own orders (the latest 200). Canceled orders are not counted.')}</div>`;
 }
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
@@ -3834,6 +3948,7 @@ function handleAct(act,val){
     case 'login': login(); return;
     case 'logout': logout(); return;
     case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
+    case 'rrange': S.rrange=val; renderAdmin(); return;
     case 'filter': S.ofilter=val; renderAdmin(); return;
     case 'accept': {const o=findOrder(val); if(o)API.setStatus(o,'preparing'); return}
     case 'setready': {const o=findOrder(val); if(o)API.setStatus(o,'ready'); return}
