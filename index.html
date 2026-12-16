@@ -696,6 +696,23 @@ article.order.flash{animation:ordflash 2.4s ease}
 
 .brandmark.has-logo{background-size:cover;background-position:center;background-repeat:no-repeat;color:transparent;font-size:0}
 
+/* setup checklist for a brand-new restaurant */
+.setup-strip{border:1px solid #f1d6ca;background:linear-gradient(160deg,#fff8f3,#fdeee6)}
+.setup-bar{height:6px;border-radius:999px;background:#f3e2d9;overflow:hidden;margin:8px 0 10px}
+.setup-bar span{display:block;height:100%;border-radius:999px;background:var(--brand);transition:width .3s ease}
+.setup-chips{display:flex;flex-wrap:wrap;gap:8px}
+.setup-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+.setup-chip .sc-ic{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#f0e2d8;color:#a08a7a}
+.setup-chip.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+.setup-chip.on .sc-ic{background:var(--brand);color:#fff}
+.setup-chip svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4}
+/* a dish with no photo says so on its own card */
+.ed-thumb{position:relative}
+.thumb-add{position:absolute;inset:auto 4px 4px auto;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 2px 6px rgba(60,30,10,.25)}
+.thumb-add svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.6}
+.pic-hint{border-color:#f1d6ca;background:#fffaf6}
+@media (max-width:430px){.setup-chips{gap:6px}.setup-chip{font-size:12px;padding:6px 9px}}
+
 </style>
 </head>
 <body>
@@ -1829,7 +1846,7 @@ function emptyMenuHTML(m){
   const wa=ph.replace(/^\+/,'');
   return `<div class="card empty-menu">
     <div class="em-ic">${ICON('menu',22)}</div>
-    <h2>${L('المنيو عم يتحضّر','The menu is being prepared')}</h2>
+    <h2>${L('المنيو عم يتجهّز','The menu is being prepared')}</h2>
     <p class="sm muted">${L('صاحب المطعم عم يجهّز الأصناف. بتقدر تتصل أو تراسل المطعم وبيوصلك طلبك.','The restaurant is still setting up its dishes. You can call or message it and it will take your order.')}</p>
     <div class="em-actions">
       ${ph?`<a class="btn btn-primary" href="tel:${esc(ph)}">${ICON('phone',16)} ${L('اتصل','Call')}</a>`:''}
@@ -2568,6 +2585,7 @@ function renderAdmin(){
       ${S.netFail?`<div class="card" style="border-color:#e7b4a6;background:#fff5f2;margin-bottom:12px">
         <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Server unreachable. The orders shown are from the last connection.')}</div>
         <button class="btn btn-ghost btn-sm" data-act="reloadorders">${L('جرّب','Try again')}</button></div></div>`:''}
+      ${setupStrip(S.menu||{})}
       ${S.tab==='orders'?viewOrders():''}
       ${S.tab==='notifs'?viewNotifs():''}
       ${S.tab==='menu'?viewMenu():''}
@@ -2589,6 +2607,31 @@ function skelCards(n,kind){
       : `<div class="order sk-card"><div class="sk-line w30"></div><div class="sk-line w55"></div><div class="sk-line w70"></div><div class="sk-line w40"></div></div>`;
   }
   return `<div class="sk-wrap" aria-busy="true"><div class="sk-head">${L('عمّ نحمّل الطلبات…','Loading orders…')}</div>${h}</div>`;
+}
+/* an owner who just created a restaurant gets a short checklist instead of an empty dashboard */
+function setupItems(m){
+  const items=(m.items||[]);
+  return [
+    {k:'logo', done:!!m.logo, ar:'شعار المطعم', en:'Restaurant logo', go:'settings'},
+    {k:'cover', done:!!m.cover, ar:'صورة الغلاف', en:'Cover photo', go:'settings'},
+    {k:'dish', done:items.length>0, ar:'أول صنف بالمنيو', en:'Your first dish', go:'menu'},
+    {k:'areas', done:(m.areas||[]).length>0, ar:'مناطق التوصيل', en:'Delivery areas', go:'settings'}
+  ];
+}
+function hasPhoto(it){ return !!(it&&(it.photo||(it.img!=null&&it.img!==''&&it.img!==-1))) }
+function setupStrip(m){
+  if(!S.role||S.role!=='owner'||!S.ordersReady)return '';
+  const list=setupItems(m), done=list.filter(x=>x.done).length;
+  if(done===list.length)return '';
+  const pct=Math.round(done/list.length*100);
+  return `<div class="card setup-strip">
+    <div class="row-between"><div class="b sm">${L('جهّز مطعمك ('+done+'/'+list.length+')','Set up your restaurant ('+done+'/'+list.length+')')}</div>
+      <span class="tiny muted">${pct}%</span></div>
+    <div class="setup-bar"><span style="width:${pct}%"></span></div>
+    <div class="setup-chips">${list.map(x=>`<button class="setup-chip ${x.done?'on':''}" data-act="tab" data-val="${x.go}">
+      <span class="sc-ic">${x.done?ICON('check',13):ICON('plus',13)}</span>${esc(L(x.ar,x.en))}</button>`).join('')}</div>
+    <div class="tiny muted" style="margin-top:8px">${L('صفحة الزبون بتضل تقول "المنيو عم يتجهّز" لحد ما تضيف أول صنف.','Your customer page says the menu is being prepared until you add your first dish.')}</div>
+  </div>`;
 }
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
@@ -2744,7 +2787,7 @@ function viewMenu(){
       </div>
       ${closed?'':`<div class="msec-body">${items.map(it=>`<div class="mcard">
         <div class="mcard-top">
-          <div class="ed-thumb" ${imgAttrs(it)}></div>
+          <div class="ed-thumb" ${imgAttrs(it)}>${hasPhoto(it)?'':`<button class="thumb-add" data-act="edititem" data-val="${it.id}" aria-label="${esc(L('أضف صورة','Add a photo'))}">${ICON('plus',13)}</button>`}</div>
           <div class="col" style="gap:0;min-width:0">
             <div class="ed-name">${esc(nameOf(it))} ${it.available?'':`<span class="tag-badge" style="background:#f7e7e4;color:#8e2e1c">${L('خلص اليوم','sold out')}</span>`}</div>
             <div class="ed-sub">${esc(S.lang==='ar'?(it.en||it.fr||''):it.ar)}</div>
@@ -2762,7 +2805,11 @@ function viewMenu(){
     </section>`;
   }).join('');
   const addCat=`<div class="card" style="margin-bottom:12px"><button class="btn btn-ghost btn-block" data-act="newcat">+ ${L('قسم جديد','New category')}</button></div>`;
-  return secs+addCat+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
+  const noPic=(m.items||[]).filter(i=>!hasPhoto(i));
+  const picHint=noPic.length?`<div class="card pic-hint"><div class="row-between"><div class="sm"><strong>${noPic.length}</strong> ${L('صنف بلا صورة','dishes with no photo')}</div>
+    <button class="btn btn-ghost btn-sm" data-act="firstnopic">${L('أضف صورة','Add a photo')}</button></div>
+    <div class="tiny muted" style="margin-top:4px">${L('الصنف بلا صورة بيطلع مربّع فاضي عند الزبون.','A dish with no photo shows as an empty box to the customer.')}</div></div>`:'';
+  return secs+picHint+addCat+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
     <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Changes published')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
@@ -3561,6 +3608,11 @@ function handleAct(act,val){
       return}
     case 'newitem': openItemForm(null,val); return;
     case 'edititem': openItemForm(val,null); return;
+    case 'firstnopic': {
+      const it=(S.menu.items||[]).find(i=>!hasPhoto(i));
+      if(it)openItemForm(it.id); else toast(L('كل الأصناف عندها صور','Every dish has a photo'));
+      return;
+    }
     case 'newcat': openCatForm(''); return;
     case 'editcat': openCatForm(val); return;
     case 'catup': case 'catdown': {
