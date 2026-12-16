@@ -1572,7 +1572,14 @@ const AI={
     catch(e){ say(L('صار في خطأ عندي — جرّب تكتبها بطريقة تانية، أو اختار من الأقسام.','Something went wrong on my side — try rephrasing, or pick a category.'),[{label:L('الأقسام','Categories'),act:'menu'}]) }
   },
   route(raw){
-    const m=S.menu, n=squash(raw), has=(...ws)=>ws.some(w=>n.includes(squash(w)));
+    const m=S.menu, n=squash(raw);
+    /* a short Latin word has to stand alone: "hi" inside "chicken" is not a greeting.
+       Arabic keeps substring matching, because prefixes and suffixes ride on the word. */
+    const has=(...ws)=>ws.some(w=>{
+      const s=squash(w); if(!s)return false;
+      if(/^[a-z0-9 ]+$/.test(s)&&s.length<=4) return new RegExp('(?:^| )'+s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?: |$)').test(n);
+      return n.includes(s);
+    });
     const md=modsIn(raw), body=md.rest||raw, note=md.mods.join(' · ');
     const q=qtyIn(body);
     const dish=matchDish(body);
