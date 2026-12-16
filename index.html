@@ -771,8 +771,8 @@ article.order.flash{animation:ordflash 2.4s ease}
 .rep-line{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:9px;align-items:center;font-size:14px}
 .rep-rank{color:#b6a596;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
 .rep-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rep-qty{color:#7a6a58;font-size:12px;font-variant-numeric:tabular-nums}
-.rep-rev{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-qty{color:#3d2f22;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.rep-rev{color:#7a6a58;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rep-track{height:5px;border-radius:99px;background:#f2eade;overflow:hidden;margin-inline-start:29px}
 .rep-fill{display:block;height:100%;background:var(--brand);border-radius:99px}
 .rep-hours{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:14px}
@@ -2359,8 +2359,14 @@ function renderGate(){
     <h2 style="font-size:20px">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</h2>
     <p class="sm muted" style="margin:4px 0 16px">${t('login')} — ${t('owner')} / ${t('cashier')}</p>
     ${mode==='code'?`<div class="field"><label for="code">${t('code')}</label><input id="code" inputmode="numeric" autocomplete="one-time-code"></div>
+    <div id="guErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
     <button class="btn btn-primary btn-block" data-act="login">${t('login')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gatemode" data-val="ownerpw">${L('صاحب المطعم: دخول بكلمة السر','Owner: sign in with your password')}</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gatemode" data-val="user">${L('دخول باسم مستخدم','Sign in with a username')}</button>`
+    :mode==='ownerpw'?`<div class="field"><label for="opw">${L('كلمة السر','Password')}</label><input id="opw" type="password" autocomplete="current-password" dir="ltr"></div>
+    <div id="guErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
+    <button class="btn btn-primary btn-block" data-act="loginpw">${t('login')}</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="gatemode" data-val="code">${L('رجوع لرمز الدخول','Back to the access code')}</button>`
     :`<div class="field"><label for="guUser">${L('اسم المستخدم','Username')}</label><input id="guUser" autocomplete="username" dir="ltr"></div>
     <div class="field"><label for="guPw">${L('كلمة السر','Password')}</label><input id="guPw" type="password" autocomplete="current-password" dir="ltr"></div>
     <div id="guErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:8px"></div>
@@ -2369,6 +2375,7 @@ function renderGate(){
   </div></div>`;
   const i=$('#code'); if(i){i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('login')})}
   const p=$('#guPw'); if(p)p.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('loginuser')});
+  const o=$('#opw'); if(o){o.focus();o.addEventListener('keydown',e=>{if(e.key==='Enter')handleAct('loginpw')})}
 }
 const CCY_DP=code=>({LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]!=null?{LBP:0,IQD:0,SYP:0,YER:0,JPY:0,KRW:0,PKR:0,NGN:0,KES:0,XOF:0,XAF:0,AOA:0,KWD:3,BHD:3,OMR:3,JOD:3,TND:3}[code]:2);
 function refreshMenu(){
@@ -2532,10 +2539,21 @@ function renderPlatform(){
   if(!S.platUsersLoaded){ api('/admin/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){S.platUsers=r.data.users;S.platUsersLoaded=1;renderPlatform()} }); }
   keepTabVisible();
 }
-async function login(){
-  const code=($('#code')||{}).value?.trim()||'';
-  const r=await api('/staff/login',{method:'POST',auth:false,body:{rest:S.slug,code:code}});
+function lockMsg(sec){
+  const s=Math.max(1,Math.round(Number(sec)||0));
+  const mm=Math.floor(s/60), ss=s%60;
+  const t=mm?(mm+':'+String(ss).padStart(2,'0')):(ss+'s');
+  return L(`كتير محاولات غلط. جرّب بعد ${t}.`,'Too many wrong tries. Try again in '+t+'.');
+}
+async function staffSignIn(body){
+  const r=await api('/staff/login',{method:'POST',auth:false,body:body});
   if(r.offline){toast(netMsg());return}
+  if(r.status===429){toast(lockMsg(r.data&&r.data.retry_after));return}
+  if(r.status===403&&r.data&&r.data.error==='ownerpw'){
+    S.gateMode='ownerpw'; renderGate();
+    const e=$('#guErr'); if(e){e.style.display='block';e.textContent=L('رمز الدخول الرباعي ما بيفتح حساب صاحب المطعم من بعد ما انحطت كلمة السر. استعمل كلمة السر.','The four-digit code no longer opens the owner account now that a password is set. Use the password.')}
+    return;
+  }
   if(!r.ok||!r.data||!r.data.token){toast(t('wrongCode'));return}
   SS.set(SESS,r.data.token);
   const role=r.data.role;
@@ -2545,6 +2563,25 @@ async function login(){
   beep();
   S.tab=role==='owner'?'orders':'orders';
   renderAdmin(); subscribeOrders();
+}
+async function login(){
+  const code=(($('#code')||{}).value||'').trim();
+  if(!code)return;
+  await staffSignIn({rest:S.slug,code:code});
+}
+async function loginpw(){
+  const v=($('#opw')||{}).value||'';
+  if(!v){return}
+  await staffSignIn({rest:S.slug,secret:v});
+}
+async function saveOwnerPw(){
+  const v=($('#setpw')||{}).value||'';
+  if(v.length<10){toast(L('كلمة السر لازم 10 خانات عالاقل','The password needs at least 10 characters'));return}
+  if(/^\d+$/.test(v)){toast(L('ما بتمشي أرقام بس','Digits only will not do'));return}
+  const r=await api('/staff/secret',{method:'POST',body:{secret:v}});
+  if(r.offline){toast(netMsg());return}
+  if(r.ok){ const e=$('#setpw'); if(e)e.value=''; toast(L('انحفظت. رمز الدخول الرباعي ما بيفتح حساب صاحب المطعم من هلق.','Saved. The four-digit code no longer opens the owner account.')) }
+  else toast(L('ما زبطت — جرّب كلمة أطول','That did not work — try a longer password'));
 }
 function logout(){
   api('/auth/logout',{method:'POST',body:{}}).catch(()=>{}).then(()=>{
@@ -3008,15 +3045,15 @@ function viewReports(){
     <div class="card">
       <div class="card-head"><h2>${L('هالأسبوع مقابل اللي قبله','This week vs the week before')}</h2></div>
       <div class="rep-cmp">
-        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الطلبات','Orders')}</span><span class="rep-cmp-a">${d.wk.n}</span><span class="rep-cmp-b">${d.pw.n}</span>${deltaChip(d.wk.n,d.pw.n)}</div>
-        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الإيراد','Revenue')}</span><span class="rep-cmp-a">${priceBase(d.wk.rev,m,S.lang)}</span><span class="rep-cmp-b">${priceBase(d.pw.rev,m,S.lang)}</span>${deltaChip(d.wk.rev,d.pw.rev)}</div>
-        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('متوسط الطلب','Average order')}</span><span class="rep-cmp-a">${priceBase(d.wk.avg,m,S.lang)}</span><span class="rep-cmp-b">${priceBase(d.pw.avg,m,S.lang)}</span>${deltaChip(d.wk.avg,d.pw.avg)}</div>
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الطلبات','Orders')}</span><span class="rep-cmp-a">${d.wk.n}</span><span class="rep-cmp-b">${d.pw.n?d.pw.n:'\u2014'}</span>${deltaChip(d.wk.n,d.pw.n)}</div>
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('الإيراد','Revenue')}</span><span class="rep-cmp-a">${priceBase(d.wk.rev,m,S.lang)}</span><span class="rep-cmp-b">${d.pw.n?priceBase(d.pw.rev,m,S.lang):'\u2014'}</span>${deltaChip(d.wk.rev,d.pw.rev)}</div>
+        <div class="rep-cmp-row"><span class="rep-cmp-k">${L('متوسط الطلب','Average order')}</span><span class="rep-cmp-a">${priceBase(d.wk.avg,m,S.lang)}</span><span class="rep-cmp-b">${d.pw.n?priceBase(d.pw.avg,m,S.lang):'\u2014'}</span>${deltaChip(d.wk.avg,d.pw.avg)}</div>
       </div>
       <div class="tiny muted" style="margin-top:8px">${L('العامود الأول هالأسبوع، والتاني الأسبوع اللي قبله.','First number is this week, the grey one the week before.')}</div>
     </div>
     <div class="card">
       <div class="card-head"><h2>${L('الأكثر طلباً','Top items')}</h2></div>
-      ${d.top.length?`<div class="rep-list">${d.top.map((it,i)=>`<div class="rep-item">
+      ${d.top.length?`<div class="tiny muted" style="margin-top:2px">${L('طول العمود = عدد الطلبات','Bar length = how many were ordered')}</div><div class="rep-list">${d.top.map((it,i)=>`<div class="rep-item">
           <div class="rep-line"><span class="rep-rank">${i+1}</span><span class="rep-name">${esc(name(it))}</span><span class="rep-qty">${it.qty}\u00d7</span><span class="rep-rev">${esc(priceBase(it.rev,m,S.lang))}</span></div>
           <div class="rep-track"><span class="rep-fill" style="width:${Math.max(3,Math.round(it.qty/(d.topMax||1)*100))}%"></span></div>
         </div>`).join('')}</div>`:`<div class="sm muted">${L('ما في طلبات بهالفترة','No orders in this range')}</div>`}
@@ -3400,7 +3437,12 @@ document.addEventListener('change',async ev=>{
 });
 function viewSettings(){
   const m=S.menu;
-  return `<div class="card">
+  return `${S.role==='owner'?`<div class="card">
+    <div class="card-head"><h2>${L('كلمة السر تبع الدخول','Your sign-in password')}</h2></div>
+    <div class="sm muted">${L('من بعد ما تحطها، رمز الدخول الرباعي بيبطّل يفتح حساب صاحب المطعم. رمز الكاشير بيضل شغّال. 10 خانات عالاقل، وما بتمشي أرقام بس.','Once you set it, the four-digit code stops opening the owner account. The cashier keeps his own code. At least 10 characters, and digits alone will not do.')}</div>
+    <div class="field" style="margin-top:10px"><label for="setpw">${L('كلمة سر جديدة','New password')}</label><input id="setpw" type="password" autocomplete="new-password" dir="ltr"></div>
+    <button class="btn btn-primary btn-sm" data-act="savepw">${L('احفظ','Save')}</button>
+  </div>`:''}<div class="card">
     <div class="card-head"><h2>${L('صور المطعم','Restaurant images')}</h2></div>
     <div class="field-2">
       <div class="field"><label>${L('الشعار','Logo')}</label>
@@ -3946,6 +3988,8 @@ function handleAct(act,val){
     }
     case 'placeorder': placeOrder(); return;
     case 'login': login(); return;
+    case 'loginpw': loginpw(); return;
+    case 'savepw': saveOwnerPw(); return;
     case 'logout': logout(); return;
     case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
     case 'rrange': S.rrange=val; renderAdmin(); return;
