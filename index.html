@@ -2611,6 +2611,7 @@ async function staffSignIn(body){
   beep();
   S.tab=role==='owner'?'orders':'orders';
   renderAdmin(); subscribeOrders();
+  refreshMenu();   /* the menu a customer loads has no coupon codes; the owner's does */
 }
 async function login(){
   const code=(($('#code')||{}).value||'').trim();
@@ -4068,7 +4069,7 @@ function handleAct(act,val){
     case 'loginpw': loginpw(); return;
     case 'savepw': saveOwnerPw(); return;
     case 'logout': logout(); return;
-    case 'tab': S.tab=val; if(val==='users')loadUsers(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
+    case 'tab': S.tab=val; if(val==='users')loadUsers(); if(val==='settings')refreshMenu(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
     case 'addcoupon': {
       const code=(($('#cpCode')||{}).value||'').trim().toUpperCase().replace(/\s+/g,'');
       const kind=(($('#cpKind')||{}).value||'percent');
