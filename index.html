@@ -897,6 +897,8 @@ const priceAlt=(v,menu,lang)=>{
   if(code!=='USD'){const usd=convTo(v,'USD');return usd>0?fmtCur(usd,'USD',lang):''}
   return menu.secondary&&menu.secondary.enabled?fmtCur(v*menu.secondary.rate,menu.secondary.code,lang):'';
 };
+/* main currency plus the other one underneath; never the same currency twice */
+const priceDual=(v,menu,lang)=>{const a=priceAlt(v,menu,lang);const b=priceBase(v,menu,lang);return a&&a!==b?b+' (≈ '+a+')':b};
 
 /* ---------- restaurant-local time ---------- */
 const COUNTRY_TZ={LB:'Asia/Beirut',AE:'Asia/Dubai',SA:'Asia/Riyadh',QA:'Asia/Qatar',KW:'Asia/Kuwait',
@@ -1279,8 +1281,8 @@ function cartLine(){
   if(!S.cart.length)return L('سلتك فاضية.','Your cart is empty.');
   const rows=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en};return l.qty+'× '+nameOf(it)+(l.note?' ('+l.note+')':'')}).join(' · ');
   const t=orderTotal();
-  return L(`سلتك: ${rows} — المجموع ${priceBase(t.total,S.menu,S.lang)}`,
-           `Your cart: ${rows} — total ${priceBase(t.total,S.menu,S.lang)}`);
+  return L(`سلتك: ${rows} — المجموع ${priceDual(t.total,S.menu,S.lang)}`,
+           `Your cart: ${rows} — total ${priceDual(t.total,S.menu,S.lang)}`);
 }
 function aiChips(){
   const out=[];
@@ -1724,7 +1726,7 @@ function orderCardHTML(o){
     <div class="oc-head"><span>${L('طلبك','Your order')}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
     ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
-    <div class="oc-total"><span>${t('total')}</span><span>${priceBase(o.total,m,S.lang)}</span></div>
+    <div class="oc-total"><span>${t('total')}</span><span>${priceDual(o.total,m,S.lang)}</span></div>
     ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="tiny muted" style="margin-top:8px">${t('eta')}: ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</div>`:''}
   </div>`;
 }
@@ -1738,7 +1740,7 @@ function updateCartBar(){
   document.querySelectorAll('.cartbar').forEach(bar=>{
     bar.style.display=(cartCount()&&!S.track)?'':'none';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
-    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceBase(orderTotal().total,S.menu,S.lang);
+    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceDual(orderTotal().total,S.menu,S.lang);
     const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
   });
 }
@@ -1823,7 +1825,7 @@ function renderPublic(){
   <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
-      <div class="tiny" style="opacity:.75">${priceBase(orderTotal().total,m,S.lang)}</div></div>
+      <div class="tiny" style="opacity:.75">${priceDual(orderTotal().total,m,S.lang)}</div></div>
     <div class="spacer"></div>
     <button class="icon-btn" data-act="chatsheet" aria-label="${t('ask')}" style="background:rgba(255,255,255,.16);color:#fff;width:40px;height:40px;border-radius:12px">${ICON('chat',20)}</button>
     <button class="btn" data-act="cartbtn">${cartCount()?t('checkout'):t('browse')}</button>
@@ -2026,7 +2028,7 @@ function renderCheckout(){
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
-          <div class="oc-total"><span>${t('total')}</span><span>${priceBase(tot.total,m,S.lang)}</span></div>
+          <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
         </div>
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')}</label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name"></div>
@@ -2341,7 +2343,7 @@ function renderPlatform(){
       <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="platnewuser">${L('أنشئ المستخدم','Create the user')}</button>
     </div>`:''}
     ${tab==='orders'?`<div class="card"><div class="card-head"><h2>${L('آخر الطلبات','Recent orders')}</h2></div>
-      ${orders.length?orders.map(o=>`<div class="u-row"><div class="col" style="gap:0;flex:1 1 130px"><div class="b sm">${esc(o.rest_name||o.rest)} · #${o.no}</div><div class="tiny muted">${esc(o.name||'')} · ${esc(o.phone||'')} · ${esc(o.day||'')}</div></div><div class="spacer"></div><div class="b sm">${fmtCur(Number(o.total_disp!=null?o.total_disp:o.total)||0, o.cur_disp||o.cur||'USD', S.lang)}</div><div class="tiny muted">${esc(o.status||'')}</div></div>`).join(''):`<div class="sm muted">${L('ما في طلبات','No orders yet')}</div>`}
+      ${orders.length?orders.map(o=>`<div class="u-row"><div class="col" style="gap:0;flex:1 1 130px"><div class="b sm">${esc(o.rest_name||o.rest)} · #${o.no}</div><div class="tiny muted">${esc(o.name||'')} · ${esc(o.phone||'')} · ${esc(o.day||'')}</div></div><div class="spacer"></div><div class="b sm">${fmtCur(Number(o.total_disp!=null?o.total_disp:o.total)||0, o.cur_disp||o.cur||'USD', S.lang)}</div>${(o.cur_disp&&o.cur_disp!=='USD'&&o.usd!=null)?`<div class="tiny muted">≈ ${fmtCur(o.usd,'USD',S.lang)}</div>`:''}<div class="tiny muted">${esc(o.status||'')}</div></div>`).join(''):`<div class="sm muted">${L('ما في طلبات','No orders yet')}</div>`}
     </div>`:''}
     ${tab==='nums'?`<div class="stats">
       <div class="stat"><div class="k">${L('المطاعم','Restaurants')}</div><div class="v">${rows.length}</div></div>
@@ -2420,7 +2422,7 @@ function orderCard(o){
     <div class="order-top"><span class="order-no">#${esc(dailyNo(o))}</span>
       <span class="order-time" style="font-weight:700">${esc(tzDate(o.at))}</span>${statusPill(o.status)}
       <span class="order-time">${timeAgo(o.at)}</span>
-      <span class="spacer"></span><span class="total">${priceBase(o.total,m,S.lang)}</span></div>
+      <span class="spacer"></span><span class="total">${priceDual(o.total,m,S.lang)}</span></div>
     <div class="cust">
       <div class="name">${esc(o.customer.name)}</div>
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
@@ -2537,8 +2539,8 @@ function viewOrders(){
   return `<div class="stats">
       <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
       <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
-      <div class="stat olive"><div class="k">${t('todaySales')}</div><div class="v">${S.ordersReady?priceBase(sales,m,S.lang):'—'}</div></div>
-      <div class="stat"><div class="k">${t('avgOrder')}</div><div class="v">${S.ordersReady?priceBase(avg,m,S.lang):'—'}</div></div>
+      <div class="stat olive"><div class="k">${t('todaySales')}</div><div class="v">${S.ordersReady?priceDual(sales,m,S.lang):'—'}</div></div>
+      <div class="stat"><div class="k">${t('avgOrder')}</div><div class="v">${S.ordersReady?priceDual(avg,m,S.lang):'—'}</div></div>
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
@@ -2628,7 +2630,7 @@ function viewNotifs(){
     return `<div class="notif ${isUnread?'unread':'read'}" data-act="opennotif" data-val="${o.id}">
       <span class="nb"></span>
       <div style="flex:1;min-width:0">
-        <div class="nt">${t('newOrder')} #${esc(dailyNo(o))} — ${priceBase(o.total,S.menu,S.lang)}</div>
+        <div class="nt">${t('newOrder')} #${esc(dailyNo(o))} — ${priceDual(o.total,S.menu,S.lang)}</div>
         <div class="nm">${esc(tzDate(o.at))} · ${esc(tzClock(o.at))}</div>
         <div class="nm">${esc(o.customer.name)} · ${esc(o.customer.area)} · ${timeAgo(o.at)}</div>
         <div class="nm">${o.lines.map(l=>`${l.qty}× ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}`).join(' · ')}</div>
