@@ -2372,6 +2372,14 @@ function subscribeStatus(order){
   S.statusTimer=setInterval(tick,10000);
   setTimeout(tick,1500);
 }
+function copyTrack(){
+  const u=trackUrl(S.track||{});
+  const fallback=()=>{ const i=document.querySelector('.track-url'); if(i){i.select();toast(L('اضغط نسخ','Press copy'))} };
+  try{ navigator.clipboard.writeText(u).then(()=>toast(L('انسخ الرابط','Link copied')),fallback) }catch(e){ fallback() }
+}
+function trackUrl(o){
+  return location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+}
 function renderTrack(){
   const host=$('#track'); if(!host||!S.track)return;
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
@@ -2390,7 +2398,7 @@ function renderTrack(){
     <div class="row-between tiny muted" style="margin-top:6px">
       <span>${stLabel('new')}</span><span>${stLabel('preparing')}</span><span>${stLabel('ready')}</span><span>${stLabel('onway')}</span>
     </div>
-    ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
+    ${o.status!=='canceled'&&(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
       <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
@@ -2401,7 +2409,13 @@ function renderTrack(){
       <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
       <div class="ti-total"><span>${t('total')}</span><span>${esc(tmoney(o.total))}</span></div>` })()}
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
-    <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order'))}</div>
+    ${o.status==='canceled'?'':`<div class="track-link" style="margin-top:10px">
+      <div class="tiny muted">${esc(L('هالرابط بيمشي معك على الطلب','This link is your order'))}</div>
+      <div class="row" style="gap:6px;margin-top:4px">
+        <input class="track-url" readonly dir="ltr" value="${esc(trackUrl(o))}" style="flex:1;min-width:0;font-size:12px">
+        <button class="btn btn-ghost btn-sm" data-act="copytrack">${ICON('copy',14)} ${L('انسخ','Copy')}</button>
+      </div>
+    </div>`}
   </div>`;
 }
 
@@ -2674,10 +2688,13 @@ function orderCard(o){
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
     if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
-    if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
+    if(o.status!=='canceled'){
+      if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
+      else acts.push(`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span><button class="btn btn-ghost btn-sm" data-act="markunpaid" data-val="${o.id}">${L('رجّع لغير مدفوع','Undo paid')}</button>`);
+    }
     if(o.status!=='canceled'&&o.status!=='delivered')acts.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
     if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))acts.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
-    acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
+    if(o.status!=='canceled')acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
   }
   return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''}">
     <div class="order-top"><span class="order-no">#${esc(dailyNo(o))}</span>
@@ -3132,7 +3149,8 @@ function viewReports(){
 }
 function viewOrders(){
   const list=ordersSorted(), m=S.menu;
-  const today=list.filter(o=>tzDay(o.at)===tzToday());
+  const todayAll=list.filter(o=>tzDay(o.at)===tzToday());
+  const today=todayAll.filter(o=>o.status!=='canceled');
   const sales=today.filter(o=>o.status!=='canceled').reduce((s,o)=>s+o.total,0);
   const billed=today.filter(o=>o.status!=='canceled');
   const avg=billed.length?sales/billed.length:0;
@@ -3147,7 +3165,7 @@ function viewOrders(){
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
-        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['canceled',L('ملغاة','Canceled')]].map(f=>{
+        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['delivered',L('تم التسليم','Delivered')],['canceled',L('ملغاة','Canceled')]].map(f=>{
           const n=f[0]==='all'?list.length:list.filter(o=>o.status===f[0]).length;
           return `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]} <span class="fcount">${n}</span></button>`}).join('')}
       </div>
@@ -4058,6 +4076,8 @@ function handleAct(act,val){
     }
     case 'paynow': {const o=S.track; if(o)openPaySheet(o); return}
     case 'markpaid': {const o=findOrder(val); if(o)API.setPaid(o,!(o.paid)); return}
+    case 'markunpaid': {const o=findOrder(val); if(o)API.setPaid(o,false); return}
+    case 'copytrack': { copyTrack(); return }
     case 'askcancel': {const o=findOrder(val); if(!o)return; S.cancelFor=o.id; const hs=$('#sheet'); if(hs){sheetPush();hs.innerHTML=cancelSheetHTML(o)} return}
     case 'docancel': {
       const o=findOrder(S.cancelFor); if(!o)return;
