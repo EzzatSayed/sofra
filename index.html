@@ -3290,17 +3290,17 @@ function handleAct(act,val){
       return; }
     case 'savepin': {
       const v=(($('#ccyPin')||{}).value||'').toUpperCase();
-      API.saveMenu(d=>{ d.money = v?{code:v}:{follow:true} }).then(ok=>{ if(ok){ toast(v?L('ثبّتنا العملة '+v,'Pinned to '+v):L('رجعنا نتبع البلد','Following the country')); refreshMenu(); } });
+      API.saveMenu(d=>{ d.money_op = v?{code:v}:{follow:true} }).then(ok=>{ if(ok){ toast(v?L('ثبّتنا العملة '+v,'Pinned to '+v):L('رجعنا نتبع البلد','Following the country')); refreshMenu(); } });
       return; }
     case 'saverate': {
       const raw=(($('#ccyRate')||{}).value||'').trim();
       if(!raw){ toast(L('اكتب سعرك أولاً','Type your rate first')); return; }
       const r=Number(raw);
       if(!(r>0)){ toast(L('السعر لازم يكون رقم أكبر من صفر','The rate must be a number above zero')); return; }
-      API.saveMenu(d=>{ d.money={rate:r} }).then(ok=>{ if(ok){ toast(L('انحفظ سعرك','Your rate is saved')); refreshMenu(); } });
+      API.saveMenu(d=>{ d.money_op={rate:r} }).then(ok=>{ if(ok){ toast(L('انحفظ سعرك','Your rate is saved')); refreshMenu(); } });
       return; }
     case 'clearrate': {
-      API.saveMenu(d=>{ d.money={clear:true} }).then(ok=>{ if(ok){ toast(L('رجعنا للسعر التلقائي','Back to the automatic rate')); refreshMenu(); } });
+      API.saveMenu(d=>{ d.money_op={clear:true} }).then(ok=>{ if(ok){ toast(L('رجعنا للسعر التلقائي','Back to the automatic rate')); refreshMenu(); } });
       return; }
     case 'doreset': {
       const p1=(($('#rsPw')||{}).value||''), p2=(($('#rsPw2')||{}).value||'');
