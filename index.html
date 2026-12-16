@@ -635,9 +635,18 @@ body.sheet-on .fab{display:none}
 .empty-menu h2{font-size:17px}
 .empty-menu p{max-width:34ch}
 .empty-menu .em-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.ptabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+.ptabs{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 12px}
 .ptab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:9px 14px;font-weight:700;font-size:13px}
-.ptab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ptab.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.16)}
+/* small phones: five tabs in a grid so none hides off the edge */
+@media (max-width:430px){
+  .ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ptab{width:100%;padding:8px 6px;font-size:12.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:12px}
+}
+@media (max-width:340px){
+  .ptabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ptab{font-size:12px;padding:7px 4px}
+}
 .plat{display:block;min-height:100vh;background:var(--bg,#faf5ee)}
 .plat-main{display:block;width:100%;max-width:860px;margin:0 auto;padding:16px 16px 40px}
 .plat .card{margin-top:12px}
@@ -2238,6 +2247,12 @@ function userRow(id,label){
       <button type="button" class="pw-btn" data-act="pwcopy" data-val="${id}" aria-label="${L('انسخ','Copy')}">${ICON('copy',16)}</button>
     </div></div>`;
 }
+function keepTabVisible(){
+  try{
+    const on=document.querySelector('.ptabs .ptab.on');
+    if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
+  }catch(e){}
+}
 function renderPlatform(){
   const rows=S.platRestaurants||[];
   const tab=S.platTab||'rests';
@@ -2346,6 +2361,7 @@ function renderPlatform(){
     </main></div>`;
   if(!S.platLoaded){ api('/admin/restaurants',{}).then(r=>{ if(r.ok&&r.data&&r.data.restaurants){S.platRestaurants=r.data.restaurants;S.platLoaded=1;renderPlatform()} }); }
   if(!S.platUsersLoaded){ api('/admin/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){S.platUsers=r.data.users;S.platUsersLoaded=1;renderPlatform()} }); }
+  keepTabVisible();
 }
 async function login(){
   const code=($('#code')||{}).value?.trim()||'';
@@ -2829,6 +2845,7 @@ function resizeImg(file,kind){
 }
 document.addEventListener('change',async ev=>{
   const t=ev.target;
+  if(t&&t.tagName==='SELECT'&&t.dataset&&t.dataset.act){ handleAct(t.dataset.act,t.value||''); return }
   if(!t||t.id!=='imgPick')return;
   const pick=S.__pick||'logo'; const file=t.files&&t.files[0]; t.value='';
   if(!file)return;
@@ -2876,6 +2893,9 @@ function viewSettings(){
       return `<div class="field"><label for="ccyCountry">${L('بلد المطعم','Restaurant country')}</label>
         <select id="ccyCountry" data-act="savecountry">${countryOptions(cc)}</select></div>
       <div class="tiny muted" style="margin:-4px 0 10px">${L('العملة بتتبع البلد','The currency follows the country')}: <strong>${esc(code)}</strong> · ${L('الأسعار محفوظة بالدولار وما بتتغيّر لما تبدّل العملة','prices stay stored in the dollar base and are not rewritten when the currency changes')}</div>
+      <div class="field"><label for="ccyPin">${L('العملة المعروضة','Display currency')}</label>
+        <select id="ccyPin" data-act="savepin"><option value="">${L('حسب البلد','Follow the country')} (${esc(MN.countryCode||CCY[cc]||'')})</option>${[...new Set(Object.values(CCY).concat(['USD']))].sort().map(k=>`<option value="${k}"${MN.pinned&&code===k?' selected':''}>${k}</option>`).join('')}</select>
+        <div class="tiny muted">${MN.pinned?L('مثبّتة على '+code+' — اختار "حسب البلد" لترجع تتبع البلد','Pinned to '+code+' — choose "Follow the country" to go back'):L('العملة بتتبع البلد. اختار عملة تانية لتثبّتها.','Following the country. Pick another currency to pin it.')}</div></div>
       <div class="field"><label>${L('سعر الصرف التلقائي','Automatic rate')}</label>
         <div class="tiny" style="padding:8px 0">1 USD = <strong>${auto?fmtNum(auto,CCY_DP(code),'en'):'—'}</strong> ${esc(code)} <span class="muted">· ${esc(srcTxt)}${when?' · '+esc(when):''}</span></div></div>
       <div class="field"><label for="ccyRate">${L('سعرك أنت (اختياري)','Your own rate (optional)')}</label>
@@ -3266,6 +3286,10 @@ function handleAct(act,val){
       const v=(($('#ccyCountry')||{}).value||'').toUpperCase(); if(!v)return;
       API.saveMenu(d=>{ d.country=v }).then(ok=>{ if(ok){ toast(L('العملة صارت '+(CCY[v]||''),'Currency is now '+(CCY[v]||''))); refreshMenu(); } });
       return; }
+    case 'savepin': {
+      const v=(($('#ccyPin')||{}).value||'').toUpperCase();
+      API.saveMenu(d=>{ d.money = v?{code:v}:{follow:true} }).then(ok=>{ if(ok){ toast(v?L('ثبّتنا العملة '+v,'Pinned to '+v):L('رجعنا نتبع البلد','Following the country')); refreshMenu(); } });
+      return; }
     case 'saverate': {
       const raw=(($('#ccyRate')||{}).value||'').trim();
       if(!raw){ toast(L('اكتب سعرك أولاً','Type your rate first')); return; }
@@ -3505,6 +3529,7 @@ function openChatSheet(){
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el)return;
+  if(el.tagName==='SELECT'||el.tagName==='OPTION')return;
   const act=el.dataset.act;
   if(act==='sendform')return;
   e.preventDefault(); handleAct(act,el.dataset.val||'');
