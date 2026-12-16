@@ -747,6 +747,15 @@ article.order.flash{animation:ordflash 2.4s ease}
   body.printing #rcpt{display:block!important;page:rcpt;width:auto}
 }
 
+/* tracking page: what the customer ordered */
+.track-items{margin-top:2px}
+.ti-row{display:flex;align-items:baseline;gap:8px;font-size:13.5px;padding:3px 0}
+.ti-q{font-weight:800;flex:0 0 auto;min-width:22px}
+.ti-n{flex:1;min-width:0;overflow-wrap:anywhere}
+.ti-p{white-space:nowrap;font-weight:700}
+.ti-note{font-size:11.5px;color:var(--muted);padding-inline-start:30px;margin-top:-2px}
+.ti-total{display:flex;justify-content:space-between;font-weight:800;font-size:15px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+
 </style>
 </head>
 <body>
@@ -2128,6 +2137,8 @@ function cancelSheetHTML(o){
     </div></div></div>`;
 }
 function openPaySheet(o){
+  /* never pay through a restaurant that is not the order's own */
+  if(o&&o.rest&&o.rest!==S.slug){ toast(L('هالرابط مو لمطعم هالصفحة','That link is not for this restaurant')); return }
   const c=payCfg(S.menu); if(!c.link&&!(o.pay==='whish'&&c.whish))return;
   const h=$('#sheet'); if(h){sheetPush();h.innerHTML=paySheetHTML(o)}
 }
@@ -2293,7 +2304,14 @@ function renderTrack(){
     ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
       <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
-    ${(o.pay==='link'&&!o.paid&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
+    ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
+      return `<div class="track-items" style="margin-top:12px">
+        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(priceBase(l.price*l.qty,m,S.lang))}</span></div>${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+      </div>
+      <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(priceBase(o.subtotal,m,S.lang))}</span></div>
+      <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(priceBase(o.fee,m,S.lang))}</span></div>
+      <div class="ti-total"><span>${t('total')}</span><span>${esc(priceBase(o.total,m,S.lang))}</span></div>` })()}
+    ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
     <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order'))}</div>
   </div>`;
 }
@@ -4109,8 +4127,11 @@ async function loadTracked(id,tok){
     return;
   }
   const o=normOrder(r.data.order), m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
-  S.track={id:o.id,tok:tok,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
-    subtotal:Math.round((o.total-fee)*100)/100,fee:fee,lines:[],customer:{},lang:S.lang};
+  const tlines=(o.lines||[]).map(l=>({qty:l.qty,ar:l.ar,en:l.en,price:l.price,note:l.note||''}));
+  const tsub=tlines.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0);
+  const tsubR=Math.round(tsub*100)/100;
+  S.track={id:o.id,tok:tok,rest:o.rest||S.slug,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
+    subtotal:tsubR,fee:Math.round((o.total-tsubR)*100)/100,lines:tlines,customer:{},lang:S.lang};
   renderTrack();
   subscribeStatus(S.track);
 }
