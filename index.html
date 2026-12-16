@@ -2315,7 +2315,7 @@ function renderTrack(){
       </div>
       <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
       <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
-      <div class="ti-total"><span>${t('total')}</span><span>${esc(priceBase(o.total,m,S.lang))}</span></div>` })()}
+      <div class="ti-total"><span>${t('total')}</span><span>${esc(tmoney(o.total))}</span></div>` })()}
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
     <div class="tiny muted" style="margin-top:6px">${esc(L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order'))}</div>
   </div>`;
