@@ -734,8 +734,10 @@ article.order.flash{animation:ordflash 2.4s ease}
 #rcpt .r-pr{white-space:nowrap;font-weight:700}
 #rcpt .r-lnote{font-size:9pt;padding-inline-start:8mm;overflow-wrap:anywhere}
 #rcpt .r-total{display:flex;justify-content:space-between;font-weight:800;font-size:13pt;margin-top:1.5mm;padding-top:1.5mm;border-top:0.4mm solid #000}
-#rcpt .r-track-l{font-size:9pt;margin-top:1mm}
-#rcpt .r-track{font-size:8pt;overflow-wrap:anywhere;direction:ltr;text-align:start}
+#rcpt .r-qr{display:flex;justify-content:center;margin:2mm 0 1mm}
+#rcpt .r-qr-svg{display:block}
+#rcpt .r-track-l{font-size:9pt;margin-top:1mm;text-align:center}
+#rcpt .r-track{font-size:8pt;direction:ltr;text-align:center;letter-spacing:.02em}
 #rcpt .r-thanks{text-align:center;font-weight:800;margin-top:3mm;font-size:10pt}
 @page rcpt{size:80mm auto;margin:3mm}
 @media print{
@@ -2560,6 +2562,158 @@ function timeAgo(ts){
   if(d<60)return L(`قبل ${d} د`,`${d} min ago`);
   const h=Math.floor(d/60); return L(`قبل ${h} س`,`${h} h ago`);
 }
+/* byte-mode QR, EC level M, versions 1-10, no dependencies */
+function qrMatrix(text){
+  const bytes=Array.from(new TextEncoder().encode(text));
+  const CAP =[0,14,26,42,62,84,106,122,152,180,213];
+  const TOT =[0,26,44,70,100,134,172,196,242,292,346];
+  const ECPB=[0,10,16,26,18,24,16,18,22,22,26];
+  const BLK =[0,[1,16],[1,28],[1,44],[2,32],[2,43],[4,27],[4,31],[2,38,2,39],[3,36,2,37],[4,43,1,44]];
+  const ALIGN=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  let ver=1; while(ver<=10 && bytes.length>CAP[ver]) ver++;
+  if(ver>10) throw new Error('qr too long');
+  const size=17+4*ver;
+  /* --- bit stream --- */
+  const bits=[];
+  const push=(v,len)=>{ for(let i=len-1;i>=0;i--) bits.push((v>>>i)&1) };
+  push(4,4); push(bytes.length, ver<=9?8:16);
+  bytes.forEach(b=>push(b,8));
+  const g=BLK[ver], sizes=[]; let nb=0;
+  for(let i=0;i<g.length;i+=2){ for(let k=0;k<g[i];k++) sizes.push(g[i+1]); nb+=g[i] }
+  const dataCw=sizes.reduce((a,b)=>a+b,0);
+  const cap=dataCw*8;
+  for(let i=0;i<4 && bits.length<cap;i++) bits.push(0);
+  while(bits.length%8) bits.push(0);
+  const dataBytes=[];
+  for(let i=0;i<bits.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; dataBytes.push(b) }
+  const pads=[0xEC,0x11]; let pi=0;
+  while(dataBytes.length<dataCw) dataBytes.push(pads[pi++%2]);
+  /* --- GF(256) + RS --- */
+  const EXP=new Uint8Array(512), LOG=new Uint8Array(256);
+  let xx=1; for(let i=0;i<255;i++){ EXP[i]=xx; LOG[xx]=i; xx<<=1; if(xx&0x100) xx^=0x11d } for(let i=255;i<512;i++) EXP[i]=EXP[i-255];
+  const mul=(a,b)=> (a===0||b===0)?0:EXP[LOG[a]+LOG[b]];
+  const genPoly=n=>{ let p=[1]; for(let i=0;i<n;i++){ const q=new Array(p.length+1).fill(0);
+      for(let j=0;j<p.length;j++){ q[j]^=mul(p[j],EXP[i]); q[j+1]^=p[j] } p=q } return p };
+  const rs=(data,ecLen)=>{ const gp=genPoly(ecLen).slice().reverse(); const res=new Array(ecLen).fill(0);
+      for(const b of data){ const f=b^res[0]; res.shift(); res.push(0);
+        if(f!==0) for(let i=0;i<ecLen;i++) res[i]^=mul(gp[i+1],f) } return res };
+  /* --- blocks + interleave --- */
+  const blocks=[]; let off=0;
+  sizes.forEach(s=>{ const d=dataBytes.slice(off,off+s); off+=s; blocks.push({d:d,e:rs(d,ECPB[ver])}) });
+  const final=[]; const maxD=Math.max.apply(null,sizes);
+  for(let i=0;i<maxD;i++) blocks.forEach(b=>{ if(i<b.d.length) final.push(b.d[i]) });
+  for(let i=0;i<ECPB[ver];i++) blocks.forEach(b=>final.push(b.e[i]));
+  /* --- matrix --- */
+  const m=[], res=[];
+  for(let y=0;y<size;y++){ m.push(new Array(size).fill(0)); res.push(new Array(size).fill(false)) }
+  const setF=(x,y,v)=>{ if(x>=0&&y>=0&&x<size&&y<size){ m[y][x]=v; res[y][x]=true } };
+  const finder=(cx,cy)=>{ for(let dy=-1;dy<=7;dy++) for(let dx=-1;dx<=7;dx++){
+      const x=cx+dx,y=cy+dy; if(x<0||y<0||x>=size||y>=size) continue;
+      const inRing=(dx>=0&&dx<=6&&dy>=0&&dy<=6);
+      const dark=inRing && ((dx===0||dx===6||dy===0||dy===6) || (dx>=2&&dx<=4&&dy>=2&&dy<=4));
+      setF(x,y,dark?1:0) } };
+  finder(0,0); finder(size-7,0); finder(0,size-7);
+  for(let i=8;i<size-8;i++){ setF(i,6,(i%2===0)?1:0); setF(6,i,(i%2===0)?1:0) }
+  const al=ALIGN[ver];
+  for(let a=0;a<al.length;a++) for(let b=0;b<al.length;b++){
+    const cx=al[a], cy=al[b];
+    if((cx<=8&&cy<=8)||(cx<=8&&cy>=size-9)||(cx>=size-9&&cy<=8)) continue;
+    for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){
+      const dark=(Math.abs(dx)===2||Math.abs(dy)===2||(dx===0&&dy===0));
+      setF(cx+dx,cy+dy,dark?1:0) }
+  }
+  setF(8,size-8,1);
+  for(let i=0;i<9;i++){ if(!res[8][i]) setF(i,8,0); if(!res[i][8]) setF(8,i,0) }
+  for(let i=0;i<8;i++){ setF(size-1-i,8,0); setF(8,size-1-i,0) }
+  setF(8,8,0);
+  if(ver>=7){
+    let d=ver; let v=d<<12; for(let i=0;i<6;i++){ v<<=1; if(v&0x8000) v^=0x1F25 }
+    const vbits=(d<<12)|v;
+    for(let i=0;i<18;i++){ const bit=(vbits>>i)&1; const a=Math.floor(i/3), b=i%3;
+      setF(size-11+b,a,bit); setF(a,size-11+b,bit) }
+  }
+  /* --- data placement --- */
+  const allBits=[]; final.forEach(b=>{ for(let i=7;i>=0;i--) allBits.push((b>>i)&1) });
+  const maskFn=(k,x,y)=>{
+    switch(k){
+      case 0: return (x+y)%2===0;
+      case 1: return y%2===0;
+      case 2: return x%3===0;
+      case 3: return (x+y)%3===0;
+      case 4: return (Math.floor(y/2)+Math.floor(x/3))%2===0;
+      case 5: return ((x*y)%2+(x*y)%3)===0;
+      case 6: return (((x*y)%2+(x*y)%3)%2)===0;
+      default:return (((x+y)%2+(x*y)%3)%2)===0;
+    }
+  };
+  let lastIdx=0;
+  const placeData=(mask)=>{
+    let idx=0, up=true;
+    for(let right=size-1;right>=1;right-=2){
+      if(right===6) right=5;
+      for(let vert=0;vert<size;vert++){
+        for(let j=0;j<2;j++){
+          const x=right-j, y=up?size-1-vert:vert;
+          if(res[y][x]) continue;
+          let dark= idx<allBits.length ? allBits[idx]===1 : false;
+          idx++;
+          if(maskFn(mask,x,y)) dark=!dark;
+          m[y][x]=dark?1:0;
+        }
+      }
+      up=!up;
+    }
+    lastIdx=idx;
+  };
+  const writeFormat=(mask)=>{
+    const d=(0<<3)|mask;               /* EC level M = 00 */
+    let v=d<<10;
+    for(let i=14;i>=10;i--){ if(v&(1<<i)) v^=0x537<<(i-10) }
+    const f=((d<<10)|v)^0x5412;
+    const bit=i=>(f>>i)&1;
+    for(let i=0;i<=5;i++) m[i][8]=bit(i);
+    m[7][8]=bit(6); m[8][8]=bit(7); m[8][7]=bit(8);
+    for(let i=9;i<=14;i++) m[8][14-i]=bit(i);
+    for(let i=0;i<=7;i++) m[8][size-1-i]=bit(i);
+    for(let i=8;i<=14;i++) m[size-15+i][8]=bit(i);
+    m[size-8][8]=1;
+  };
+  const penalty=()=>{
+    let p=0;
+    for(let y=0;y<size;y++){ let run=1; for(let x=1;x<size;x++){ if(m[y][x]===m[y][x-1]) run++; else { if(run>=5) p+=3+(run-5); run=1 } } if(run>=5)p+=3+(run-5) }
+    for(let x=0;x<size;x++){ let run=1; for(let y=1;y<size;y++){ if(m[y][x]===m[y-1][x]) run++; else { if(run>=5) p+=3+(run-5); run=1 } } if(run>=5)p+=3+(run-5) }
+    for(let y=0;y<size-1;y++) for(let x=0;x<size-1;x++){ const c=m[y][x]; if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1]) p+=3 }
+    const pat=[1,0,1,1,1,0,1];
+    const chk=(get)=>{ let n=0; for(let i=0;i<=size-7;i++){ let ok=true; for(let j=0;j<7;j++) if(get(i+j)!==pat[j]){ ok=false; break }
+        if(ok){ let before=true, after=true;
+          for(let j=1;j<=4;j++){ if(i-j>=0 && get(i-j)===1) before=false; }
+          for(let j=7;j<11;j++){ if(i+j<size && get(i+j)===1) after=false; }
+          if(before||after) n++ } } return n };
+    p+=40*(chk(i=>m[0][i])+chk(i=>m[size-1][i]));
+    p+=40*(chk(i=>m[i][0])+chk(i=>m[i][size-1]));
+    let dark=0; for(let y=0;y<size;y++) for(let x=0;x<size;x++) dark+=m[y][x];
+    const ratio=dark*100/(size*size); p+=Math.floor(Math.abs(ratio-50)/5)*10;
+    return p;
+  };
+  let best=null, bestP=Infinity, bestMask=0;
+  for(let k=0;k<8;k++){
+    for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(!res[y][x]) m[y][x]=0;
+    placeData(k); writeFormat(k);
+    const p=penalty();
+    if(p<bestP){ bestP=p; bestMask=k; best=m.map(r=>r.slice()) }
+  }
+  const reservedCount=res.reduce((a,r)=>a+r.filter(Boolean).length,0);
+  return {size:size, matrix:best, mask:bestMask, version:ver, placed:lastIdx, bits:allBits.length, reserved:reservedCount, resMap:res.map(r=>r.map(b=>b?1:0))};
+}
+
+function qrSvg(text,mm){
+  const r=qrMatrix(text), n=r.size, q=4, total=n+q*2;
+  const px=mm||22;
+  const unit=px/total;
+  let path='';
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(r.matrix[y][x]) path+='M'+(x+q)+' '+(y+q)+'h1v1h-1z';
+  return '<svg class="r-qr-svg" xmlns="http://www.w3.org/2000/svg" width="'+px+'mm" height="'+px+'mm" viewBox="0 0 '+total+' '+total+'" shape-rendering="crispEdges"><rect width="'+total+'" height="'+total+'" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';
+}
 /* ---------- 80mm receipt ---------- */
 function receiptLink(o){
   const base=location.origin+location.pathname;
@@ -2567,6 +2721,12 @@ function receiptLink(o){
 }
 function receiptInner(o){
   const m=S.menu, ar=S.lang==='ar';
+  /* the receipt uses its own language's currency form: ر.س in Arabic, SAR in English */
+  const rmoney=(v)=>{
+    const code=moneyCodeNow(), c=CUR[code]||{sym:code,dp:2,pos:'post'};
+    if(ar)return fmtCur(v,code,'ar');
+    return fmtNum(v,c.dp,'en')+' '+code;
+  };
   const nm=ar?(m.name_ar||m.name_en||''):(m.name_en||m.name_ar||'');
   const sub=ar?(m.area_ar||''):(m.area_en||'');
   const payTxt=payName(o.pay,m);
@@ -2589,15 +2749,16 @@ function receiptInner(o){
   </div>
   <div class="r-hr"></div>
   <div class="r-lines">
-    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(priceBase(l.price*l.qty,m,ar?'ar':'en'))}</span></div>${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
   </div>
   <div class="r-hr"></div>
-  <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(priceBase(o.subtotal,m,ar?'ar':'en'))}</span></div>
-  <div class="r-kv"><span>${ar?'التوصيل':'Delivery'}</span><span>${esc(priceBase(o.fee,m,ar?'ar':'en'))}</span></div>
-  <div class="r-total"><span>${ar?'الإجمالي':'Total'}</span><span>${esc(priceBase(o.total,m,ar?'ar':'en'))}</span></div>
+  <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
+  <div class="r-kv"><span>${ar?'التوصيل':'Delivery'}</span><span>${esc(rmoney(o.fee))}</span></div>
+  <div class="r-total"><span>${ar?'الإجمالي':'Total'}</span><span>${esc(rmoney(o.total))}</span></div>
   <div class="r-hr"></div>
-  <div class="r-track-l">${ar?'تابع طلبك':'Track your order'}</div>
-  <div class="r-track">${esc(receiptLink(o))}</div>
+  <div class="r-qr">${qrSvg(receiptLink(o),24)}</div>
+  <div class="r-track-l">${ar?'امسح الرمز لتتابع طلبك':'Scan to track your order'}</div>
+  <div class="r-track">${esc(location.host)}</div>
   <div class="r-thanks">${ar?'شكراً لطلبك':'Thank you'}</div>`;
 }
 function printReceipt(id){
