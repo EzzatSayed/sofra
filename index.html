@@ -680,6 +680,22 @@ body.sheet-on .fab{display:none}
 .mcard-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
 @media (min-width:760px){.mcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}.mcard-actions{margin-top:0}}
 
+/* alert banner: persistent, full width on phones */
+#newOrderBanner{min-width:0;width:min(420px,calc(100vw - 24px));border:2px solid var(--brand);background:#fff7f1}
+#newOrderBanner .nb-x{border:0;background:transparent;width:36px;height:36px;border-radius:50%;flex:0 0 auto}
+#newOrderBanner .nb-sub{font-weight:700;color:var(--ink)}
+#newOrderBanner .nb-tap{opacity:.65}
+article.order.flash{animation:ordflash 2.4s ease}
+@keyframes ordflash{0%,60%{box-shadow:0 0 0 4px rgba(180,71,42,.55)}100%{box-shadow:0 0 0 0 rgba(180,71,42,0)}}
+/* sales tiles: amount, then the dollar part smaller beneath on the same tile, never splitting the bracket */
+.stat .v-money{display:flex;flex-direction:row;align-items:baseline;flex-wrap:nowrap;gap:8px;line-height:1.2}
+@media (max-width:699px){.stat.stat-money{grid-column:1/-1}}
+.stat .vm-main{font-size:22px;white-space:nowrap}
+.stat .vm-alt{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:start}
+.snd-chip{white-space:nowrap}
+
+.brandmark.has-logo{background-size:cover;background-position:center;background-repeat:no-repeat;color:transparent;font-size:0}
+
 </style>
 </head>
 <body>
@@ -878,6 +894,13 @@ function moneyRate(){
 }
 function toUsd(v){
   const m=S.menu||{}, base=(m.currency&&m.currency.code)||'USD', val=Number(v)||0;
+  /* own model: the stored amount IS the restaurant's own money, so the dollar is only a conversion.
+     legacy model: amounts were stored in the USD base and converted up for display. */
+  if(m.priceModel==='own'){
+    if(base==='USD')return val;
+    const r=moneyRate();
+    return r>0?val/r:val;
+  }
   if(base==='USD')return val;
   if(m.secondary&&m.secondary.enabled&&m.secondary.code==='USD'&&Number(m.secondary.rate)>0)return val*Number(m.secondary.rate);
   const r=moneyRate();
@@ -899,6 +922,7 @@ const priceAlt=(v,menu,lang)=>{
 };
 /* main currency plus the other one underneath; never the same currency twice */
 const priceDual=(v,menu,lang)=>{const a=priceAlt(v,menu,lang);const b=priceBase(v,menu,lang);return a&&a!==b?b+' \u2066(≈ '+a+')\u2069':b};
+const priceDualTile=(v,menu,lang)=>{const a=priceAlt(v,menu,lang);const b=priceBase(v,menu,lang);return a&&a!==b?'<span class="vm-main">'+esc(b)+'</span><span class="vm-alt" dir="ltr">≈ '+esc(a)+'</span>':'<span class="vm-main">'+esc(b)+'</span>'};
 
 /* ---------- restaurant-local time ---------- */
 const COUNTRY_TZ={LB:'Asia/Beirut',AE:'Asia/Dubai',SA:'Asia/Riyadh',QA:'Asia/Qatar',KW:'Asia/Kuwait',
@@ -1005,7 +1029,7 @@ async function loadOrders(){
   const prev=S.orders||[];
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
   S.orders=list.map(o=>Object.assign({},o,{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
-  if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0])}
+  if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0],fresh.length)}
   S.ordersSeen=true;
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
   if(!sheetOpen()&&!typingInDash())renderAdmin();
@@ -1033,7 +1057,10 @@ function unlockAudio(){
 ['pointerdown','keydown','touchstart'].forEach(ev=>{
   window.addEventListener(ev,()=>{ unlockAudio() }, {once:true, passive:true});
 });
+function soundPref(){return LS.get('sofra:sound',null)}
+function soundOn(){const p=soundPref(); return p===true || (p===null && !!__actx && __actx.state==='running')}
 function beep(){
+  if(soundPref()===false)return;
   try{
     const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
     unlockAudio();
@@ -1046,22 +1073,39 @@ function beep(){
     setTimeout(()=>{try{ctx.close()}catch(e){}},700);
   }catch(e){}
 }
-function orderBanner(o){
+function orderBanner(o,count){
   try{
     let el=document.getElementById('newOrderBanner');
-    if(!el){ el=document.createElement('div'); el.id='newOrderBanner'; document.body.appendChild(el); }
+    if(!el){ el=document.createElement('div'); el.id='newOrderBanner'; el.setAttribute('role','alert'); document.body.appendChild(el); }
+    S.nbPending=(S.nbPending||0)+(count||1); S.nbLast=o.id;
     const nm=(o.customer&&o.customer.name)||'';
-    const lines=(o.lines&&o.lines.length)||0;
-    el.innerHTML=`<span class="nb-dot"></span><div class="col" style="gap:0"><div class="b sm">${esc(L('طلب جديد','New order'))} #${esc(String(o.no||''))}</div><div class="tiny">${esc(nm)} · ${lines} ${L('صنف','items')}</div></div><span class="spacer"></span><span class="nb-x">${ICON('x',14)}</span>`;
+    const many=S.nbPending>1;
+    const head=many?(S.nbPending+' '+L('طلبات جديدة','new orders')):(L('طلب جديد','New order')+' #'+String(o.no||''));
+    const sub=many?(L('آخر طلب','Latest')+' #'+String(o.no||'')+' · '+priceDual(o.total,S.menu,S.lang)):((nm?nm+' · ':'')+priceDual(o.total,S.menu,S.lang));
+    el.innerHTML=`<span class="nb-dot"></span><div class="col" style="gap:0;min-width:0;flex:1"><div class="b sm">${esc(head)}</div><div class="tiny nb-sub">${esc(sub)}</div><div class="tiny nb-tap">${esc(L('اضغط لفتح الطلب','Tap to open the order'))}</div></div><button type="button" class="nb-x" aria-label="${esc(L('سكّر','Dismiss'))}">${ICON('x',14)}</button>`;
     el.classList.add('on');
-    el.onclick=(ev)=>{ if(ev.target.closest('.nb-x')){ el.classList.remove('on'); return } el.classList.remove('on'); S.tab='orders'; S.ofilter='all'; renderAdmin(); };
-    clearTimeout(window.__nbT);
-    window.__nbT=setTimeout(()=>{ el.classList.remove('on') }, 15000);
+    el.onclick=(ev)=>{
+      if(ev.target.closest('.nb-x')){ el.classList.remove('on'); S.nbPending=0; return }
+      el.classList.remove('on'); const id=S.nbLast; S.nbPending=0;
+      S.tab='orders'; S.ofilter='all'; S.focusOrder=id; renderAdmin(); focusOrderCard();
+    };
+    /* no auto-hide: it stays until he taps it or dismisses it */
   }catch(e){}
 }
-function alertNewOrder(o){
+function focusOrderCard(){
+  setTimeout(()=>{
+    try{
+      const id=S.focusOrder; if(!id)return;
+      const el=document.getElementById('ord-'+id); if(!el)return;
+      el.scrollIntoView({block:'center',behavior:'smooth'});
+      el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),2600);
+      S.focusOrder='';
+    }catch(e){}
+  },120);
+}
+function alertNewOrder(o,count){
   beep();
-  orderBanner(o);
+  orderBanner(o,count);
   try{
     window.__baseTitle=window.__baseTitle||document.title;
     document.title='('+(unreadOrders().length||1)+') '+L('طلب جديد','New order')+' · '+window.__baseTitle;
@@ -1134,7 +1178,7 @@ function findCats(text,menu){
 }
 const L=(ar,en)=>S.lang==='ar'?ar:en;
 const nameOf=it=>S.lang==='ar'?it.ar:(it.en||it.fr||it.ar);
-const catName=c=>S.lang==='ar'?c.ar:(c.en||c.fr||c.ar);
+const catName=c=>S.lang==='ar'?(c.ar||c.name_ar||c.en||c.name_en||''):(c.en||c.name_en||c.fr||c.ar||c.name_ar||'');
 const modsFor=it=>{const c=S.menu.categories.find(c=>c.id===it.cat)||{};
   return {ar:(it.mods_ar||c.mods_ar||[]),en:(it.mods_en||it.mods_fr||c.mods_en||c.mods_fr||[])};};
 
@@ -1781,7 +1825,7 @@ function renderPublic(){
   $('#app').innerHTML=`
   <div class="topbar"><div class="wrap topbar-in">
     <button class="topback" data-act="goback">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>
-    <div class="brandmark">${esc(initials(m))}</div>
+    ${brandMark(m)}
     <div class="col" style="min-width:0">
       <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
       <div class="brand-sub">${esc(S.lang==='ar'?m.area_ar:(m.area_en||m.area_fr))}</div>
@@ -1911,7 +1955,7 @@ function renderWelcome(){
   const m=S.menu, w=S.welcome||{step:1}, h=$('#sheet'); if(!h)return;
   const areas=areaPairs().map(p=>areaLabel(p));
   const brand=`<div class="row" style="gap:10px;align-items:center">
-      <div class="brandmark">${esc(initials(m))}</div>
+      ${brandMark(m)}
       <div class="col"><div class="b">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
       <div class="tiny muted">${esc(S.lang==='ar'?m.area_ar:(m.area_en||m.area_ar))}</div></div></div>`;
   const head=`<div style="padding:18px 18px 0">${brand}
@@ -2211,6 +2255,7 @@ function refreshMenu(){
     return r.ok;
   });
 }
+const brandMark=(m,extra)=>{const lg=m&&m.logo;return lg?`<div class="brandmark has-logo" ${extra||''} style="background-image:url('${esc(lg)}')"></div>`:`<div class="brandmark" ${extra||''}>${esc(initials(m))}</div>`};
 function renderSetup(){
   document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
@@ -2315,11 +2360,10 @@ function renderPlatform(){
       </div>
       <div class="field-2">
         <div class="field"><label for="nrFee">${L('بدل التوصيل','Delivery fee')}</label><input id="nrFee" dir="ltr" inputmode="decimal" value="0"></div>
-        <div class="field"><label for="nrCur">${L('العملة','Currency')}</label><select id="nrCur"><option value="LBP">LBP</option><option value="USD">USD</option></select></div>
+        <div class="field"><label for="nrCountry">${L('بلد المطعم','Restaurant country')}</label>
+          <select id="nrCountry" data-act="nrcountry">${countryOptions('LB')}</select>
+          <div class="tiny muted" id="nrCcyNote">${L('العملة بتتبع البلد','The currency follows the country')}: <strong id="nrCcy">LBP</strong></div></div>
       </div>
-      <div class="field"><label for="nrCountry">${L('بلد المطعم','Restaurant country')}</label>
-        <select id="nrCountry" data-act="nrcountry">${countryOptions('LB')}</select>
-        <div class="tiny muted" id="nrCcyNote">${L('العملة بتتبع البلد','The currency follows the country')}: <strong id="nrCcy">LBP</strong></div></div>
       <div class="field"><label for="nrAreas">${L('مناطق التوصيل (عربي=English، افصل بفاصلة)','Delivery areas (Arabic=English, comma separated)')}</label><input id="nrAreas" value="طرابلس=Tripoli، الميناء=El Mina، أبو سمرا=Abou Samra، القبة=Qobbeh، التل=Zahriyeh"></div>
       <div class="tiny muted" style="margin-bottom:8px">${L('الزبون بيختار منطقته من هاللائحة وقت الطلب. بتقدر تعدّلها بعدين من إعدادات المطعم.','The customer picks their area from this list at checkout. The owner can edit it later in Settings.')}</div>
       <div class="field-2">
@@ -2418,7 +2462,7 @@ function orderCard(o){
     if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))acts.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
     acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
   }
-  return `<article class="order ${o.status==='new'?'new':''}">
+  return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''}">
     <div class="order-top"><span class="order-no">#${esc(dailyNo(o))}</span>
       <span class="order-time" style="font-weight:700">${esc(tzDate(o.at))}</span>${statusPill(o.status)}
       <span class="order-time">${timeAgo(o.at)}</span>
@@ -2482,7 +2526,7 @@ function renderAdmin(){
                  :[['orders',t('orders')],['kitchen',t('kitchen')]];
   $('#app').innerHTML=`<div class="dash">
     <aside class="side">
-      <div class="row"><div class="brandmark">${esc(initials(m))}</div>
+      <div class="row">${brandMark(m)}
         <div class="col" style="gap:0"><div class="b sm">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
         <div class="tiny" style="color:#a9998a">${own?t('owner'):t('cashier')}</div></div></div>
       <nav class="side-nav">
@@ -2497,7 +2541,7 @@ function renderAdmin(){
       <div class="dash-head">
         <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
-        <button class="snd-chip ${__actx&&__actx.state==='running'?'on':''}" data-act="sndarm" aria-label="${L('الصوت','Sound')}">${ICON(__actx&&__actx.state==='running'?'bell':'x',14)} ${__actx&&__actx.state==='running'?L('الصوت شغّال','Sound on'):L('شغّل الصوت','Sound off')}</button>
+        <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)} ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</button>
         <div class="spacer"></div>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
         <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
@@ -2539,8 +2583,8 @@ function viewOrders(){
   return `<div class="stats">
       <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
       <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
-      <div class="stat olive"><div class="k">${t('todaySales')}</div><div class="v">${S.ordersReady?priceDual(sales,m,S.lang):'—'}</div></div>
-      <div class="stat"><div class="k">${t('avgOrder')}</div><div class="v">${S.ordersReady?priceDual(avg,m,S.lang):'—'}</div></div>
+      <div class="stat olive stat-money"><div class="k">${t('todaySales')}</div><div class="v v-money">${S.ordersReady?priceDualTile(sales,m,S.lang):'—'}</div></div>
+      <div class="stat stat-money"><div class="k">${t('avgOrder')}</div><div class="v v-money">${S.ordersReady?priceDualTile(avg,m,S.lang):'—'}</div></div>
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
@@ -2674,6 +2718,9 @@ function viewMenu(){
         <h2>${esc(catName(c))}</h2>
         <span class="msec-count">${items.length}</span>
         <div class="spacer"></div>
+        <button class="icon-btn" data-act="catup" data-val="${c.id}" aria-label="${esc(L('قدّم القسم','Move category up'))}" title="${esc(L('قدّم','Up'))}">↑</button>
+        <button class="icon-btn" data-act="catdown" data-val="${c.id}" aria-label="${esc(L('أخّر القسم','Move category down'))}" title="${esc(L('أخّر','Down'))}">↓</button>
+        <button class="icon-btn" data-act="editcat" data-val="${c.id}" aria-label="${esc(L('عدّل اسم القسم','Rename category'))}" title="${esc(L('عدّل','Rename'))}">✎</button>
         <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Dish')}</button>
       </div>
       ${closed?'':`<div class="msec-body">${items.map(it=>`<div class="mcard">
@@ -2685,7 +2732,7 @@ function viewMenu(){
           </div>
         </div>
         <div class="mcard-actions">
-          <div class="ed-price"><input type="number" step="0.25" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(nameOf(it))}"><span class="tiny muted">${m.currency.code}</span></div>
+          <div class="ed-price"><input type="number" step="${(m.currency&&m.currency.dp===0)?1:0.25}" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(nameOf(it))}"><span class="tiny muted">${m.currency.code}</span></div>
           <div class="spacer"></div>
           <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="up" title="up">↑</button>
           <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="down" title="down">↓</button>
@@ -2695,7 +2742,8 @@ function viewMenu(){
       </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','No dishes')}</div>`}</div>`}
     </section>`;
   }).join('');
-  return secs+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
+  const addCat=`<div class="card" style="margin-bottom:12px"><button class="btn btn-ghost btn-block" data-act="newcat">+ ${L('قسم جديد','New category')}</button></div>`;
+  return secs+addCat+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
     <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Changes published')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
@@ -2706,6 +2754,30 @@ function markDirty(){
   const n=dirtyCount(), el=document.getElementById('dirtyNote'); if(!el)return;
   if(n){el.innerHTML=`<strong style="color:#8e2e1c">${n} ${L('تعديل ما انحفظ','unpublished change')}</strong>`}
   else{el.textContent=L('التعديلات بتنشر عالصفحة','Changes published')}
+}
+
+/* ---------- category form: add / rename / delete ---------- */
+function openCatForm(id){
+  const m=S.menu;
+  const c=id?m.categories.find(x=>x.id===id):null;
+  S.catForm={id:id||'',ar:c?(c.ar||c.name_ar||''):'',en:c?(c.en||c.name_en||''):''};
+  renderCatForm(c);
+}
+function renderCatForm(c){
+  const host=$('#sheet'); if(!host)return;
+  const f=S.catForm||{ar:'',en:''}, isNew=!c;
+  host.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closeform"></div>
+    <div class="sheet" style="max-width:520px">
+      <div class="sheet-body" style="padding-top:18px">
+        <div class="row-between"><h3>${isNew?L('قسم جديد','New category'):L('تعديل القسم','Edit category')}</h3>
+          <button class="icon-btn" data-act="closeform" aria-label="${esc(L('إغلاق','Close'))}">${ICON('x',16)}</button></div>
+        <div class="field" style="margin-top:12px"><label for="cAr">${L('الاسم بالعربي','Arabic name')} <span style="color:#b23b22">*</span></label><input id="cAr" name="cat_ar" autocomplete="off" value="${esc(f.ar)}"></div>
+        <div class="field"><label for="cEn">${L('الاسم بالإنكليزي','English name')}</label><input id="cEn" name="cat_en" autocomplete="off" value="${esc(f.en)}"></div>
+        <div id="catErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div>
+        <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="savecat">${L('احفظ','Save')}</button>
+        ${isNew?'':`<button class="btn btn-ghost btn-block" style="margin-top:8px;color:#8e2e1c" data-act="delcat" data-val="${c.id}">${L('احذف القسم','Delete category')}</button>`}
+      </div>
+    </div></div>`;
 }
 
 /* ---------- item form: add / edit / photo / delete ---------- */
@@ -2729,7 +2801,7 @@ function renderItemForm(it){
         <div class="field"><label for="fDar">${L('الوصف بالعربي','Arabic description')}</label><input id="fDar" name="desc_ar" autocomplete="off" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
         <div class="field"><label for="fDfr">${L('الوصف بالإنكليزي','English description')}</label><input id="fDfr" name="desc_en" autocomplete="off" value="${esc(S.form&&S.form.den!=null?S.form.den:(it?(it.desc_en||it.desc_fr):''))}" dir="ltr"></div>
         <div class="field-2">
-          <div class="field"><label for="fPrice">${L('السعر','Price')} (${m.currency.code}) <span style="color:#b23b22">*</span></label><input id="fPrice" type="number" step="0.25" min="0" inputmode="decimal" required aria-required="true" aria-describedby="fPriceErr" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"><div id="fPriceErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div></div>
+          <div class="field"><label for="fPrice">${L('السعر','Price')} (${m.currency.code}) <span style="color:#b23b22">*</span></label><input id="fPrice" type="number" step="${(m.currency&&m.currency.dp===0)?1:0.25}" min="0" inputmode="decimal" required aria-required="true" aria-describedby="fPriceErr" value="${S.form&&S.form.price!=null?S.form.price:(it?it.price:'')}" dir="ltr"><div id="fPriceErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:13px;margin-top:6px"></div></div>
           <div class="field"><label for="fCat">${L('القسم','Category')}</label><select id="fCat" name="category">${m.categories.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${esc(catName(c))}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label for="fTag">${L('وسم','Tag')}</label><select id="fTag" name="tag">
@@ -3179,7 +3251,10 @@ function handleAct(act,val){
     case 'mseccol': { if(!S.menuCollapsed)S.menuCollapsed={}; S.menuCollapsed[val]=!S.menuCollapsed[val]; LS.set(keyOf('mcollapsed'),S.menuCollapsed); renderAdmin(); return; }
     case 'pushon': { pushRegister().then(r=>{ if(r.ok){ toast(L('الإشعارات مفعّلة','Notifications are on')); pushRefresh().then(()=>renderAdmin()); } else { toast(r.why==='denied'?L('المتصفح رفض الإشعارات','The browser refused notifications'):L('ما زبط — جرّب من متصفح تاني','That did not work — try another browser')); pushRefresh().then(()=>renderAdmin()); } }); return; }
     case 'pushoff': { pushDisable(); toast(L('وقّفنا الإشعارات','Notifications are off')); return; }
-    case 'sndarm': { unlockAudio(); setTimeout(()=>{ try{ beep() }catch(e){} },80); renderAdmin(); toast(L('الصوت صار شغّال','Sound is on')); return; }
+    case 'sndarm': {
+      if(soundOn()){ LS.set('sofra:sound',false); renderAdmin(); toast(L('سكّرنا الصوت','Sound is off')); return; }
+      LS.set('sofra:sound',true); unlockAudio();
+      setTimeout(()=>{ try{ beep() }catch(e){} renderAdmin(); },180); toast(L('الصوت صار شغّال','Sound is on')); return; }
     case 'pweye': { const el=document.getElementById(val); if(el){ el.type = el.type==='password'?'text':'password'; } return; }
     case 'pwcopy': { const el=document.getElementById(val); const v=el?el.value:''; if(!v){ toast(L('الحقل فاضي','That field is empty')); return; }
       (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(L('انسخ','Copied'))).catch(()=>toast(v)); return; }
@@ -3230,7 +3305,7 @@ function handleAct(act,val){
       const e=document.getElementById('nrErr'); const fail=m=>{if(e){e.textContent=m;e.style.display='block'}};
       if(e)e.style.display='none';
       const body={name_ar:v('nrAr'), name_en:v('nrEn'), slug:v('nrSlug').toLowerCase(), phone:v('nrPhone'), fee:Number(v('nrFee'))||0,
-        country:v('nrCountry')||'LB', cur_base:v('nrCur'), cur_display:v('nrCur')==='LBP'?'USD':'LBP', username:v('nrUser'), password:(document.getElementById('nrPw')||{}).value||'', areas:v('nrAreas')};
+        country:v('nrCountry')||'LB', username:v('nrUser'), password:(document.getElementById('nrPw')||{}).value||'', areas:v('nrAreas')};
       if(!body.name_ar&&!body.name_en)return fail(L('اكتب اسم المطعم','Give the restaurant a name'));
       if(!/^[a-z0-9-]{2,32}$/.test(body.slug))return fail(L('الرابط لازم حروف إنكليزية صغيرة وأرقام و-','The link needs lowercase letters, digits and dashes'));
       if(body.username && body.password.length<8)return fail(L('كلمة السر لازم ٨ خانات عالاقل','The password must be at least 8 characters'));
@@ -3467,6 +3542,48 @@ function handleAct(act,val){
       return}
     case 'newitem': openItemForm(null,val); return;
     case 'edititem': openItemForm(val,null); return;
+    case 'newcat': openCatForm(''); return;
+    case 'editcat': openCatForm(val); return;
+    case 'catup': case 'catdown': {
+      const step=act==='catup'?-1:1;
+      API.saveMenu(d=>{
+        const cs=d.categories||[]; const i=cs.findIndex(x=>x.id===val); if(i<0)return;
+        const j=i+step; if(j<0||j>=cs.length)return;
+        const t=cs[i]; cs[i]=cs[j]; cs[j]=t;
+      }).then(ok=>{ if(ok){ renderAdmin(); toast(L('ترتّبت الأقسام','Categories reordered')) } });
+      return;
+    }
+    case 'savecat': {
+      const arEl=$('#cAr'), enEl=$('#cEn'), errEl=$('#catErr');
+      const ar=(arEl&&arEl.value||'').trim(), en=(enEl&&enEl.value||'').trim();
+      if(!ar){ if(errEl){errEl.textContent=L('اكتب اسم القسم بالعربي','Give the category an Arabic name'); errEl.style.display='block'} return }
+      const editing=(S.catForm&&S.catForm.id)||'';
+      API.saveMenu(d=>{
+        d.categories=d.categories||[];
+        if(editing){
+          const c=d.categories.find(x=>x.id===editing); if(!c)return;
+          c.ar=ar; c.en=en; c.name_ar=ar; c.name_en=en;
+        }else{
+          const nid='c'+Date.now().toString(36);
+          d.categories.push({id:nid, ar:ar, en:en, emoji:''});
+        }
+      }).then(ok=>{
+        if(!ok){ toast(L('ما زبط الحفظ','That did not save')); return }
+        S.catForm=null; closeTopSheet(); renderAdmin();
+        toast(editing?L('تعدّل القسم','Category updated'):L('انضاف القسم','Category added'));
+      });
+      return;
+    }
+    case 'delcat': {
+      const items=(S.menu.items||[]).filter(i=>i.cat===val);
+      if(items.length){ toast(L('انقل الأصناف لقسم تاني قبل الحذف ('+items.length+' صنف)','Move its '+items.length+' dishes to another category first')); return }
+      if((S.menu.categories||[]).length<2){ toast(L('لازم يضل قسم واحد عالأقل','Keep at least one category')); return }
+      API.saveMenu(d=>{ d.categories=(d.categories||[]).filter(x=>x.id!==val) }).then(ok=>{
+        if(!ok){ toast(L('ما زبط الحذف','That did not delete')); return }
+        S.catForm=null; closeTopSheet(); renderAdmin(); toast(L('انحذف القسم','Category deleted'));
+      });
+      return;
+    }
     case 'closeform': S.form=null; closeTopSheet(); return;
     case 'pickphoto': {
       if(!S.form)return;
