@@ -2985,7 +2985,13 @@ function setupStrip(m){
     <div class="setup-bar"><span style="width:${pct}%"></span></div>
     <div class="setup-chips">${list.map(x=>`<button class="setup-chip ${x.done?'on':''}" data-act="tab" data-val="${x.go}">
       <span class="sc-ic">${x.done?ICON('check',13):ICON('plus',13)}</span>${esc(L(x.ar,x.en))}</button>`).join('')}</div>
-    <div class="tiny muted" style="margin-top:8px">${L('صفحة الزبون بتضل تقول "المنيو عم يتجهّز" لحد ما تضيف أول صنف.','Your customer page says the menu is being prepared until you add your first dish.')}</div>
+    <div class="tiny muted" style="margin-top:8px">${(()=>{
+      const open=list.filter(x=>!x.done);
+      /* say what is actually missing, and only mention the empty-menu page when it is true */
+      if(!(m.items||[]).length) return L('صفحة الزبون بتضل تقول "المنيو عم يتجهّز" لحد ما تضيف أول صنف.','Your customer page says the menu is being prepared until you add your first dish.');
+      if(!open.length) return '';
+      return L('الباقي: '+open.map(x=>x.ar).join('، ')+'.','Still to do: '+open.map(x=>x.en).join(', ')+'.');
+    })()}</div>
   </div>`;
 }
 /* ---------- reports ---------- */
