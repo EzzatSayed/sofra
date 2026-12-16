@@ -732,8 +732,11 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
-    return r ? J({order:r}, 200, req) : J({error:'auth'}, 401, req);
+    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    if (!r) return J({error:'auth'}, 401, req);
+    /* the customer sees what they ordered; never the phone, the address or the note */
+    try{ r.lines = JSON.parse(r.lines) }catch(e){ r.lines = [] }
+    return J({order:r}, 200, req);
   }
   return J({error:'notfound'}, 404, req);
 }
