@@ -616,6 +616,39 @@ async function handle(req, env){
   }
 
 
+  /* one place decides what a coupon is worth: the preview at checkout and the order itself
+     both call it, so the number on the screen and the number stored are the same number. */
+  const couponTerms = async (rest, menu, code, sub) => {
+    const want = String(code||'').trim().toUpperCase().slice(0,24);
+    if (!want) return {ok:false, why:'unknown'};
+    const list = Array.isArray(menu.coupons) ? menu.coupons : [];
+    const cp = list.find(x=>String(x&&x.code||'').trim().toUpperCase()===want);
+    if (!cp) return {ok:false, why:'unknown'};
+    if (cp.active === false) return {ok:false, why:'off'};
+    if (cp.until && Date.now() > Number(cp.until)) return {ok:false, why:'expired'};
+    const dp = dpOf(menu);
+    const mn = Number(cp.min)||0;
+    if (mn > 0 && sub < mn) return {ok:false, why:'min', min:money(mn,dp)};
+    const max = Math.max(0, Number(cp.max)||0);
+    let used = 0;
+    if (max > 0){
+      const u = await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE rest=? AND coupon=? AND status<>'canceled'").bind(rest, want).first();
+      used = (u && Number(u.c)) || 0;
+      if (used >= max) return {ok:false, why:'max', used, max};
+    }
+    const val = Math.max(0, Number(cp.value)||0);
+    const raw = (cp.kind === 'amount') ? val : sub*Math.min(100,val)/100;
+    return {ok:true, code:want, discount:money(Math.min(sub, raw), dp), used, max};
+  };
+  if (p === '/coupon' && m === 'GET'){
+    const rest = String(u.searchParams.get('rest')||'').slice(0,60);
+    const code = String(u.searchParams.get('code')||'');
+    const sub = Math.max(0, Number(u.searchParams.get('sub'))||0);
+    const r = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(rest).first();
+    if (!r) return J({ok:false, why:'unknown'}, 404, req);
+    const t = await couponTerms(rest, JSON.parse(r.json), code, money(sub, dpOf(JSON.parse(r.json))));
+    return J(t, 200, req);
+  }
   if (p === '/menu' && m === 'GET'){
     const rest = u.searchParams.get('rest') || '';
     const r = await db.prepare('SELECT json,at FROM menus WHERE rest=?').bind(rest).first();
@@ -623,6 +656,10 @@ async function handle(req, env){
     const menu = JSON.parse(r.json);
     let money = null;
     try { money = await moneyFor(db, menu); } catch(e){}
+    /* coupon codes are not public: a stranger reading the menu JSON must not get the list */
+    let staff = null;
+    try { staff = await authStaff(db, req); } catch(e){}
+    if (!staff || staff.rest !== rest){ delete menu.coupons; }
     return J({menu, at: r.at, money}, 200, req);
   }
   if (p === '/menu' && m === 'PUT'){
@@ -754,21 +791,13 @@ async function handle(req, env){
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
     const fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
     sub = money(sub, dp);
-    /* coupons live in the menu the owner edits, and the server is the one that prices the order */
+    /* the same function the checkout preview used, so both agree to the cent */
     let discount = 0, coupon = '';
     const wantCoupon = String(b.coupon||'').trim().toUpperCase().slice(0,24);
     if (wantCoupon){
-      const cl = Array.isArray(menu.coupons) ? menu.coupons : [];
-      const cp = cl.find(x=>String(x&&x.code||'').trim().toUpperCase()===wantCoupon);
-      if (!cp) return J({error:'coupon', why:'unknown'}, 409, req);
-      if (cp.active === false) return J({error:'coupon', why:'off'}, 409, req);
-      if (cp.until && Date.now() > Number(cp.until)) return J({error:'coupon', why:'expired'}, 409, req);
-      const mn = Number(cp.min)||0;
-      if (mn > 0 && sub < mn) return J({error:'coupon', why:'min', min:money(mn,dp)}, 409, req);
-      const val = Math.max(0, Number(cp.value)||0);
-      const raw = (cp.kind === 'amount') ? val : sub*Math.min(100,val)/100;
-      discount = money(Math.min(sub, raw), dp);
-      if (discount > 0) coupon = wantCoupon;
+      const t = await couponTerms(b.rest, menu, wantCoupon, sub);
+      if (!t.ok) return J({error:'coupon', why:t.why, min:t.min, used:t.used, max:t.max}, 409, req);
+      discount = t.discount; coupon = t.code;
     }
     const total = money(sub + fee - discount, dp);
     const tz = menu.tz || 'Asia/Beirut';
