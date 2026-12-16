@@ -372,7 +372,7 @@ async function handle(req, env){
       money: { code: moneyCode(String(b.country||'LB'), cur2) },
       areas: (areaList(b.areas).length ? areaList(b.areas)
               : areaList(['طرابلس','الميناء','أبو سمرا','القبة','التل'])),
-      categories:[{id:'c1', name_ar:'الأصناف', name_en:'Items', emoji:''}],
+      categories:[{id:'c1', ar:'الأصناف', en:'Items', emoji:''}],
       items:[], hero:0, tz:(COUNTRY_TZ_C[String(b.country||'LB').toUpperCase()]||'Asia/Beirut'), country:String(b.country||'LB').toUpperCase().slice(0,2),
       logo:String(b.logo||''), cover:String(b.cover||''), active:true, at:now};
     await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?)').bind(slug, now, JSON.stringify(menu)).run();
@@ -662,13 +662,29 @@ async function handle(req, env){
     const total = money(sub + fee, dp);
     const tz = menu.tz || 'Asia/Beirut';
     const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
-    const cnt = await db.prepare('SELECT COUNT(*) AS c FROM orders WHERE rest=? AND day=?').bind(b.rest, day).first();
-    const no = ((cnt && cnt.c) || 0) + 1;
     const id = 'o'+rnd(8), tok = rnd(12), at = Date.now();
-    await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
-            String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
-            JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+    /* the order number is one atomic per-restaurant per-day sequence, taken in a single statement.
+       A unique index on (rest,day,no) makes a collision an error instead of a second order with
+       the same number, so a lost race retries and takes the next number. */
+    let no = 0, inserted = false, lastErr = null;
+    for (let attempt = 0; attempt < 4 && !inserted; attempt++){
+      try{
+        const sq = await db.prepare('INSERT INTO order_seq(rest,day,n) VALUES(?,?,1) ON CONFLICT(rest,day) DO UPDATE SET n=n+1 RETURNING n').bind(b.rest, day).first();
+        no = (sq && Number(sq.n)) || 0;
+        if (!no) throw new Error('seq');
+      }catch(e){
+        const mx = await db.prepare('SELECT COALESCE(MAX(no),0) AS m FROM orders WHERE rest=? AND day=?').bind(b.rest, day).first();
+        no = ((mx && mx.m) || 0) + 1;
+      }
+      try{
+        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
+                String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
+                JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0).run();
+        inserted = true;
+      }catch(e){ lastErr = e; }
+    }
+    if (!inserted) return J({error:'busy', detail:String(lastErr && lastErr.message || '').slice(0,120)}, 503, req);
     let pr = null;
     try{
       const vk = await vapidKeys(db);
