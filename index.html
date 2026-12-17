@@ -801,7 +801,7 @@ article.order.flash{animation:ordflash 2.4s ease}
 input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.18)}
 
 /* a stranger on a login screen always has a way back to the landing page */
-.gate-home{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:999px}
+.gate-home{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:999px;line-height:1}
 .gate-home:hover{color:var(--ink)}
 
 </style>
@@ -1123,7 +1123,7 @@ const S={
   lang:(['ar','en'].includes(LS.get('sofra:lang','ar'))?LS.get('sofra:lang','ar'):'ar'),
   view:'landing', slug:'', entry:null, menu:null, role:'',
   cart:[], msgs:[], chips:[], sheet:null, checkout:null, toastT:null, ordersReady:false,
-  orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false, netFail:false, statusTimer:null, menuTimer:null
+  orders:[], seen:[], tab:'orders', es:null, lastOrder:null, loaded:false, netFail:false, statusTimer:null, menuTimer:null, sheetBack:null
 };
 
 /* ---------- store: local + ntfy relay ---------- */
@@ -2108,6 +2108,8 @@ function openItem(id){
 function renderSheet(){
   const host=$('#sheet'); if(!host)return;
   if(!S.sheet){host.innerHTML='';return}
+  /* a dish sheet opened from the assistant must close back onto the same conversation */
+  if(host.querySelector('.chat')) S.sheetBack={html:host.innerHTML,scroll:(host.querySelector('.chat-body')||{}).scrollTop||0};
   sheetPush();
   if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
   const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'en'];
@@ -2139,16 +2141,26 @@ function renderSheet(){
       </div>
     </div></div>`;
 }
-function closeSheet(){S.sheet=null;const h=$('#sheet');if(h)h.innerHTML=''}
+function closeSheet(){S.sheet=null;if(sheetRestore())return;const h=$('#sheet');if(h)h.innerHTML=''}
+/* put back the sheet the dish sheet covered: same messages, same scroll, no navigation */
+function sheetRestore(){
+  const h=$('#sheet'), b=S.sheetBack; if(!h||!b)return false;
+  h.innerHTML=b.html; S.sheetBack=null; S.sheet=null;
+  const body=h.querySelector('.chat-body'); if(body)body.scrollTop=b.scroll||body.scrollHeight;
+  document.body.classList.add('sheet-on');
+  return true;
+}
 /* every sheet is one back step: the X and the phone's back gesture both close it */
 function sheetPush(){try{if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'')}catch(e){}document.body.classList.add('sheet-on')}
 function closeTopSheet(){
+  if(sheetRestore())return;
   const h=$('#sheet'); if(h)h.innerHTML='';
   S.sheet=null; S.checkout=null; document.body.classList.remove('sheet-on');
   if(history.state&&history.state.sheet){try{history.back()}catch(e){}}
 }
 window.addEventListener('popstate',()=>{
   const h=$('#sheet');
+  if(sheetRestore())return;
   if(h&&h.innerHTML){h.innerHTML='';S.sheet=null;S.checkout=null}
   document.body.classList.remove('sheet-on');
 });
