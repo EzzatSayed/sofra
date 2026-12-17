@@ -4505,7 +4505,8 @@ async function boot(){
   S.view='public';
   try{ AI.greet() }catch(e){ console.error('greet', e) }
   renderPublic();
-  if(needWelcome()&&!q.get('o'))openWelcome();
+  /* the menu comes first: a stranger who clicked a link should see the food, not a form.
+     The number and address are asked at checkout, where they are actually needed. */
   if(S.dropped&&S.dropped.length){
     toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(S.dropped)+' — no longer available'));
     S.dropped=[];
