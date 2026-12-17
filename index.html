@@ -41,6 +41,9 @@
   --maxw:1180px;
 }
 *{box-sizing:border-box}
+/* phones only: no grey tap highlight over a dish photo, and no 300ms double-tap wait on a tap */
+html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+a,button,.btn,.chip,.dish,.add-btn,.fab,.mod,.pay-opt,.sw,.icon-btn{touch-action:manipulation}
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
