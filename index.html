@@ -2081,6 +2081,13 @@ function topCands(list){
 }
 function askWhich(list){
   const m=S.menu;
+  /* one candidate is a confirmation, not a choice between many */
+  if(list.length===1){
+    const it=list[0];
+    pushBot(L('قصدك '+esc(nameOf(it))+' — '+dishPriceText(it,m)+'؟','Did you mean '+esc(nameOf(it))+' — '+dishPriceText(it,m)+'?'),
+      [{label:nameOf(it)+' · '+dishPriceText(it,m),act:'item:'+it.id}]);
+    renderChat(); return;
+  }
   pushBot(L('عندنا أكتر من واحد — أي واحد بدك؟','There is more than one — which one do you mean?'),
     list.slice(0,4).map(it=>({label:nameOf(it)+' · '+dishPriceText(it,m),act:'item:'+it.id})));
   renderChat();
