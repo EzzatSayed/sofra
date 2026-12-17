@@ -5883,7 +5883,7 @@ async function loadMenuFor(entry){
   if(remote)LS.set(keyOf('menu'),remote);
   const cands=[seed,local,remote].filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));
   const pick=cands[cands.length-1]||seed;
-  if(pick&&pick.delivery)delete pick.delivery.min;
+  if(pick&&pick.delivery&&pick.delivery.min==null)pick.delivery.min=0;
   return pick;
 }
 function applySprite(){
@@ -6009,7 +6009,7 @@ async function applyMenuUpdate(){
   if(r.data.at&&(!next.at||r.data.at>next.at))next.at=r.data.at;
   if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
   S.menu=next;
-  if(S.menu.delivery)delete S.menu.delivery.min;   /* no minimum order, ever */
+  if(S.menu.delivery&&S.menu.delivery.min==null)S.menu.delivery.min=0;   /* the owner's minimum, when he sets one */
   const dropped=sanitizeCart();
   if(S.checkout){
     if(!S.cart.length){closeCheckout()}
