@@ -1792,7 +1792,7 @@ const AI={
         [{label:L('ابنيها','Build it'),act:'party:'+ppl},{label:L('الأقسام','Categories'),act:'menu'}]);return
     }
     /* ---- the order total ---- */
-    if(!dish&&S.cart.length&&has('المجموع','مجموعي','الحساب','كم صار','كم طلع','total','my total','how much is my order','how much do i owe')){
+    if(S.cart.length&&has('المجموع','مجموعي','الحساب','كم صار','كم طلع','total','my total','how much is my order','how much do i owe')){
       const tt=orderTotal();
       say(L('مجموعك '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' صنف'+(tt.discount>0?'، بعد خصم '+priceBase(tt.discount,m,S.lang):'')+'.',
             'Your total is '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' items'+(tt.discount>0?', after '+priceBase(tt.discount,m,S.lang)+' off':'')+'.'),
