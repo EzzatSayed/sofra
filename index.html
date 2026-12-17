@@ -842,6 +842,13 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .dish-qty.on{display:inline-flex}
 .add-btn.added{background:var(--ok);color:#fff;border-color:var(--ok)}
 
+/* ---------- the cart bar must never sit on the assistant input ---------- */
+@media (min-width:1024px){
+  .cartbar{padding-bottom:16px}
+  .layout > aside{padding-bottom:94px}
+  .layout .chat{max-height:calc(100dvh - 206px)}
+}
+
 </style>
 </head>
 <body>
@@ -1085,6 +1092,7 @@ function normOrder(o){
   o.total=f(o.total);
   if(o.subtotal!=null)o.subtotal=f(o.subtotal);
   if(o.fee!=null)o.fee=f(o.fee);
+  if(o.discount!=null)o.discount=f(o.discount);
   (o.lines||[]).forEach(l=>{ if(l.price!=null)l.price=f(l.price) });
   o.currency=o.cur; o.cur=moneyCodeNow();
   return o;
@@ -1117,7 +1125,9 @@ function dayNoFor(order,list){
   const i=same.findIndex(o=>o.id===order.id);
   return i>=0?i+1:null;
 }
-function dailyNo(o){return dayNoFor(o,S.orders)||o.no}
+/* one number per order: the server's per-day sequence. A derived position drifted
+   as soon as an order was deleted, so the card and the record disagreed. */
+function dailyNo(o){return o.no}
 
 /* ---------- i18n ---------- */
 const T={
@@ -1204,7 +1214,10 @@ async function loadOrders(){
   const list=(r.data&&r.data.orders)||[];
   const prev=S.orders||[];
   const fresh=list.filter(o=>!prev.some(p=>p.id===o.id));
-  S.orders=list.map(o=>Object.assign(normOrder(o),{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:(o.total||0)-((S.menu.delivery&&S.menu.delivery.fee)||0),fee:(S.menu.delivery&&S.menu.delivery.fee)||0,currency:o.cur}));
+  const menuFee=Number((S.menu.delivery&&S.menu.delivery.fee)||0);
+  /* the subtotal is the lines added up; total-minus-fee breaks the moment a discount exists */
+  const sumLines=o=>Math.round((o.lines||[]).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)*100)/100;
+  S.orders=list.map(o=>Object.assign(normOrder(o),{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:sumLines(o),fee:menuFee,discount:Number(o.discount)||0,currency:o.cur}));
   if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0],fresh.length)}
   S.ordersSeen=true;
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
@@ -1502,9 +1515,9 @@ function setDishQty(it,q){
   const plain=Math.max(0,target-notedQty);
   S.cart=S.cart.filter(l=>l.id!==it.id).concat(noted);
   if(plain>0)S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
-  LS.set(keyOf('cart'),S.cart);
+  cartTouch();
 }
-function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.id);LS.set(keyOf('cart'),S.cart);return had}
+function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.id);cartTouch();return had}
 function cartLine(){
   if(!S.cart.length)return L('سلتك فاضية.','Your cart is empty.');
   const rows=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en};return l.qty+'× '+nameOf(it)+(l.note?' ('+l.note+')':'')}).join(' · ');
@@ -1669,6 +1682,13 @@ const AI={
     if(has('مرحبا','اهلا','هلا','هاي','صباح الخير','مسا الخير','عسلامه','hello','hi','hey','good morning','good evening')){this.greet();renderChat();return}
     if(has('شكرا','يسلمو','مشكور','thanks','thank you')){say(L('العفو، صحتين! إذا بدك شي تاني أنا هون.','You are welcome, enjoy! I am here if you need anything.'));return}
 
+    /* ---- empty the cart: this is an instruction about the order, not a note on a dish ---- */
+    if(has('شيل كل شي','شيل كلشي','شيل الكل','فرغ السله','فرغ السلة','فضي السلة','فضي السله','الغي الطلب','الغى الطلب','الغي كل شي','امسح الطلب','clear cart','empty cart','clear the cart','cancel my order','remove everything','start over')){
+      if(!S.cart.length){say(L('سلتك فاضية أصلاً.','Your cart is already empty.'));return}
+      S.cart=[];cartTouch();S.aiLast=null;
+      say(L('فرغت سلتك — صارت فاضية. بتحب نبلش من جديد؟','I emptied your cart. Shall we start again?'),
+        [{label:L('المنيو','Menu'),act:'menu'}]);return
+    }
     /* ---- "remove the pickles" is a note, not a deletion ---- */
     if(md.mods.length&&target&&qtyOfDish(target)>0&&has('شيل','بدون','remove','no','بلا')){
       S.cart=S.cart.map(l=>l.id===target.id?Object.assign({},l,{note:dedupeNote((l.note?l.note+' · ':'')+note)}):l);
@@ -1677,6 +1697,14 @@ const AI={
     }
     /* ---- remove from the order ---- */
     if(has('شيل','امسح','الغ','نحه','remove','delete')){
+      /* "remove one" takes one off the last dish; it is not a note and not the whole line */
+      if(!dish&&last&&qtyOfDish(last)>0&&!md.mods.length&&(has('واحد','وحدة','وحده','one')||q===1)){
+        const left=Math.max(0,qtyOfDish(last)-1);
+        setDishQty(last,left);
+        say(left>0?L('صارت '+left+' × '+esc(nameOf(last))+'.','Now '+left+' × '+esc(nameOf(last))+'.')
+                  :L('شلت '+esc(nameOf(last))+' من سلتك.','Removed '+esc(nameOf(last))+' from your cart.'));
+        return;
+      }
       if(!dish&&last&&qtyOfDish(last)>0){
         const ing=anorm(raw).replace(/^\s*(?:remove|no|without|بدون|بلا|بلاش|شيل|امسح)\s*/,'').replace(/^the\s+/,'').replace(/^ال/,'').trim();
         if(ing.length>2){
@@ -1691,7 +1719,7 @@ const AI={
       say(L(`${esc(nameOf(target))} مش بسلتك. بتحب نضيف شي؟`,'That is not in your cart. Shall we add something?'));return
     }
     /* ---- change the quantity of what we were just talking about ---- */
-    if(target&&q&&has('بدل','خليها','خليه','خليهم','غير','صير','make it','change it','instead')){
+    if(target&&q&&has('بدل','خلي','خلى','غير','صير','make it','change it','instead','set it')){
       if(qtyOfDish(target)===0){addToCart(target.id,q,cleanNote(note,target));S.aiLast=target.id;
         say(L(`حطيتلك ${q} × ${esc(nameOf(target))}.`,'Added '+q+' × '+esc(nameOf(target))+'.'));return}
       setDishQty(target,q);S.aiLast=target.id;
@@ -1762,6 +1790,13 @@ const AI={
       say(L(`لـ${ppl} أشخاص بننصحك بـ${share?esc(nameOf(share))+' '+(ppl>2?`×${Math.ceil(ppl/2)}`:''):'تشكيلة مشاوي'}، مع مقبلات وعيران. بتحب أبنيها إلك؟`,
             `For ${ppl} people I would take ${share?esc(nameOf(share))+' ×'+Math.ceil(ppl/2):'a mixed grill'}, plus mezze and ayran. Shall I build it?`),
         [{label:L('ابنيها','Build it'),act:'party:'+ppl},{label:L('الأقسام','Categories'),act:'menu'}]);return
+    }
+    /* ---- the order total ---- */
+    if(!dish&&S.cart.length&&has('المجموع','مجموعي','الحساب','كم صار','كم طلع','total','my total','how much is my order','how much do i owe')){
+      const tt=orderTotal();
+      say(L('مجموعك '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' صنف'+(tt.discount>0?'، بعد خصم '+priceBase(tt.discount,m,S.lang):'')+'.',
+            'Your total is '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' items'+(tt.discount>0?', after '+priceBase(tt.discount,m,S.lang)+' off':'')+'.'),
+        aiChips());return
     }
     /* ---- price of a dish ---- */
     if(dish&&has('كم','قديش','بكم','سعر','price','how much','cost')){
@@ -1840,19 +1875,19 @@ function addToCart(id,qty,note){
   if(!it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out today'));return false}
   const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||''));
   if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
-  LS.set(keyOf('cart'),S.cart);
+  cartTouch();
   return true;
 }
 function setQty(id,note,qty){
   const it=byId(id);
   S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||'',ar:it?it.ar:'',en:it?(it.en||it.fr):'',fr:it?it.fr:''}]:[]);
-  LS.set(keyOf('cart'),S.cart);
+  cartTouch();
 }
 function sanitizeCart(){
   const before=S.cart.slice();
   S.cart=S.cart.filter(l=>{const it=byId(l.id);return !!it&&it.available!==false});
   const removed=before.filter(l=>!S.cart.some(x=>x.id===l.id));
-  if(removed.length)LS.set(keyOf('cart'),S.cart);
+  if(removed.length)cartTouch();
   return removed;
 }
 function removedNames(list){
@@ -1872,6 +1907,43 @@ function couponCalc(){
   if(!ck||!ck.ok)return {discount:0,code:'',why:''};
   return {discount:Number(ck.discount)||0,code:String(ck.code||'').toUpperCase(),why:''};
 }
+function couponWhy(t){
+  return t.why==='max' ? L('هالرمز استعمل كل مراته ('+t.used+' من '+t.max+')','That code has used all of its '+t.max+' uses')
+    : t.why==='off' ? L('هالرمز موقّف','That coupon is switched off')
+    : t.why==='expired' ? L('هالرمز خلصت مدته','That coupon has expired')
+    : t.why==='min' ? L('هالرمز بيحتاج طلب من '+priceBase(t.min,S.menu,S.lang),'That coupon needs an order of at least '+priceBase(t.min,S.menu,S.lang))
+    : L('ما في رمز بهالاسم','No coupon with that code');
+}
+/* the code was priced against one basket. Every change asks the server again: a customer's
+   copy of the menu never carries the coupon list, so the page cannot re-price it itself. */
+let couponTok=0;
+async function recheckCoupon(){
+  const code=String(S.couponInput||'').trim().toUpperCase();
+  if(!code)return;
+  const sub=cartSubtotal();
+  if(sub<=0){S.couponCheck=null;S.couponOk=false;S.couponMsg='';paintCart();return}
+  const tok=++couponTok;
+  const r=await api('/coupon?rest='+encodeURIComponent(S.slug)+'&code='+encodeURIComponent(code)+'&sub='+sub,{auth:false});
+  if(tok!==couponTok)return;      /* a newer change already asked; its answer is the one to show */
+  const t=(r&&r.data)||{ok:false,why:'unknown'};
+  const had=S.couponOk;
+  if(t.ok){
+    S.couponCheck=t;S.couponOk=true;
+    S.couponMsg=L('انطبّق · خصم '+priceBase(t.discount,S.menu,S.lang),'Applied · '+priceBase(t.discount,S.menu,S.lang)+' off');
+  }else{
+    S.couponCheck=null;S.couponOk=false;
+    S.couponMsg=couponWhy(t)+L(' — شلنا الخصم من هالطلب',' — the discount was removed from this order');
+    if(had)toast(S.couponMsg);
+  }
+  paintCart();
+}
+function paintCart(){
+  updateCartBar();
+  const sh=document.querySelector('#sheet'); if(!sh)return;
+  if(sh.querySelector('[data-act="placeorder"]'))return;   /* never rebuild the checkout under a tap */
+  if(sh.querySelector('.cart-line')||sh.querySelector('.cart-empty'))renderCart();
+}
+function cartTouch(){LS.set(keyOf('cart'),S.cart);updateCartBar();recheckCoupon()}
 async function applyCoupon(){
   const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
   S.couponInput=v; S.couponMsg=''; S.couponOk=false; S.couponCheck=null;
@@ -1879,19 +1951,16 @@ async function applyCoupon(){
   const r=await api('/coupon?rest='+encodeURIComponent(S.slug)+'&code='+encodeURIComponent(v)+'&sub='+cartSubtotal(),{auth:false});
   const t=(r&&r.data)||{ok:false,why:'unknown'};
   if(!t.ok){
-    S.couponMsg = t.why==='max' ? L('هالرمز استعمل كل مراته ('+t.used+' من '+t.max+')','That code has used all of its '+t.max+' uses')
-      : t.why==='off' ? L('هالرمز موقّف','That coupon is switched off')
-      : t.why==='expired' ? L('هالرمز خلصت مدته','That coupon has expired')
-      : t.why==='min' ? L('هالرمز بيحتاج طلب من '+priceBase(t.min,S.menu,S.lang),'That coupon needs an order of at least '+priceBase(t.min,S.menu,S.lang))
-      : L('ما في رمز بهالاسم','No coupon with that code');
+    S.couponMsg = couponWhy(t);
   } else {
     S.couponCheck=t; S.couponOk=true;
     S.couponMsg=L('انطبّق · خصم '+priceBase(t.discount,S.menu,S.lang),'Applied · '+priceBase(t.discount,S.menu,S.lang)+' off');
   }
+  updateCartBar();
   renderCheckout();
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=m.delivery&&m.delivery.fee;const fee=(sub>0&&f!=null)?f:0;
-  const cc=couponCalc(); const disc=cc.discount||0;
+  const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
 function feeText(m){const f=m.delivery&&m.delivery.fee;return priceBase((f==null||f==='')?0:f,m,S.lang)}
 
@@ -2312,7 +2381,7 @@ function renderCart(){
       </div>
     </div></div>`;
 }
-function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart()}
+function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart();recheckCoupon()}
 function openCheckout(fromCart){
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
@@ -2454,6 +2523,24 @@ async function placeOrder(){
     toast(L('صار خطأ غير متوقع — سلتك محفوظة، جرّب مرة تانية','Something went wrong — your cart is kept, try again'));
   }
 }
+/* the number has to belong to the country the restaurant delivers in: a foreign number
+   cannot receive the courier's call, which is the only way the order gets delivered. */
+const DIAL={AE:'971',LB:'961',SA:'966',QA:'974',KW:'965',BH:'973',OM:'968',JO:'962',EG:'20',IQ:'964',TR:'90',FR:'33',GB:'44',US:'1',CA:'1'};
+const CNAME={AE:['إماراتي','UAE'],LB:['لبناني','Lebanese'],SA:['سعودي','Saudi'],QA:['قطري','Qatari'],KW:['كويتي','Kuwaiti'],BH:['بحريني','Bahraini'],OM:['عماني','Omani'],JO:['أردني','Jordanian'],EG:['مصري','Egyptian'],IQ:['عراقي','Iraqi'],TR:['تركي','Turkish'],FR:['فرنسي','French'],GB:['بريطاني','British'],US:['أميركي','US'],CA:['كندي','Canadian']};
+function M0country(){return String((S.menu&&S.menu.country)||'').toUpperCase()}
+function phoneOkFor(phone,country){
+  const d=String(phone||'').replace(/\D/g,'');
+  if(d.length<7)return false;
+  const dial=DIAL[country];
+  if(!dial)return d.length>=7;
+  if(d.indexOf(dial)===0)return d.length>=dial.length+7;
+  if(d.charAt(0)==='0')return d.length>=8&&d.length<=12;
+  return false;
+}
+function phoneWhyMsg(){
+  const cn=CNAME[M0country()]||['محلي','local'];
+  return L('رقم التلفون لازم يكون رقم '+cn[0]+' — الكابتن بيتصل عليه','That number has to be a '+cn[1]+' number — the driver calls it');
+}
 async function placeOrderInner(){
   if(!S.checkout){
     if(S.cart.length){openCheckout()}
@@ -2466,10 +2553,15 @@ async function placeOrderInner(){
   { const fa=$('#fArea'); if(fa&&fa.value.trim())c.area=fa.value.trim(); }
   c.street=($('#fStreet')||{}).value?.trim()||c.street;
   c.note=($('#fNote')||{}).value?.trim()||c.note;
+  if(String(c.street||'').length>240){
+    coError(['street']);
+    toast(L('العنوان طويل كتير ('+String(c.street).length+' حرف) — اختصره لـ240 حرف','That address is too long ('+String(c.street).length+' characters) — shorten it to 240'));
+    return;
+  }
   if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
   { const miss=[]; if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
-  if(c.phone.replace(/\D/g,'').length<7){toast(t('badPhone'));return}
+  if(!phoneOkFor(c.phone,M0country())){ coError(['phone']); toast(phoneWhyMsg()); return }
   const M=S.menu;
   if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Orders paused: '+M.paused.reason));return}
   if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'The restaurant is closed now. '+M.hours_en));return}
@@ -2500,6 +2592,11 @@ async function placeOrderInner(){
   if(!sent||sent.__fail){
     const why=(sent&&sent.__fail)?sent.error:'net';
     S.cart=cartBackup; LS.set(keyOf('cart'),S.cart);
+    if(why==='coupon'){
+      S.couponCheck=null; S.couponOk=false; S.couponInput='';
+      S.couponMsg=L('هالرمز ما عاد ينفع على هالطلب — انشال','That code no longer applies to this order — removed');
+      updateCartBar(); openCheckout(); toast(S.couponMsg); return;
+    }
     /* the restaurant's menu moved under the cart: pull the real menu, drop what is gone, say which */
     if(why==='item'||why==='unavailable'){
       const mr=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
@@ -2597,6 +2694,7 @@ function renderTrack(){
       </div>
       <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
       <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
+      ${Number(o.discount)>0?`<div class="ti-row"><span class="ti-n muted">${L('خصم','Discount')}${o.coupon?' · '+esc(o.coupon):''}</span><span class="ti-p">− ${esc(tmoney(o.discount))}</span></div>`:''}
       <div class="ti-total"><span>${t('total')}</span><span>${esc(tmoney(o.total))}</span></div>` })()}
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
     ${o.status==='canceled'?'':`<div class="track-link" style="margin-top:10px">
@@ -2921,7 +3019,7 @@ function orderCard(o){
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span>
         <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     </div>
-    <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)} · ${t('deliveryFee')} ${priceBase(o.fee,m,S.lang)}</span>
+    <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)} · ${t('deliveryFee')} ${priceBase(o.fee,m,S.lang)}${Number(o.discount)>0?` · ${L('خصم','Discount')} − ${priceBase(o.discount,m,S.lang)}`:''}</span>
       <div class="acts">${acts.join('')}</div></div>
   </article>`;
 }
@@ -3106,7 +3204,7 @@ function receiptInner(o){
   ${sub?`<div class="r-sub">${esc(sub)}</div>`:''}
   ${m.phone?`<div class="r-sub" dir="ltr">${esc(m.phone)}</div>`:''}
   <div class="r-hr"></div>
-  <div class="r-kv"><span>${ar?'طلب':'Order'}</span><span class="r-b">#${esc(String(dailyNo(o)))}</span></div>
+  <div class="r-kv"><span>${ar?'طلب':'Order'}</span><span class="r-b">#${esc(String(dailyNo(o)))}${o.day?' · '+esc(o.day):''}</span></div>
   <div class="r-kv"><span>${ar?'التاريخ':'Date'}</span><span>${esc(when)}</span></div>
   <div class="r-kv"><span>${ar?'الدفع':'Payment'}</span><span>${esc(payTxt)}</span></div>
   <div class="r-hr"></div>
@@ -4692,12 +4790,16 @@ async function loadTracked(id,tok){
     location.replace(location.pathname+'?r='+encodeURIComponent(raw.rest)+'&o='+encodeURIComponent(raw.id)+'&t='+encodeURIComponent(tok));
     return;
   }
-  const o=normOrder(r.data.order), m=S.menu, fee=(m.delivery&&m.delivery.fee)||0;
+  const o=normOrder(r.data.order), m=S.menu;
   const tlines=(o.lines||[]).map(l=>({qty:l.qty,ar:l.ar,en:l.en,price:l.price,note:l.note||''}));
-  const tsub=tlines.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0);
-  const tsubR=Math.round(tsub*100)/100;
+  const tsubR=Math.round(tlines.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)*100)/100;
+  /* the server sends the subtotal, the fee and the discount; never derive the fee from the total */
+  const tsub=o.subtotal!=null?Number(o.subtotal):tsubR;
+  const tfee=o.fee!=null?Number(o.fee):Number((m.delivery&&m.delivery.fee)||0);
+  const tdisc=Number(o.discount)||0;
   S.track={id:o.id,tok:tok,rest:o.rest||S.slug,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
-    subtotal:tsubR,fee:Math.round((o.total-tsubR)*100)/100,lines:tlines,customer:{},lang:S.lang};
+    subtotal:tsub,fee:tfee,discount:tdisc,coupon:o.coupon||'',lines:tlines,customer:{},lang:S.lang};
+  updateCartBar();
   renderTrack();
   subscribeStatus(S.track);
 }
