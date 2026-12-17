@@ -1713,6 +1713,23 @@ function hasOrderVerb(raw){
   return /(^| )(بدي|بدنا|بدها|بدهم|بغيت|بغي|عطني|اعطني|عطيني|هات|زيد|زيدلي|زيدولي|خلي|خليها|خليلي|اضف|ضيف|ضيفلي|حط|حطلي|اطلب|جيب|جيبلي|بديلي)( |$)/.test(n)
       || /(^| )(want|add|give|order|get|take)( |$)/.test(n);
 }
+function dishNamedIn(raw){
+  const n=' '+squash(raw)+' ';
+  return S.menu.items.filter(it=>{
+    const names=[nameOf(it),it.ar,it.en,it.fr].concat(it.alias||[]).map(x=>squash(x)).filter(x=>x&&x.length>=3);
+    return names.some(nm=>nm.length>=4?n.includes(nm):(' '+n+' ').includes(' '+nm+' '));
+  });
+}
+/* a word the menu has never heard of: the customer asked for something we do not sell */
+const UNK_SKIP=new Set(('بدي بدنا بدها بغيت بغي عطني اعطني عطيني زيدلي خلي خليها اضف ضيف حط اطلب جيب ابا واحد وحده وحدة اثنين تلاته اربعه خمسه كمان مع بدون بلا من عن على في هل شو شنو يعني الفرق بين هيدا هلق حار بارد كبير صغير نص سبرايت please want add give me the a an and with without no one two three four five for i ill some of is it does do you have any there what which how much my order dish plate food').split(' '));
+function unknownFoodWord(raw){
+  const words=squash(raw).split(' ').filter(Boolean);
+  const known=[];
+  (S.menu.items||[]).forEach(it=>{[nameOf(it),it.ar,it.en,it.fr].concat(it.alias||[]).forEach(x=>{const k=squash(x);if(k)known.push(k)})});
+  (S.menu.categories||[]).forEach(c=>{[catName(c),c.ar,c.en].concat((c.kw&&c.kw.ar)||[],(c.kw&&c.kw.en)||[]).forEach(x=>{const k=squash(x);if(k)known.push(k)})});
+  const hit=words.find(w=>w.length>=4&&!UNK_SKIP.has(w)&&!/^\d+$/.test(w)&&!known.some(k=>k.includes(w)||w.includes(k)));
+  return hit||'';
+}
 function dishesIn(raw){
   const out=[];
   String(raw||'').split(/[،,؟?]| و | وال | and /).forEach(part=>{
@@ -1724,7 +1741,7 @@ function dishesIn(raw){
 }
 /* what the customer asked about, answered from the menu's own words, never invented */
 function answerQuestion(raw){
-  const m=S.menu, list=dishesIn(raw);
+  const m=S.menu, named=dishNamedIn(raw), list=named.length?named:dishesIn(raw);
   const desc=it=>String(S.lang==='ar'?(it.desc_ar||''):(it.desc_en||it.desc_fr||'')).trim();
   const sold=it=>it.available===false?L(' — خلص اليوم',' — sold out today'):'';
   const asked=anorm(raw);
@@ -1996,6 +2013,11 @@ const AI={
       say(L('سلتك فاضية بعد. شو بتحب تطلب؟','Your cart is still empty. What would you like?'),cats);return
     }
 
+    /* ---- something we do not sell is never swapped for the nearest dish ---- */
+    { const unk=unknownFoodWord(raw);
+      if(unk&&mayOrder&&!dishNamedIn(raw).length){
+        say(L(`ما عندنا ${esc(unk)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(unk)} on the menu. Here is what we do have:`),cats);return
+      } }
     /* ---- one sentence, several dishes ---- */
     const segs=segments(raw);
     if(mayOrder&&segs.length>1){
