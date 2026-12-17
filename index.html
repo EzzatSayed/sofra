@@ -1480,6 +1480,7 @@ function missingGroups(id,mods){
     return n<Math.max(1,Number(g.min)||1);
   });
 }
+function modNames(l){const arr=Array.isArray(l&&l.mods)?l.mods:[];return arr.map(m=>S.lang==='ar'?(m.ar||m.en||''):(m.en||m.ar||'')).filter(Boolean).join(' · ')}
 function optNames(l){const it=byId(l.id); if(!it||!Array.isArray(l.mods))return '';
   const out=[];
   l.mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)out.push(oname(o))});
@@ -2544,7 +2545,7 @@ function orderCardHTML(o){
   const m=S.menu;
   return `<div class="order-card-in-chat">
     <div class="oc-head"><span>${L('طلبك','Your order')}</span><span class="status-pill st-new">${t('newOrder')}</span></div>
-    ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
+    ${o.lines.map(l=>`<div class="oc-line"><span>${l.qty} × ${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}${modNames(l)?`<div class="line-note">${esc(modNames(l))}</div>`:''}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
     <div class="oc-total"><span>${t('total')}</span><span>${priceDual(o.total,m,S.lang)}</span></div>
     ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="tiny muted" style="margin-top:8px">${t('eta')}: ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</div>`:''}
@@ -3324,7 +3325,7 @@ function renderTrack(){
       <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
       return `<div class="track-items" style="margin-top:12px">
-        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="ti-note">${esc(modNames(l))}</div>`:''}${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
       </div>
       <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
       <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
@@ -3702,7 +3703,7 @@ function orderCard(o){
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
         <span style="flex:1"><span class="line-name">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</span>
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span>
-        <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>`).join('')}
+        <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>${modNames(l)?`<div class="line-note">${esc(modNames(l))}</div>`:''}`).join('')}
     </div>
     <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)} · ${t('deliveryFee')} ${priceBase(o.fee,m,S.lang)}${Number(o.discount)>0?` · ${L('خصم','Discount')} − ${priceBase(o.discount,m,S.lang)}`:''}</span>
       <div class="acts">${acts.join('')}</div></div>
@@ -3901,7 +3902,7 @@ function receiptInner(o){
   </div>
   <div class="r-hr"></div>
   <div class="r-lines">
-    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="r-lnote">${esc(modNames(l))}</div>`:''}${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
   </div>
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
