@@ -852,10 +852,10 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 }
 
 /* ---------- the site's own sign-in: Sofra only, no restaurant name ---------- */
-.site-gate .gate-card{max-width:420px}
+.site-gate .gate-card{max-width:420px;padding-bottom:32px}
 .sg-brand{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
 .sg-mark{width:46px;height:46px;border-radius:15px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 10px 24px -12px rgba(180,71,42,.8)}
-.site-gate .gate-hint{margin-top:10px}
+.site-gate .gate-hint{margin-top:12px;margin-bottom:0}
 
 </style>
 </head>
@@ -1432,7 +1432,7 @@ function lev(a,b){
   return prev[B.length];
 }
 const AI_STOP=new Set(['بدي','بدنا','بدها','بغيت','عطني','اعطني','عطيني','هات','من','مع','و','شي','شو','في','هل','هلق','كمان','بس','على','عال','عن','لو','سمحت','بعد','كل','نص','حبه','ساندويش','طلب','طلبية','please','want','would','like','the','some','and','with','for','me','can','you','have','is','are','of','my','give','get','order','one','two','three','four','five','six','seven','eight','nine','ten','and','with','plus','for']);
-const QW={واحد:1,وحده:1,وحدة:1,تنين:2,تنتين:2,اثنين:2,اتنين:2,تلاته:3,تلات:3,ثلاثه:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,تمانيه:8,تمان:8,تسعه:9,تسع:9,عشره:10,عشر:10,
+const QW={واحد:1,وحده:1,وحدة:1,تو:2,طو:2,تنين:2,تنتين:2,اثنين:2,اتنين:2,تلاته:3,تلات:3,ثلاثه:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,تمانيه:8,تمان:8,تسعه:9,تسع:9,عشره:10,عشر:10,
  one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1,pair:2};
 function qtyIn(text){
   const t=squash(text).split(' ');
@@ -1691,27 +1691,33 @@ const AI={
     if(has('شكرا','يسلمو','مشكور','thanks','thank you')){say(L('العفو، صحتين! إذا بدك شي تاني أنا هون.','You are welcome, enjoy! I am here if you need anything.'));return}
 
     /* ---- empty the cart: this is an instruction about the order, not a note on a dish ---- */
-    if(has('شيل كل شي','شيل كلشي','شيل الكل','فرغ السله','فرغ السلة','فضي السلة','فضي السله','الغي الطلب','الغى الطلب','الغي كل شي','امسح الطلب','clear cart','empty cart','clear the cart','cancel my order','remove everything','start over')){
+    { const _sq=squash(raw);
+      const _verb=/(شيل|امسح|فضي|فرغ|الغي|الغى|نحه|clear|empty|remove|cancel)/.test(_sq);
+      const _obj=/(?:^|\s)(كل شي|كلشي|الطلب|السله|السلة|السل|cart|everything)(?:\s|$)/.test(_sq);
+      if(_verb&&_obj){
       if(!S.cart.length){say(L('سلتك فاضية أصلاً.','Your cart is already empty.'));return}
       S.cart=[];cartTouch();S.aiLast=null;
       say(L('فرغت سلتك — صارت فاضية. بتحب نبلش من جديد؟','I emptied your cart. Shall we start again?'),
         [{label:L('المنيو','Menu'),act:'menu'}]);return
+      }
     }
     /* ---- "remove the pickles" is a note, not a deletion ---- */
-    if(md.mods.length&&target&&qtyOfDish(target)>0&&has('شيل','بدون','remove','no','بلا')){
+    if(md.mods.length&&target&&qtyOfDish(target)>0&&has('شيل','بدون','remove','no','بلا')&&!has('بدي','بدنا','زيد','زيدلي','بغيت','want','add','give me','اطلب')){
       S.cart=S.cart.map(l=>l.id===target.id?Object.assign({},l,{note:dedupeNote((l.note?l.note+' · ':'')+note)}):l);
       LS.set(keyOf('cart'),S.cart);S.aiLast=target.id;
       say(L(`سجلت على ${esc(nameOf(target))}: ${esc(note)}.`,`Noted on ${esc(nameOf(target))}: ${esc(note)}.`));return
     }
     /* ---- remove from the order ---- */
     if(has('شيل','امسح','الغ','نحه','remove','delete')){
-      /* "remove one" takes one off the last dish; it is not a note and not the whole line */
-      if(!dish&&last&&qtyOfDish(last)>0&&!md.mods.length&&(has('واحد','وحدة','وحده','one')||q===1)){
-        const left=Math.max(0,qtyOfDish(last)-1);
-        setDishQty(last,left);
-        say(left>0?L('صارت '+left+' × '+esc(nameOf(last))+'.','Now '+left+' × '+esc(nameOf(last))+'.')
-                  :L('شلت '+esc(nameOf(last))+' من سلتك.','Removed '+esc(nameOf(last))+' from your cart.'));
-        return;
+      /* "remove one" takes one off; it is not a note and not the whole line */
+      { const oneTarget=dish||last;
+        if(oneTarget&&qtyOfDish(oneTarget)>0&&!md.mods.length&&(has('واحد','وحدة','وحده','one')||q===1)){
+          const left=Math.max(0,qtyOfDish(oneTarget)-1);
+          setDishQty(oneTarget,left);
+          say(left>0?L('صارت '+left+' × '+esc(nameOf(oneTarget))+'.','Now '+left+' × '+esc(nameOf(oneTarget))+'.')
+                    :L('شلت '+esc(nameOf(oneTarget))+' من سلتك.','Removed '+esc(nameOf(oneTarget))+' from your cart.'));
+          return;
+        }
       }
       if(!dish&&last&&qtyOfDish(last)>0){
         const ing=anorm(raw).replace(/^\s*(?:remove|no|without|بدون|بلا|بلاش|شيل|امسح)\s*/,'').replace(/^the\s+/,'').replace(/^ال/,'').trim();
@@ -1727,7 +1733,7 @@ const AI={
       say(L(`${esc(nameOf(target))} مش بسلتك. بتحب نضيف شي؟`,'That is not in your cart. Shall we add something?'));return
     }
     /* ---- change the quantity of what we were just talking about ---- */
-    if(target&&q&&has('بدل','خلي','خلى','غير','صير','make it','change it','instead','set it')){
+    if(target&&q&&has('بدل','خلي','خلى','غير','صير','صار','صارت','make it','change it','instead','set it')){
       if(qtyOfDish(target)===0){addToCart(target.id,q,cleanNote(note,target));S.aiLast=target.id;
         say(L(`حطيتلك ${q} × ${esc(nameOf(target))}.`,'Added '+q+' × '+esc(nameOf(target))+'.'));return}
       setDishQty(target,q);S.aiLast=target.id;
@@ -3023,7 +3029,9 @@ async function saveOwnerPw(){
 }
 function logout(){
   api('/auth/logout',{method:'POST',body:{}}).catch(()=>{}).then(()=>{
-    S.role='';SS.del(SESS);SS.del(keyOf('role'));if(ordersTimer)clearInterval(ordersTimer);render();
+    S.role='';SS.del(SESS);SS.del(keyOf('role'));if(ordersTimer)clearInterval(ordersTimer);
+    /* signing out is not a wrong code: the site's own sign-in, never a restaurant gate */
+    S.view='admin'; try{history.replaceState({},'','?v=admin')}catch(e){} renderSiteGate();
   });
 }
 
@@ -3348,7 +3356,7 @@ function ticketHTML(o){
 }
 
 function renderAdmin(){
-  if(!S.role){renderGate();return}
+  if(!S.role){renderSiteGate();return}
   const m=S.menu, own=S.role==='owner';
   const unread=unreadOrders().length;
   const NIC={orders:'orders',reports:'chart',notifs:'bell',menu:'menu',settings:'gear',kitchen:'kitchen',users:'gear'};
