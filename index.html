@@ -4787,7 +4787,9 @@ function handleAct(act,val){
     case 'quickadd': {
       const it=byId(val); if(!it)return;
       if(it.available===false){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
-      addToCart(it.id,1,'');
+      /* a quick add on a dish with a required choice opens the sheet and asks, instead of
+         putting a line in the cart that the checkout would refuse */
+      if(!addOrAsk(it.id,1,'')){ return }
       updateCartBar();
       pushOrderConfirm(L('زدتلك 1 × '+nameOf(it),'Added 1 × '+(it.en||it.fr||it.ar)));
       const b=document.querySelector('.add-btn[data-val="'+it.id+'"]');
