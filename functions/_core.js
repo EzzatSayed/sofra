@@ -229,6 +229,47 @@ async function pushToRest(db, keys, rest, data){
 }
 
 
+/* ---------- secrets at rest ----------
+   a payment secret is never stored in the clear: PAY_KEY (a Worker secret, 32 bytes base64) wraps
+   it with AES-GCM and a fresh nonce per row. The key never leaves the Worker, and a missing key
+   fails closed rather than falling back to plaintext. */
+function b64bytes(str){
+  const bin = atob(String(str||''));
+  const out = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesB64(bytes){
+  let bin = '';
+  const arr = new Uint8Array(bytes);
+  for (let i=0;i<arr.length;i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin);
+}
+async function payKey(env){
+  const raw = env && env.PAY_KEY ? String(env.PAY_KEY) : '';
+  if (!raw) return null;
+  try{
+    const k = b64bytes(raw);
+    if (k.length !== 32) return null;
+    return await crypto.subtle.importKey('raw', k, {name:'AES-GCM'}, false, ['encrypt','decrypt']);
+  }catch(e){ return null; }
+}
+async function sealSecret(env, plain){
+  const key = await payKey(env);
+  if (!key) return null;
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv:nonce}, key, new TextEncoder().encode(String(plain)));
+  return {nonce: bytesB64(nonce), cipher: bytesB64(ct)};
+}
+async function openSecret(env, nonceB64, cipherB64){
+  const key = await payKey(env);
+  if (!key) return null;
+  try{
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64bytes(nonceB64)}, key, b64bytes(cipherB64));
+    return new TextDecoder().decode(pt);
+  }catch(e){ return null; }
+}
+
 async function handle(req, env){
   const u = new URL(req.url), p = u.pathname.replace(/\/+$/,''), m = req.method, db = env.DB;
   if (m === 'OPTIONS') return new Response(null, {status:204, headers: cors(req)});
@@ -661,8 +702,8 @@ async function handle(req, env){
     try { staff = await authStaff(db, req); } catch(e){}
     if (!staff || staff.rest !== rest){ delete menu.coupons; }
     let tapReady = false, tapMode = null;
-    try{ const pr = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
-      tapReady = !!(pr && pr.key_id && pr.secret); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
+    try{ const pr = await db.prepare("SELECT mode,key_id,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
+      tapReady = !!(pr && pr.key_id && pr.cipher); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
     let fees = {}, hours = [];
     try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
       (fr.results||[]).forEach(x=>{ fees[x.area]={fee:Number(x.fee)||0,min:Number(x.min)||0} }); }catch(e){}
@@ -674,8 +715,8 @@ async function handle(req, env){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
     if (m === 'GET'){
-      const r = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
-      return J({provider:'tap', mode:r?(r.mode||'test'):'test', keyId:r?(r.key_id||''):'', hasKey:!!(r&&r.key_id), hasSecret:!!(r&&r.secret)}, 200, req);
+      const r = await db.prepare("SELECT mode,key_id,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+      return J({provider:'tap', mode:r?(r.mode||'test'):'test', keyId:r?(r.key_id||''):'', hasKey:!!(r&&r.key_id), hasSecret:!!(r&&r.cipher), sealed:true}, 200, req);
     }
     const b = await req.json().catch(()=>null) || {};
     if (m === 'PUT'){
@@ -683,17 +724,27 @@ async function handle(req, env){
       const keyId = String(b.keyId||'').trim().slice(0,120);
       const secret = String(b.secretKey||'').trim().slice(0,200);
       if (!keyId || !secret) return J({error:'keys'}, 400, req);
-      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,secret,at) VALUES(?, 'tap', ?, ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, secret=excluded.secret, at=excluded.at")
-        .bind(s.rest, mode, keyId, secret, Date.now()).run();
-      return J({ok:true, provider:'tap', mode, hasKey:true}, 200, req);
+      const sealed = await sealSecret(env, secret);
+      /* no encryption key on the Worker means nothing is stored: never plaintext */
+      if (!sealed) return J({error:'nokey'}, 503, req);
+      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,secret,nonce,cipher,at) VALUES(?, 'tap', ?, ?, '', ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, secret='', nonce=excluded.nonce, cipher=excluded.cipher, at=excluded.at")
+        .bind(s.rest, mode, keyId, sealed.nonce, sealed.cipher, Date.now()).run();
+      return J({ok:true, provider:'tap', mode, hasKey:true, sealed:true}, 200, req);
     }
-    const r = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
-    if (!r || !r.key_id || !r.secret) return J({ok:false, why:'nokey'}, 200, req);
+    const r = await db.prepare("SELECT mode,key_id,nonce,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+    if (!r || !r.key_id || !r.cipher) return J({ok:false, why:'nokey'}, 200, req);
+    /* decrypted in memory only, for the length of this request */
+    const secret = await openSecret(env, r.nonce, r.cipher);
+    if (!secret) return J({ok:false, why:'unseal'}, 200, req);
+    /* the owner can prove a saved secret comes back identical without it ever leaving the server */
+    const expect = (typeof b.expect === 'string' && b.expect) ? b.expect : null;
     const url = (r.mode === 'live') ? 'https://api.tap.company/v2/business/' : 'https://api-sandbox.tap.company/v2/business/';
     try{
-      const resp = await fetch(url, {method:'GET', headers:{authorization:'Bearer '+r.secret, accept:'application/json'}});
+      const resp = await fetch(url, {method:'GET', headers:{authorization:'Bearer '+secret, accept:'application/json'}});
       const txt = await resp.text();
-      return J({ok: resp.status >= 200 && resp.status < 300, status: resp.status, mode: r.mode, sample: String(txt).slice(0,200)}, 200, req);
+      const out = {ok: resp.status >= 200 && resp.status < 300, status: resp.status, mode: r.mode, sample: String(txt).slice(0,200)};
+      if (expect !== null) out.match = (secret === expect);
+      return J(out, 200, req);
     }catch(e){
       return J({ok:false, why:'network', mode:r.mode}, 200, req);
     }
