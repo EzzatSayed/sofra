@@ -667,6 +667,28 @@ async function handle(req, env){
       hours = hr.results||[]; }catch(e){}
     return J({menu, at: r.at, money, fees, hours}, 200, req);
   }
+  if (p === '/hours' && m === 'PUT'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const days = Array.isArray(b.days) ? b.days : [];
+    const okTime = v => /^\d{1,2}:\d{2}$/.test(String(v||''));
+    await db.prepare('DELETE FROM hours WHERE rest=?').bind(s.rest).run();
+    for (const d of days){
+      const dow = Math.max(0, Math.min(6, Math.round(Number(d.dow)||0)));
+      const open = okTime(d.open) ? String(d.open) : '00:00';
+      const close = okTime(d.close) ? String(d.close) : '23:59';
+      await db.prepare('INSERT INTO hours(rest,dow,open,close,closed) VALUES(?,?,?,?,?)').bind(s.rest, dow, open, close, d.closed ? 1 : 0).run();
+    }
+    /* the master switch lives on the menu so the page and the server read the same flag */
+    const row = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(s.rest).first();
+    if (row){
+      let mj = {}; try{ mj = JSON.parse(row.json) }catch(e){}
+      mj.closed = b.closed === true;
+      await db.prepare('UPDATE menus SET json=? WHERE rest=?').bind(JSON.stringify(mj), s.rest).run();
+    }
+    return J({ok:true, closed:b.closed===true, days:days.length}, 200, req);
+  }
   if (p === '/menu' && m === 'PUT'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
@@ -772,6 +794,26 @@ async function handle(req, env){
     const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(b.rest).first();
     if (!mr) return J({error:'nomenu'}, 409, req);
     const menu = JSON.parse(mr.json), byId = {};
+    /* a closed restaurant takes no orders, whatever the page believes */
+    try{
+      let closedNow = menu.closed === true;
+      if (!closedNow){
+        const tz = menu.tz || 'Asia/Beirut';
+        const wd = new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short'}).format(new Date());
+        const dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(wd);
+        const hr = await db.prepare('SELECT open,close,closed FROM hours WHERE rest=? AND dow=?').bind(b.rest, dow<0?0:dow).first();
+        if (hr){
+          if (Number(hr.closed)) closedNow = true;
+          else {
+            const hm = v => { const m2 = String(v||'').match(/^(\d{1,2}):(\d{2})/); return m2 ? Number(m2[1])*60 + Number(m2[2]) : null; };
+            const nowStr = new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+            const o = hm(hr.open), c = hm(hr.close), n = hm(nowStr);
+            if (o != null && c != null && n != null) closedNow = (o < c) ? !(n >= o && n < c) : !(n >= o || n < c);
+          }
+        }
+      }
+      if (closedNow) return J({error:'closed'}, 409, req);
+    }catch(e){}
     const dp = dpOf(menu);
     /* the restaurant owns its payment methods: cash on by default, pay-by-link when it pasted a link */
     const pc = (menu.pay && typeof menu.pay === 'object') ? menu.pay : {};
