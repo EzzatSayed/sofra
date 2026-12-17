@@ -792,6 +792,11 @@ article.order.flash{animation:ordflash 2.4s ease}
 .sheet .chat-input{flex:0 0 auto;position:relative;z-index:2}
 .sheet .chat-chips{flex:0 0 auto}
 
+/* a missing field on the last step of a sale: visible, in place, above the button */
+.co-err{margin:12px 0 0;padding:10px 12px;border-radius:11px;background:#fdeee9;border:1px solid #e3b7a8;color:#8e2e1c;font-weight:700;font-size:13px}
+#areaChips.bad{outline:2px solid #c2452b;outline-offset:3px;border-radius:12px}
+input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.18)}
+
 </style>
 </head>
 <body>
@@ -873,6 +878,11 @@ function payName(id,m){
   if(id==='card')return L('بطاقة','Card');
   if(id==='apple')return 'Apple Pay';
   return L('كاش عند التسليم','Cash on delivery');
+}
+function edPrice(v,m){
+  const code=(m&&m.currency&&m.currency.code)||'USD';
+  const dp=(m&&m.currency&&m.currency.dp!=null)?m.currency.dp:CCY_DP(code);
+  return fmtNum(Number(v)||0,dp,'en');
 }
 function syncCust(){
   const c=S.checkout&&S.checkout.customer; if(!c)return;
@@ -1941,6 +1951,12 @@ function orderCardHTML(o){
     <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${priceBase(o.fee,m,S.lang)}</span></div>
     <div class="oc-total"><span>${t('total')}</span><span>${priceDual(o.total,m,S.lang)}</span></div>
     ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="tiny muted" style="margin-top:8px">${t('eta')}: ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</div>`:''}
+    ${o.id?`<div class="track-link" style="margin-top:10px">
+      <div class="tiny muted">${L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order')}</div>
+      <div class="row" style="gap:6px;margin-top:4px">
+        <input class="track-url" readonly dir="ltr" value="${esc(trackUrl(o))}" style="flex:1;min-width:0;font-size:12px">
+        <button class="btn btn-ghost btn-sm" data-act="copytrack" data-val="${esc(trackUrl(o))}">${ICON('copy',14)} ${L('انسخ','Copy')}</button>
+      </div></div>`:''}
   </div>`;
 }
 function renderChat(){
@@ -1970,6 +1986,9 @@ function syncCatChips(){
   setActiveCat(active.id.replace('cat-',''));
 }
 let catScrollT=null;
+/* the menu editor shows a formatted price; the raw digits come back while the owner is typing in it */
+document.addEventListener('focusin',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.price!=null){i.value=String(i.value).replace(/[^0-9.]/g,'')}});
+document.addEventListener('focusout',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.price!=null){const v=Number(String(i.value).replace(/[^0-9.]/g,''));i.value=edPrice(isFinite(v)?v:0,S.menu)}});
 window.addEventListener('scroll',()=>{
   if(catScrollT)return;
   catScrollT=setTimeout(()=>{catScrollT=null;syncCatChips()},70);
@@ -2264,6 +2283,25 @@ function renderCheckout(){
     </div></div>`;
 }
 function closeCheckout(){S.checkout=null;const h=$('#sheet');if(h)h.innerHTML=''}
+/* a missing field on the last step must be visible where the person is looking, not only in a toast behind the sheet */
+function coError(miss){
+  const host=$('#sheet'); if(!host)return;
+  const nameOfMiss=k=>k==='area'?L('منطقة التوصيل','delivery area'):k==='street'?L('الشارع','street'):L('رقم التلفون','phone');
+  const msg=L('ناقص: '+miss.map(nameOfMiss).join('، '),'Missing: '+miss.map(nameOfMiss).join(', '));
+  let e=$('#coErr');
+  if(!e){
+    e=document.createElement('div'); e.id='coErr'; e.className='co-err'; e.setAttribute('role','alert');
+    const btn=host.querySelector('[data-act="placeorder"]');
+    if(btn&&btn.parentNode)btn.parentNode.insertBefore(e,btn); else host.appendChild(e);
+  }
+  e.textContent=msg;
+  const mark=sel=>{const el=host.querySelector(sel); if(el){el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'),3000)}};
+  if(miss.indexOf('area')>=0)mark('#areaChips');
+  if(miss.indexOf('street')>=0)mark('#fStreet');
+  if(miss.indexOf('phone')>=0)mark('#fPhone');
+  try{ e.scrollIntoView({block:'center',behavior:'smooth'}) }catch(_){}
+  toast(msg);
+}
 
 function nextOrderNo(){
   const t=Date.now();
@@ -2290,7 +2328,8 @@ async function placeOrderInner(){
   c.street=($('#fStreet')||{}).value?.trim()||c.street;
   c.note=($('#fNote')||{}).value?.trim()||c.note;
   if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
-  if(!c.phone||!c.area||!c.street){toast(t('required'));return}
+  { const miss=[]; if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
+    if(miss.length){ coError(miss); return } }
   if(c.phone.replace(/\D/g,'').length<7){toast(t('badPhone'));return}
   const M=S.menu;
   if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Orders paused: '+M.paused.reason));return}
@@ -2383,8 +2422,8 @@ function subscribeStatus(order){
   S.statusTimer=setInterval(tick,10000);
   setTimeout(tick,1500);
 }
-function copyTrack(){
-  const u=trackUrl(S.track||{});
+function copyTrack(explicit){
+  const u=explicit||(S.track&&S.track.id?trackUrl(S.track):'');
   const fallback=()=>{ const i=document.querySelector('.track-url'); if(i){i.select();toast(L('اضغط نسخ','Press copy'))} };
   try{ navigator.clipboard.writeText(u).then(()=>toast(L('انسخ الرابط','Link copied')),fallback) }catch(e){ fallback() }
 }
@@ -2392,7 +2431,8 @@ function trackUrl(o){
   return location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
 }
 function renderTrack(){
-  const host=$('#track'); if(!host||!S.track)return;
+  const host=$('#track'); if(!host)return;
+  if(!S.track){host.innerHTML='';return}
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
   /* the tracking page follows the receipt: Arabic symbols in Arabic, Latin codes in English */
   const tmoney=(v)=>{
@@ -3326,12 +3366,12 @@ function viewMenu(){
           </div>
         </div>
         <div class="mcard-actions">
-          <div class="ed-price"><input type="number" step="${(m.currency&&m.currency.dp===0)?1:0.25}" min="0" value="${it.price}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(nameOf(it))}"><span class="tiny muted">${m.currency.code}</span></div>
+          <div class="ed-price"><input type="text" inputmode="decimal" class="ed-price-in" value="${esc(edPrice(it.price,m))}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(L('سعر '+nameOf(it),'Price of '+nameOf(it)))}"><span class="tiny muted">${m.currency.code}</span></div>
           <div class="spacer"></div>
-          <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="up" title="up">↑</button>
-          <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="down" title="down">↓</button>
-          <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="available"></button>
-          <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="edit" title="edit">✎</button>
+          <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="${esc(L('قدّم','Move up'))}" title="${esc(L('قدّم','Move up'))}">↑</button>
+          <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="${esc(L('أخّر','Move down'))}" title="${esc(L('أخّر','Move down'))}">↓</button>
+          <button class="sw ${it.available?'on':''}" data-act="toggle" data-val="${it.id}" aria-label="${esc(L('متوفر','Available'))}"></button>
+          <button class="icon-btn" data-act="edititem" data-val="${it.id}" aria-label="${esc(L('عدّل الصنف','Edit the dish'))}" title="${esc(L('عدّل','Edit'))}">✎</button>
         </div>
       </div>`).join('')||`<div class="empty sm">${L('ما في أصناف بهالقسم','No dishes')}</div>`}</div>`}
     </section>`;
@@ -3346,7 +3386,7 @@ function viewMenu(){
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
 function dirtyCount(){
-  return [...document.querySelectorAll('[data-price]')].filter(i=>String(i.dataset.orig)!==String(i.value)).length;
+  return [...document.querySelectorAll('[data-price]')].filter(i=>Number(i.dataset.orig)!==Number(String(i.value).replace(/[^0-9.]/g,''))).length;
 }
 function markDirty(){
   const n=dirtyCount(), el=document.getElementById('dirtyNote'); if(!el)return;
@@ -3393,7 +3433,7 @@ function renderItemForm(it){
     <div class="sheet" style="max-width:560px">
       <div class="sheet-body" style="padding-top:18px">
         <div class="row-between"><h3>${isNew?L('صنف جديد','New dish'):L('تعديل الصنف','Edit dish')}</h3>
-          <button class="icon-btn" data-act="closeform" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <button class="icon-btn" data-act="closeform" aria-label="${esc(L('إغلاق','Close'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="field" style="margin-top:12px"><label for="fAr">${L('الاسم بالعربي','Arabic name')}</label><input id="fAr" name="name_ar" autocomplete="off" value="${esc(S.form&&S.form.ar!=null?S.form.ar:(it?it.ar:''))}"></div>
         <div class="field"><label for="fFr">${L('الاسم بالإنكليزي','English name')}</label><input id="fFr" name="name_en" autocomplete="off" value="${esc(S.form&&S.form.en!=null?S.form.en:(it?(it.en||it.fr):''))}" dir="ltr"></div>
         <div class="field"><label for="fDar">${L('الوصف بالعربي','Arabic description')}</label><input id="fDar" name="desc_ar" autocomplete="off" value="${esc(S.form&&S.form.dar!=null?S.form.dar:(it?it.desc_ar:''))}"></div>
@@ -3555,7 +3595,7 @@ function viewSettings(){
       <select id="cpKind" style="flex:0 0 auto"><option value="percent">${L('نسبة %','Percent %')}</option><option value="amount">${L('مبلغ','Amount')}</option></select>
       <input id="cpVal" inputmode="decimal" placeholder="${L('القيمة','Value')}" dir="ltr" style="flex:0 0 90px">
       <input id="cpMin" inputmode="decimal" placeholder="${L('حد أدنى','Min')}" dir="ltr" style="flex:0 0 90px">
-      <input id="cpMax" inputmode="numeric" placeholder="${L('أقصى استعمال','Max uses')}" dir="ltr" style="flex:0 0 110px">
+      <input id="cpMax" inputmode="numeric" placeholder="${L('أقصى استعمال','Max uses')}" dir="ltr" style="flex:1 1 132px;min-width:0">
     </div>
     <button class="btn btn-primary btn-sm" style="margin-top:10px" data-act="addcoupon">${L('أضف الرمز','Add the code')}</button>
   </div>`:''}${S.role==='owner'?`<div class="card">
@@ -3580,7 +3620,7 @@ function viewSettings(){
         </div></div>
     </div>
     <div class="tiny muted">${L('بس صاحب المطعم بيغيّر هالصور — الكاشير ما بيقدر. الشعار بينحفظ ١٢٨ بكسل، والغلاف بينضغط تلقائياً.','Only the owner can change these; the cashier cannot. The logo is stored at 128px and the cover is compressed automatically.')}</div>
-    <input type="file" id="imgPick" accept="image/*" style="display:none">
+    <input type="file" id="imgPick" accept="image/*" aria-label="${esc(L('اختار صورة من جهازك','Choose an image from your device'))}" style="display:none">
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>${L('العملة','Currency')}</h2></div>
@@ -3647,7 +3687,7 @@ function viewSettings(){
     <div class="tiny muted" style="margin-bottom:10px">${L('كل الأوقات والتواريخ بتظهر بتوقيت المطعم.','All times are shown in the restaurant timezone.')}</div>
     <div class="field"><label>${L('إيقاف الطلبات مؤقتاً','Pause orders')}</label>
       <div class="row" style="gap:10px;flex-wrap:wrap">
-        <button class="sw ${m.paused&&m.paused.on?'on':''}" data-act="togglepause" aria-label="pause"></button>
+        <button class="sw ${m.paused&&m.paused.on?'on':''}" data-act="togglepause" aria-label="${esc(L('إيقاف الطلبات','Pause orders'))}"></button>
         <input id="pauseReason" placeholder="${L('السبب (مثلاً: مطبخ مليان)','Reason')}" value="${esc(m.paused&&m.paused.reason||'')}" style="flex:1;min-width:140px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
       </div></div>
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
@@ -3657,7 +3697,7 @@ function viewSettings(){
     <div class="row-between" style="padding:2px 0 12px"><div class="col" style="gap:2px">
       <div class="b">${L('الدفع عند التسليم','Cash on delivery')}</div>
       <div class="tiny muted">${L('الزبون بيدفع كاش للمندوب','The customer pays the driver in cash')}</div></div>
-      <button class="sw ${payCfg(m).cash?'on':''}" data-act="togglecash" aria-label="cash"></button></div>
+      <button class="sw ${payCfg(m).cash?'on':''}" data-act="togglecash" aria-label="${esc(L('الدفع عند التسليم','Cash on delivery'))}"></button></div>
     <div class="field"><label>${L('رابط الدفع (اختياري)','Payment link (optional)')}</label>
       <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
     <div class="field"><label>${L('اسم طريقة الدفع','Payment method name')}</label>
@@ -3760,20 +3800,34 @@ function renderLanding(){
   </section>
   <section class="demo-card">
     <div><h2>${L('شوفها عالحي','Live')}</h2>
-      <p>${L('مطعمين على نفس المنصة، كل واحد بصفحته ومنيوه وعملته وموظفينه. جرّب الاثنين.','Two restaurants on one platform: each with its own page, menu, currency and team.')}</p></div>
-    <div class="demo-links">
-      ${REG.restaurants.map(r=>{
-        const seed=r.slug==='abou-khalil'?S.menu:null;
-        return `<a href="?r=${r.slug}">${ICON('cart',16)} ${r.slug==='abou-khalil'?L('أبو خليل — مشاوي','Abou Khalil — grills'):L('حلويات الشرق — حلويات','Chark — pastry')}</a>
-        <a href="?r=${r.slug}&v=admin">${ICON('orders',16)} ${L('لوحة','Dashboard')} ${r.slug==='abou-khalil'?'أبو خليل':'الشرق'}</a>`;
-      }).join('')}
-      <div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Access codes are given to the restaurant, never published.')}</div>
-    </div>
+      <p>${L('كل مطعم بصفحته ومنيوه وعملته وفريقه — جرّب أي واحد منهم.','Every restaurant has its own page, menu, currency and team. Try any of them.')}</p></div>
+    <div class="demo-links" id="demoLinks">${demoLinksHTML()}</div>
   </section>
-  <div class="foot"><span>Sofra · سفرة — ${L('منتج من By Ezzat','a product by Ezzat')}</span>
+  <div class="foot"><span>Sofra · سفرة — ${L('منتج من عزت','a product by Ezzat')}</span>
     <a href="mailto:ezzat.ssayed@gmail.com">${L('تواصل للأسعار','Contact and pricing')}</a></div>
   </div></div>`;
   paintLandingHero();
+  refreshDemos();
+}
+/* the landing lists the live restaurants from the API, so it can never say the wrong number or the wrong name */
+const DEMO_HIDE=['cedar-olive'];
+function demoLinksHTML(){
+  const list=((REG&&REG.restaurants)||[]).filter(r=>DEMO_HIDE.indexOf(r.slug)<0);
+  return list.map(r=>{
+    const ar=r.name_ar||r.slug, en=r.name_en||r.name_ar||r.slug;
+    return `<a href="?r=${encodeURIComponent(r.slug)}">${ICON('cart',16)} ${esc(L(ar,en))}</a>
+      <a href="?r=${encodeURIComponent(r.slug)}&v=admin">${ICON('orders',16)} ${esc(L('لوحة','Dashboard'))} · ${esc(L(ar,en))}</a>`;
+  }).join('')+`<div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Access codes are given to the restaurant, never published.')}</div>`;
+}
+function refreshDemos(){
+  if(!$('#demoLinks'))return;
+  api('/restaurants',{auth:false}).then(r=>{
+    const list=(r&&r.data&&r.data.restaurants)||null;
+    if(!list||!list.length)return;
+    const have={}; ((REG&&REG.restaurants)||[]).forEach(x=>{have[x.slug]=1});
+    list.forEach(x=>{ if(!have[x.slug]){ REG.restaurants.push(x); have[x.slug]=1 } });
+    const host=$('#demoLinks'); if(host)host.innerHTML=demoLinksHTML();
+  }).catch(()=>{});
 }
 
 /* ================= events ================= */
@@ -4094,7 +4148,8 @@ function handleAct(act,val){
     case 'paynow': {const o=S.track; if(o)openPaySheet(o); return}
     case 'markpaid': {const o=findOrder(val); if(o)API.setPaid(o,!(o.paid)); return}
     case 'markunpaid': {const o=findOrder(val); if(o)API.setPaid(o,false); return}
-    case 'copytrack': { copyTrack(); return }
+    case 'copytrack': { copyTrack(val); return }
+    case 'trackback': { S.track=null; try{history.replaceState({},'','?r='+encodeURIComponent(S.slug))}catch(e){} renderTrack(); renderPublic(); return }
     case 'askcancel': {const o=findOrder(val); if(!o)return; S.cancelFor=o.id; const hs=$('#sheet'); if(hs){sheetPush();hs.innerHTML=cancelSheetHTML(o)} return}
     case 'docancel': {
       const o=findOrder(S.cancelFor); if(!o)return;
@@ -4155,7 +4210,7 @@ function handleAct(act,val){
     case 'saveMenu': {
       const prices={}; let bad=false;
       const dp=(CUR[S.menu.currency.code]||{dp:2}).dp;
-      $$('[data-price]').forEach(i=>{const v=Number(i.value); if(!isFinite(v)||v<=0){bad=true;return} prices[i.dataset.price]=Number(v.toFixed(dp))});
+      $$('[data-price]').forEach(i=>{const v=Number(String(i.value).replace(/[^0-9.]/g,'')); if(!isFinite(v)||v<=0){bad=true;return} prices[i.dataset.price]=Number(v.toFixed(dp))});
       if(bad){toast(L('في سعر غلط — لازم رقم أكبر من صفر','A price is invalid — positive number expected'));return}
       API.saveMenu(m=>{m.items.forEach(i=>{if(prices[i.id]!=null)i.price=prices[i.id]})}).then(ok=>{if(ok)renderAdmin()});
       return;
@@ -4426,13 +4481,21 @@ async function boot(){
     toast(L('شلنا من سلّتك: '+removedNames(S.dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(S.dropped)+' — no longer available'));
     S.dropped=[];
   }
-  if(oid&&tok) loadTracked(oid,tok);
+  if(oid&&tok) loadTracked(oid,tok); else if(oid||tok) trackError();
   subscribeMenuLive();
   if(S.track) renderTrack();
 }
+function trackError(){
+  const host=$('#track'); if(!host)return;
+  host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
+    <div class="b">${L('هالرابط مو صحيح','This link is not valid')}</div>
+    <div class="sm muted" style="margin-top:6px">${L('ما لقينا طلب مرتبط بهالرابط. يمكن الرابط ناقص، أو الطلب انحذف من المطعم. اطلب من المطعم يبعتلك الرابط من جديد.','We could not find an order for this link. It may be incomplete, or the restaurant removed the order. Ask the restaurant to send the link again.')}</div>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="trackback">${L('رجوع للمنيو','Back to the menu')}</button>
+  </div>`;
+}
 async function loadTracked(id,tok){
   const r=await api('/orders/'+encodeURIComponent(id)+'?tok='+encodeURIComponent(tok),{auth:false});
-  if(!r.ok||!r.data||!r.data.order)return;
+  if(!r.ok||!r.data||!r.data.order){ trackError(); return }
   const raw=r.data.order;
   /* the link carries the order's own restaurant; never render someone else's order under this menu */
   if(raw && raw.rest && raw.rest!==S.slug){
