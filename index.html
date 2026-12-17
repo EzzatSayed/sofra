@@ -1741,7 +1741,9 @@ function modsPriced(l,fmt){
 function optNames(l){const it=byId(l.id); if(!it||!Array.isArray(l.mods))return '';
   const out=[];
   l.mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)out.push(oname(o))});
-  return out.join(' · ');
+  /* the option is shown beside the dish name on several screens: a space in front means no surface
+     can glue the two words together */
+  return out.length?' '+out.join(' · '):'';
 }
 
 
@@ -2378,12 +2380,30 @@ const AI={
     const target=dish||last;
     const cats=m.categories.map(c=>({label:catName(c),act:'cat:'+c.id}));
     /* a question answers; only an order verb inside a question makes it an order */
-    const isQ=isQuestionText(raw), ord=hasOrderVerb(raw), mayOrder=!isQ||ord;
+    /* "بدي أعرف عن الهريس" carries an order verb and is still a question: the frame wins */
+    const qFrame=/(^| )(اعرف|اسال|بسال|معلومات|بتعرف|بتعرفي|خبرني|قللي|شو رايك|رايك|عندكم|tell me about|info about|information about|what about|do you know)( |$)/.test(' '+squash(raw)+' ');
+    const isQ=isQuestionText(raw)||qFrame, ord=hasOrderVerb(raw), mayOrder=qFrame?false:(!isQ||ord);
 
+    /* an area named in passing becomes the saved area when there is a cart to price with it */
+    if((S.cart||[]).length){
+      const zz=zoneAsk(raw);
+      if(zz&&zz.ok&&zz.area&&zz.area!==custAreaNow()){
+        saveArea(zz.area); cartTouch();
+        toast(L('حفظنا منطقة التوصيل: '+areaDisp(zz.area),'Delivery area saved: '+areaDisp(zz.area)));
+      }
+    }
     /* ---- greeting / thanks ---- */
     if(has('مرحبا','اهلا','هلا','هاي','صباح الخير','مسا الخير','عسلامه','hello','hi','hey','good morning','good evening')){
       if((S.msgs||[]).some(x=>x.who==='user'||x.kind==='confirm')){ say(L('أهلاً فيك! شو بتحب تطلب اليوم؟','Hi again! What would you like today?')); }
       else { this.greet(); renderChat() }
+      return
+    }
+    /* a person, not a dish: "بدي أحكي مع المطعم" used to be read as a dish name */
+    if(/(^| )(احكي|بحكي|احكيلو|كلم|كلمني|كلمو|كلمهم|اتصل|اتصلي|اتصلو|بدي المطعم|بدي احكي|صاحب المطعم|المسؤول|الموظف|speak to|talk to|call the restaurant|call the shop|human|manager|staff)( |$)/.test(' '+squash(raw)+' ')){
+      const ph=String((S.menu&&S.menu.phone)||'').trim();
+      say(L('بتحكي مع المطعم مباشرة على '+esc(ph)+'. أنا هون إذا بدك تسأل عن المنيو.',
+            'You can reach the restaurant directly on '+esc(ph)+'. I am here if you want to ask about the menu.'),
+          ph?[{label:L('اتصل','Call'),act:'call'},{label:L('الأقسام','Categories'),act:'menu'}]:[{label:L('الأقسام','Categories'),act:'menu'}]);
       return
     }
     if(has('شكرا','يسلمو','مشكور','thanks','thank you')){say(L('العفو، صحتين! إذا بدك شي تاني أنا هون.','You are welcome, enjoy! I am here if you need anything.'));return}
@@ -2627,7 +2647,12 @@ const AI={
       if(dish.available===false){say(L(`${esc(nameOf(dish))} خلص اليوم. بتحب تشوف الأقسام؟`,`${esc(nameOf(dish))} is sold out today. Want to see the categories?`),cats);return}
       /* two dishes fit the words equally well: ask which, never guess */
       { const cands=matchDishes(body);
-        if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return} }
+        if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return}
+        /* the customer named part of the name ("بدي دجاج", "بدي كرك"): offer what fits and add nothing */
+        const nmWords=anorm(nameOf(dish)).split(' ').filter(Boolean);
+        const saidWords=squash(body).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w));
+        const covered=nmWords.every(w=>saidWords.some(x=>x===w||w.indexOf(x)===0||x.indexOf(w)===0));
+        if(!covered){ askWhich(cands.length?cands.map(c=>c.it):[dish]); return } }
       const qq=q||1, cn=cleanNote(note,dish);
       /* a note said in the same breath as the dish belongs on the line: the quantity path cannot
          carry one, so a dish with a note always goes through the line-creating path */
@@ -2671,10 +2696,9 @@ const AI={
       if(hit){this.run('cat',hit.id);return} }
     /* ---- a dish we do not sell: say so, and show what we do have ---- */
     if(has('بدي','بدنا','بديلي','زيدلي','بغيت','want','i want','give me','اطلب')){
-      const word=(squash(raw).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d+$/.test(w))[0])||'';
-      if(word){
-        say(L(`ما عندنا ${esc(word)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(word)} on the menu. Here is what we do have:`),cats);return
-      }
+      /* never "we do not have <word>": a word we could not place is our miss, not a dish we lack */
+      say(L('ما فهمت عليك تماماً. جرّب مثلاً: «بدي مجبوس دجاج» أو «قديش التوصيل؟» — أو اختار من الأقسام:',
+            'I did not catch that. Try for example: "I want a chicken machboos" or "how much is delivery?" — or pick a category:'),cats);return
     }
     /* ---- never a dead end ---- */
     { const ex=m.items.filter(i=>i.available!==false)[0];
@@ -2881,6 +2905,14 @@ function areaMinFor(a){
   const row=feeRowFor(a);
   if(row&&row.min!=null&&Number(row.min)>mn)mn=Number(row.min);
   return mn;
+}
+/* the customer's area, written where both the checkout and the next visit read it */
+function saveArea(a){
+  if(!a)return '';
+  const c=Object.assign({},(S.checkout&&S.checkout.customer)||LS.get(keyOf('cust'),{})||{},{area:a});
+  LS.set(keyOf('cust'),c);
+  if(S.checkout)S.checkout.customer=c;
+  return a;
 }
 function areaFeesExist(){return !!(S.fees&&Object.keys(S.fees).length)}
 function areaPicked(){return !!custAreaNow()}
@@ -6055,6 +6087,11 @@ function handleAct(act,val){
       const cur=payCfg(S.menu).card_delivery;
       API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{card_delivery:!cur})}).then(ok=>{if(ok)renderAdmin()});
       return;
+    }
+    case 'call': {
+      const ph=String((S.menu&&S.menu.phone)||'').replace(/[^0-9+]/g,'');
+      if(ph)location.href='tel:'+ph;
+      return
     }
     case 'placeorder': {
       const b=document.querySelector('[data-act="placeorder"]');
