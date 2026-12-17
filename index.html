@@ -4116,7 +4116,7 @@ function renderAdmin(){
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)} ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</button>
         <div class="spacer"></div>
-        <button class="btn btn-ghost btn-sm" data-act="togglestore" title="${esc(L('افتح أو سكّر المطعم','Open or close the restaurant'))}">${isOpen(S.menu)?L('فاتح','Open'):L('مسكّر','Closed')}</button>
+        <button class="btn btn-ghost btn-sm" data-act="togglestore" title="${esc(L('افتح أو سكّر المطعم','Open or close the restaurant'))}">${isOpen(S.menu)?L('سكّر المطعم','Close restaurant'):L('افتح المطعم','Open restaurant')}</button>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
         <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${S.lang==='ar'?'EN':'AR'}</button>
       </div>
