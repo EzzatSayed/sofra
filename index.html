@@ -347,6 +347,8 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 }
 .field input:focus,.field select:focus{border-color:#d8bfa5;background:#fff}
 .field-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.co-min{margin-top:10px;font-size:var(--fs-2);font-weight:800;color:var(--ink-2);background:#fbf6ee;border:1px solid var(--line);border-radius:var(--r-2);padding:9px 12px}
+.co-min.short{color:#8e2e1c;background:#fff5f2;border-color:#e7b4a6}
 /* ---------- the app's own controls, never the browser's ---------- */
 select{
   appearance:none;-webkit-appearance:none;-moz-appearance:none;
@@ -2075,7 +2077,14 @@ const AI={
         [{label:L(' المنيو',' Menu'),act:'menu'}]);return}
       pushBot(this.cartText(),[{label:L(' إتمام الطلب',' Checkout'),act:'checkout'},{label:L(' زيد أصناف',' Add'),act:'menu'}]);
     }
-    else if(act==='checkout'){ if(S.cart.length&&needWelcome()){startCollect();return} openCheckout(); }
+    else if(act==='checkout'){
+      if(S.cart.length&&needWelcome()){startCollect();return}
+      const short=minOrderShort();
+      if(short>0){ const mn=minOrderNow();
+        pushBot(L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang)+' — ناقصك '+priceBase(short,S.menu,S.lang)+'.','Minimum order is '+priceBase(mn,S.menu,S.lang)+' — you are '+priceBase(short,S.menu,S.lang)+' short.'),
+          [{label:L('زيد أصناف','Add dishes'),act:'menu'},{label:L('شوف السلّة','See the cart'),act:'cart'}]);
+        return }
+      openCheckout(); }
     renderChat();
   },
   info(k){
@@ -2580,6 +2589,15 @@ function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();
   const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
 function feeText(m){const f=areaFee();return priceBase((f==null||f==='')?0:f,m,S.lang)}
+/* the minimum order value: the restaurant's own, and an area can only raise it */
+function minOrderNow(){
+  const m=S.menu||{};
+  let mn=Number((m.delivery&&m.delivery.min)||0)||0;
+  const a=custAreaNow(); const row=(S.fees&&S.fees[a])||null;
+  if(row&&Number(row.min)>mn) mn=Number(row.min);
+  return mn;
+}
+function minOrderShort(){ const mn=minOrderNow(), sub=cartSubtotal(); return mn>0&&sub<mn ? mn-sub : 0 }
 
 
 /* ---------- digits: the Arabic interface uses Arabic-Indic numerals everywhere ---------- */
@@ -3288,7 +3306,12 @@ function renderCheckout(){
         </div>
         ${whenBlockHTML()}
         ${payBlockHTML(m)}
-        <button class="btn btn-primary btn-block" data-act="placeorder" ${!payReady(m)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        ${(()=>{const mn=minOrderNow(); if(!(mn>0))return '';
+          const short=Math.max(0,mn-tot.sub);
+          return `<div class="co-min ${short>0?'short':''}">${short>0
+            ? L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')
+            : L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang))}</div>`})()}
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
     </div></div>`;
 }
@@ -3423,6 +3446,11 @@ async function placeOrderInner(){
   if(!sent||sent.__fail){
     const why=(sent&&sent.__fail)?sent.error:'net';
     S.cart=cartBackup; LS.set(keyOf('cart'),S.cart);
+    if(why==='min'){
+      const mn=Number(sent.min)||minOrderNow();
+      const msg=L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang)+' — زيد صنف وارجع أكّد','Minimum order '+priceBase(mn,S.menu,S.lang)+' — add a dish and confirm again');
+      updateCartBar(); openCheckout(); toast(msg); return;
+    }
     if(why==='coupon'){
       S.couponCheck=null; S.couponOk=false; S.couponInput='';
       S.couponMsg=L('هالرمز ما عاد ينفع على هالطلب — انشال','That code no longer applies to this order — removed');
@@ -4911,6 +4939,7 @@ function viewSettings(){
     <div class="card-head"><h2>${t('delivery')}</h2></div>
     <div class="field-2">
       <div class="field"><label for="setFee">${t('deliveryFee')}</label><input id="setFee" type="number" step="0.25" placeholder="${L('فاضي = توصيل مجاني (٠)','empty = free delivery (0)')}" value="${m.delivery.fee==null?'':m.delivery.fee}"></div>
+      <div class="field"><label for="setMin">${L('الحد الأدنى للطلب','Minimum order')}</label><input id="setMin" type="number" step="0.25" min="0" placeholder="${L('فاضي = بلا حد أدنى','empty = no minimum')}" value="${(m.delivery&&m.delivery.min)?m.delivery.min:''}"><div class="tiny muted" style="margin-top:4px">${L('الطلب تحت هالمبلغ بينرفض — بالسلّة وعند السيرفر.','An order under this is refused, in the cart and at the server.')}</div></div>
     </div>
     <div class="field"><label for="setPhone">${L('رقم المطعم','Phone')}</label><input id="setPhone" value="${esc(m.phone)}" dir="ltr"></div>
     <div class="field-2">
@@ -5618,13 +5647,14 @@ function handleAct(act,val){
       const payWhishRaw=(($('#payWhish')||{}).value||'').trim();
       const payWhish=payWhishRaw?normWhish(payWhishRaw):'';
       if(payWhishRaw&&!payWhish){toast(L('رقم المحفظة مش صحيح — لازم رقم موبايل لبناني (مثلاً 03 123 456)','Invalid number — a Lebanese mobile (e.g. 03 123 456)'));return}
+      const minVal=Number((($('#setMin')||{}).value||'0').replace(/[^0-9.]/g,''))||0;
       const payLabelTxt=(($('#payLabel')||{}).value||'').trim();
       const noteAr=(($('#payNoteAr')||{}).value||'').trim();
       const noteFr=(($('#payNoteFr')||{}).value||'').trim();
       if(payLink&&!/^https:\/\/[^\s]+$/i.test(payLink)){toast(L('رابط الدفع لازم يكون https:// كامل — ما حفظنا شي','The link must be a complete https:// address — nothing was saved'));return}
       API.saveMenu(m=>{m.currency={code,dp:(CUR[code]||{dp:2}).dp};
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
-        m.delivery.fee=fee;delete m.delivery.min;m.phone=phone;m.country=country;m.tz=tz;
+        m.delivery.fee=fee;m.delivery.min=(minVal>0?minVal:0);m.phone=phone;m.country=country;m.tz=tz;
         m.pay=Object.assign({cash:true,card:false,apple:false},m.pay||{},{link:payLink,linkLabel:payLabelTxt,whish:payWhish});
         if(m.pay.card_delivery===undefined)m.pay.card_delivery=true;
         if(noteAr)m.payment_ar=noteAr; if(noteFr)m.payment_fr=noteFr}).then(ok=>{if(ok)renderAdmin()});
