@@ -800,6 +800,10 @@ article.order.flash{animation:ordflash 2.4s ease}
 #areaChips.bad{outline:2px solid #c2452b;outline-offset:3px;border-radius:12px}
 input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.18)}
 
+/* a stranger on a login screen always has a way back to the landing page */
+.gate-home{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:999px}
+.gate-home:hover{color:var(--ink)}
+
 </style>
 </head>
 <body>
@@ -2495,6 +2499,7 @@ function renderTrack(){
 function renderGate(){
   const mode=S.gateMode||'code';
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
+    <a class="gate-home" href="/">${S.lang==='ar'?'→':'←'} ${L('الصفحة الرئيسية','Home')}</a>
     <div class="brandmark" style="margin-bottom:14px">${esc(initials(S.menu))}</div>
     <h2 style="font-size:20px">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</h2>
     <p class="sm muted" style="margin:4px 0 16px">${t('login')} — ${t('owner')} / ${t('cashier')}</p>
@@ -2530,6 +2535,7 @@ const brandMark=(m,extra)=>{const lg=m&&m.logo;return lg?`<div class="brandmark 
 function renderSetup(){
   document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   $('#app').innerHTML=`<div class="gate"><div class="gate-card">
+    <a class="gate-home" href="/">${S.lang==='ar'?'→':'←'} ${L('الصفحة الرئيسية','Home')}</a>
     <div class="brandmark" style="margin-bottom:14px">س</div>
     <h2 style="font-size:20px">${L('إعداد حساب المنصة','Platform setup')}</h2>
     <p class="sm muted" style="margin:4px 0 16px">${L('هالحساب بينعمل مرة وحدة. بعد ما ينعمل، هالصفحة بتسكّر للأبد.','This account is created once. After it exists, this page closes for good.')}</p>
@@ -3843,8 +3849,7 @@ function demoLinksHTML(){
   return list.map(r=>{
     const k=KNOWN_NAMES[r.slug]||[];
     const ar=r.name_ar||k[0]||r.slug, en=r.name_en||r.name_ar||k[1]||ar;
-    return `<a href="?r=${encodeURIComponent(r.slug)}">${ICON('cart',16)} ${esc(L(ar,en))}</a>
-      <a href="?r=${encodeURIComponent(r.slug)}&v=admin">${ICON('orders',16)} ${esc(L('لوحة','Dashboard'))} · ${esc(L(ar,en))}</a>`;
+    return `<a href="?r=${encodeURIComponent(r.slug)}">${ICON('cart',16)} ${esc(L(ar,en))}</a>`;
   }).join('')+`<div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Access codes are given to the restaurant, never published.')}</div>`;
 }
 function refreshDemos(){
@@ -4104,7 +4109,7 @@ function handleAct(act,val){
       });
       return;
     }
-    case 'platout': { api('/auth/logout',{method:'POST',body:{}}).then(()=>{}); SS.del(SESS); SS.del('sofra:role:platform'); S.role=''; location.href=location.pathname+'?r='+(S.slug||'abou-khalil')+'&v=admin'; return }
+    case 'platout': { api('/auth/logout',{method:'POST',body:{}}).then(()=>{}); SS.del(SESS); SS.del('sofra:role:platform'); S.role=''; location.href=location.pathname; return }
     case 'impersonate': {
       api('/admin/impersonate',{method:'POST',body:{rest:val}}).then(r=>{
         if(r.ok&&r.data&&r.data.token){ SS.set(SESS,r.data.token); SS.set(keyOf('role'),'owner'); location.href=location.pathname+'?r='+encodeURIComponent(val)+'&v=admin'; }
