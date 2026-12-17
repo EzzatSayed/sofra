@@ -2511,6 +2511,18 @@ function coError(miss){
   toast(msg);
 }
 
+/* a validation message that says what is actually wrong, in the sheet the person is looking at */
+function coErrText(msg){
+  const host=$('#sheet'); if(!host)return;
+  let e=$('#coErr');
+  if(!e){
+    e=document.createElement('div'); e.id='coErr'; e.className='co-err'; e.setAttribute('role','alert');
+    const btn=host.querySelector('[data-act="placeorder"]');
+    if(btn&&btn.parentNode)btn.parentNode.insertBefore(e,btn); else host.appendChild(e);
+  }
+  e.textContent=msg;
+  try{ e.scrollIntoView({block:'center',behavior:'smooth'}) }catch(_){}
+}
 function nextOrderNo(){
   const t=Date.now();
   return String(t).slice(-6);
@@ -2554,14 +2566,13 @@ async function placeOrderInner(){
   c.street=($('#fStreet')||{}).value?.trim()||c.street;
   c.note=($('#fNote')||{}).value?.trim()||c.note;
   if(String(c.street||'').length>240){
-    coError(['street']);
-    toast(L('العنوان طويل كتير ('+String(c.street).length+' حرف) — اختصره لـ240 حرف','That address is too long ('+String(c.street).length+' characters) — shorten it to 240'));
-    return;
+    const msg=L('العنوان طويل كتير ('+String(c.street).length+' حرف) — اختصره لـ240 حرف','That address is too long ('+String(c.street).length+' characters) — shorten it to 240');
+    coErrText(msg); toast(msg); return;
   }
   if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
   { const miss=[]; if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
-  if(!phoneOkFor(c.phone,M0country())){ coError(['phone']); toast(phoneWhyMsg()); return }
+  if(!phoneOkFor(c.phone,M0country())){ const pm=phoneWhyMsg(); coErrText(pm); toast(pm); return }
   const M=S.menu;
   if(M.paused&&M.paused.on){toast(L('الطلب موقّف حالياً: '+M.paused.reason,'Orders paused: '+M.paused.reason));return}
   if(!isOpen(M)){toast(L('المطعم مسكّر حالياً. رح نفتح '+M.hours_ar,'The restaurant is closed now. '+M.hours_en));return}
