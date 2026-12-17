@@ -919,6 +919,9 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .req{color:#b4472a;font-weight:800}
 .field input.bad,.field textarea.bad,#areaChips.bad{border-color:#b4472a!important;background:#fdf1ec!important}
 #areaChips.bad{outline:2px solid #b4472a;border-radius:12px}
+.cs-links{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cs-clear{color:var(--muted)}
+.cs-clear:hover{color:#8e2e1c}
 
 </style>
 </head>
@@ -2833,7 +2836,8 @@ function cartFootHTML(){
          <button type="button" class="btn btn-ghost btn-sm" data-act="cartapplycoupon">${L('طبّق','Apply')}</button>
          <button type="button" class="cs-cpx" data-act="cartcouponclose" aria-label="${esc(L('سكّر','Close'))}">${ICON('x',14)}</button></div>
        ${S.couponMsg?`<div class="tiny" style="color:${S.couponOk?'#3f6b25':'#8e2e1c'};margin-top:4px">${esc(S.couponMsg)}</div>`:''}`
-    : `<button type="button" class="cs-cplink" data-act="cartcouponopen">${L('عندك رمز خصم؟','Have a coupon code?')}</button>`;
+    : `<div class="cs-links"><button type="button" class="cs-cplink" data-act="cartcouponopen">${L('عندك رمز خصم؟','Have a coupon code?')}</button>
+         <button type="button" class="cs-cplink cs-clear" data-act="cartclear">${L('فرّغ السلة','Empty the cart')}</button></div>`;
   return `<div class="cs-foot">
     ${undo}
     <div class="cs-tot">
@@ -4611,7 +4615,7 @@ function renderLanding(){
         'A page for your restaurant, ready for your bio. The customer sees the menu, orders in a few taps, and the assistant speaks Arabic and English. Orders land on your dashboard at once.')}</p>
       <div class="lp-cta">
         <a class="btn btn-primary" href="?r=${demo.slug}">${L('جرّب صفحة الزبون','See the customer page')} </a>
-        <a class="btn btn-ghost" href="?r=${demo.slug}&v=admin">${L('لوحة المطعم','Dashboard')}</a>
+        <a class="btn btn-ghost" href="?v=admin">${L('لوحة المطعم','Dashboard')}</a>
       </div>
       <div class="row" style="margin-top:18px;gap:16px;flex-wrap:wrap">
         <div class="sm muted"> ${L('بلا تحميل تطبيق','No download')}</div>
@@ -5361,6 +5365,12 @@ async function boot(){
   }
   if(!entry){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';renderLanding();return}
   S.entry=entry;
+  /* the demo restaurants open clean: a remembered customer or cart from an earlier session must
+     never greet an owner, so each build clears them once per restaurant */
+  { const DEMO=['gulf-demo','abou-khalil','chark','cedar-olive'], stamp='demo-clean-2026-12-17';
+    try{ if(DEMO.indexOf(entry.slug)>=0 && LS.get('sofra:democlean:'+entry.slug,'')!==stamp){
+      LS.del(keyOf('cust')); LS.del(keyOf('cart')); LS.set('sofra:democlean:'+entry.slug,stamp);
+    } }catch(e){} }
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   renderShell(entry);
