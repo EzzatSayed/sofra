@@ -5552,7 +5552,7 @@ async function loadTracked(id,tok){
     return;
   }
   const o=normOrder(r.data.order), m=S.menu;
-  const tlines=(o.lines||[]).map(l=>({qty:l.qty,ar:l.ar,en:l.en,price:l.price,note:l.note||''}));
+  const tlines=(o.lines||[]).map(l=>({qty:l.qty,ar:l.ar,en:l.en,price:l.price,note:l.note||'',mods:(l.mods||[])}));
   const tsubR=Math.round(tlines.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)*100)/100;
   /* the server sends the subtotal, the fee and the discount; never derive the fee from the total */
   const tsub=o.subtotal!=null?Number(o.subtotal):tsubR;
