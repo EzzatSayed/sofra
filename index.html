@@ -1993,21 +1993,30 @@ function zoneList(){return zonePairs().map(p=>S.lang==='ar'?p.ar:(p.en||p.ar))}
 function areaPairs(){const m=S.menu; if(m&&m.areas&&m.areas.length)return m.areas.map(a=>typeof a==='string'?{ar:a,en:a}:{ar:a.ar||a.en||'',en:a.en||a.ar||''}).filter(p=>p.ar||p.en); return zonePairs()}
 function areaLabel(p){return S.lang==='ar'?(p.ar||p.en||''):(p.en||p.ar||'')}
 function areaDisp(v){if(!v)return ''; const p=areaPairs().find(x=>x.ar===v||x.en===v); return p?areaLabel(p):v}
+/* a customer writes the area with the preposition fused to it: ل + البرشاء = للبرشاء. Every form a
+   name can arrive in is a needle, so the question matches the restaurant's own spelling */
+function zoneNeedles(name){
+  const s=anorm(name); if(!s)return [];
+  const out=[s], add=v=>{if(v&&v.length>=3&&out.indexOf(v)<0)out.push(v)};
+  if(s.slice(0,2)==='ال'){ const b=s.slice(2); add(b); add('لل'+b); add('ال'+b); add('ل'+b); }
+  else { add('ال'+s); add('لل'+s); add('ل'+s); }
+  return out;
+}
 const ZONE_SKIP=new Set(['توصيل','دليفري','رسوم','طلب','طلبية','منيو','سلتي','delivery','fee','order','منطقه','areas'].map(x=>anorm(x)));
 function zoneAsk(text){
   const n=anorm(text);
   const d=S.menu.delivery||{};
   const arList=String(d.zone_ar||'').split(/[،,\/]/).map(x=>x.trim()).filter(Boolean);
   const enList=String(d.zone_en||'').split(/[,，\/]/).map(x=>x.trim()).filter(Boolean);
-  for(const a of arList)if(anorm(a)&&n.includes(anorm(a)))return {ok:true,area:a};
-  for(const e of enList)if(e&&n.includes(anorm(e)))return {ok:true,area:arList[enList.indexOf(e)]||e};
+  for(const a of arList)if(zoneNeedles(a).some(nd=>n.includes(nd)))return {ok:true,area:a};
+  for(const e of enList)if(zoneNeedles(e).some(nd=>n.includes(nd)))return {ok:true,area:arList[enList.indexOf(e)]||e};
   const mm=n.match(/(?:^|\s)(?:عال|على|علي|ل|to|in)\s*([\p{L}]{3,})/u);
   if(!mm)return null;
   const cap=bare(mm[1]);
   if(ZONE_SKIP.has(mm[1])||ZONE_SKIP.has(cap))return null;
   for(const z of zonePairs()){
     const words=anorm(z.ar+' '+(z.en||'')).split(' ').filter(Boolean).map(bare);
-    if(words.some(w=>w===cap||w.slice(0,3)===cap.slice(0,3)||(w.length>=4&&cap.length>=4&&lev(w,cap)<=2)))return {ok:true,area:a};
+    if(words.some(w=>w===cap||w.slice(0,3)===cap.slice(0,3)||(w.length>=4&&cap.length>=4&&lev(w,cap)<=2)))return {ok:true,area:z.ar};
   }
   /* Arabic place names differ only in their long vowels: الميناء == المنيا */
   const skel=w=>bare(anorm(w)).replace(/[اويىء]/g,'');
@@ -2443,11 +2452,26 @@ const AI={
       say(L('ما في حد أدنى — بتقدر تطلب قد ما بدك، ولو صنف واحد.','There is no minimum — order as little as you like, even a single item.'));return
     }
     if(has('توصيل','دليفري','delivery','deliver','رسوم','بتوصلو','توصلو','منوصل','بتوصل','reach','delivering')){
-      const z=zoneAsk(raw);
-      if(z&&!z.ok){say(L(`للأسف ما منوصل ${liAr(esc(z.area))}. منوصل لـ: ${esc(zoneList().join('، '))}.`,'Sorry, we do not reach there. We deliver to: '+esc(zoneList().join(', '))+'.'));return}
+      const z=zoneAsk(raw), own=custAreaNow();
+      const cover=(zoneList().length?zoneList():areaPairs().map(areaLabel)).filter(Boolean);
+      /* a question that names an area is answered for that area, and an area we cannot match is said
+         out loud: the stored area is named, never substituted for the one that was asked about */
+      if(z&&!z.ok){
+        const known=String(z.area||'').trim();
+        say(L('ما عندي منطقة اسمها «'+esc(known)+'» عند هالمطعم.'+(cover.length?' منوصل لـ: '+esc(cover.join('، '))+'.':'')
+              +(own?' إذا منطقتك '+esc(areaDisp(own))+'، رسوم التوصيل '+feeTextFor(own,m)+'.':''),
+            'I have no area called "'+esc(known)+'" for this restaurant.'+(cover.length?' We deliver to: '+esc(cover.join(', '))+'.':'')
+              +(own?' Your area '+esc(areaDisp(own))+' is '+feeTextFor(own,m)+'.':'')));
+        return
+      }
       if(has('وين','بتوصلو','توصلو','مناطق','where','areas','which areas')){
         say(L(`منوصل لـ: ${esc(zoneList().join('، '))}. ${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
               `We deliver to: ${esc(zoneList().join(', '))}. ${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
+      }
+      if(z&&z.ok&&z.area&&z.area!==own){
+        say(L('رسوم التوصيل '+liAr(esc(areaDisp(z.area)))+' '+feeTextFor(z.area,m)+'. التوصيل بياخد '+m.delivery.time_ar+'.',
+              'Delivery to '+esc(areaDisp(z.area))+' is '+feeTextFor(z.area,m)+'. It takes '+m.delivery.time_en+'.'));
+        return
       }
       say(L(`${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
             `${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
@@ -3385,6 +3409,13 @@ function cartLineHTML(l){
   const m=S.menu, it=byId(l.id)||{ar:l.ar,en:l.en,fr:l.fr,price:0};
   const k=JSON.stringify(cartKey(l));
   const less=L('أنقص واحد','One less'), more=L('زيد واحد','One more'), del=L('شيل من السلة','Remove from the cart');
+  /* a line that came back from storage without its required choice is marked here, with the
+     restaurant's own options to tap: the customer learns it in the cart, not at the confirm step */
+  const need=missingGroups(l.id,l.mods);
+  const needHTML=need.length?`<div class="cl-need" style="display:grid;gap:6px;padding:2px 0 6px">
+      <span style="font-size:12.5px;font-weight:700;color:var(--warn)">${esc(L('لازم تختار '+gname(need[0]),'Choose '+gname(need[0])))}</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">${(need[0].opts||[]).map(o=>`<button type="button" data-act="linepick" data-val="${esc(JSON.stringify([cartKey(l),need[0].id,o.id]))}" style="border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink)">${esc(oname(o))}${Number(o.price)?' · '+esc(priceBase(Number(o.price),m,S.lang)):''}</button>`).join('')}</span>
+    </div>`:'';
   return `<div class="cart-line" data-line="${esc(cartKey(l))}">
     <button type="button" class="cl-main" data-act="cartedit" data-val="${esc(k)}">
       <span class="cl-name">${esc(nameOf(it))}</span>
@@ -3397,9 +3428,10 @@ function cartLineHTML(l){
         <span>${l.qty}</span>
         <button type="button" data-act="cartqty" data-val="${esc(JSON.stringify([cartKey(l),1]))}" aria-label="${esc(more)}">+</button>
       </div>
-      <span class="cl-total">${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span>
+      <span class="cl-total">${need.length?esc(fromLabel())+' ':''}${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span>
       <button type="button" class="cl-del" data-act="cartdel" data-val="${esc(k)}" aria-label="${esc(del)}">${ICON('x',15)}</button>
     </div>
+    ${needHTML}
   </div>`;
 }
 function cartFootHTML(){
@@ -3426,6 +3458,9 @@ function cartFootHTML(){
       const short=Math.max(0,mn-tot.sub);
       if(!(short>0))return '';
       return `<div class="co-min short" style="margin:0 0 10px">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
+    ${(()=>{const l=S.cart.find(x=>byId(x.id)&&missingGroups(x.id,x.mods).length); if(!l)return '';
+      const g=missingGroups(l.id,l.mods)[0];
+      return `<div class="co-min short" style="margin:0 0 10px">${L('قبل ما تكمّل: اختار '+gname(g)+' لـ'+esc(nameOf(byId(l.id))),'Before you continue: choose '+gname(g)+' for '+esc(nameOf(byId(l.id))))}</div>`})()}
     <button type="button" class="btn btn-primary btn-block" data-act="cartcheckout">${L('كمّل الطلب','Continue to checkout')} · ${priceBase(tot.total,m,S.lang)}</button>
   </div>`;
 }
@@ -3584,7 +3619,7 @@ function renderCheckout(){
       <div class="sheet-body" style="padding-top:18px">
         <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
-          ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<div class="line-note">${esc(optNames(l))}</div>`:''}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('')}
+          ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<div class="line-note">${esc(optNames(l))}</div>`:''}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}${(()=>{const g=missingGroups(l.id,l.mods)[0];return g?`<div class="line-note" style="color:var(--warn)">${esc(L('لازم تختار '+gname(g),'Choose '+gname(g)))}</div>`:''})()}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
           ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
           <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
@@ -4487,7 +4522,7 @@ function receiptInner(o){
   </div>
   <div class="r-hr"></div>
   <div class="r-lines">
-    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modsPriced(l,rmoney)?`<div class="r-lnote">${esc(modsPriced(l,rmoney))}</div>`:''}`).join('')}
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modsPriced(l,rmoney)?`<div class="r-lnote">${esc(modsPriced(l,rmoney))}</div>`:''}${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
   </div>
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
@@ -5891,6 +5926,13 @@ function handleAct(act,val){
         else { S.couponCheck=null; S.couponOk=false; S.couponMsg=couponWhy(t) }
         updateCartBar(); renderCart();
       });
+      return;
+    }
+    case 'linepick': {
+      let a=[]; try{a=JSON.parse(val||'[]')}catch(e){return}
+      const l=cartFind(a[0]); if(!l)return;
+      l.mods=(l.mods||[]).filter(p=>String(p.gid)!==String(a[1])).concat([{gid:String(a[1]),oid:String(a[2])}]);
+      cartTouch();
       return;
     }
     case 'cartedit': {
