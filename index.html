@@ -1431,6 +1431,7 @@ function slotStamp(hhmm){
 async function publishOrder(order){
   const r=await api('/orders',{method:'POST',auth:false,body:{
     rest:S.slug,
+    fulfil:order.fulfil||'delivery',
     name:order.customer.name, phone:order.customer.phone, area:order.customer.area,
     addr:[order.customer.building,order.customer.street].filter(Boolean).join('، '),
     notes:[(order.when&&order.when!=='asap')?('⏱ '+order.when):'⏱ ASAP', order.customer.note||''].filter(Boolean).join(' · '),
@@ -1451,6 +1452,7 @@ async function publishOrder(order){
   if(r.data.fee!=null)order.fee=Number(r.data.fee);
   if(r.data.discount!=null)order.discount=Number(r.data.discount);
   order.pay=r.data.pay||order.pay||'cash'; order.paid=!!r.data.paid;
+  if(r.data.fulfil)order.fulfil=r.data.fulfil;
   return order;
 }
 let ordersTimer=null;
@@ -2982,7 +2984,9 @@ function areaRowsHTML(m){
     return areaRowHTML(p.ar,p.en,fee,min,i);
   }).join('');
 }
-function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();const fee=(sub>0&&f!=null)?f:0;
+/* pickup takes no delivery fee: the same total function decides, so no screen can disagree */
+const isPickup=()=>!!(S.checkout&&S.checkout.fulfil==='pickup');
+function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();const fee=(sub>0&&f!=null&&!isPickup())?f:0;
   const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
 function feeText(m){const f=areaFee();return priceBase((f==null||f==='')?0:f,m,S.lang)}
@@ -3068,6 +3072,7 @@ function dishCard(it){
       <div class="dish-name">${esc(nameOf(it))} ${tag}</div>
       <div class="dish-fr">${esc(S.lang==='ar'?(it.en||''):it.ar)}</div>
       <div class="dish-desc">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
+      ${dishFactsHTML(it)}
       <div class="dish-foot">
         <div><div class="price">${pf.from?`<span class="from-lbl">${fromLabel()}</span>`:''}${priceBase(pf.lo,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
         ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}">+</button>`
@@ -3253,6 +3258,13 @@ function renderPublic(){
   <div class="wrap"><div id="track"></div></div>
   <div class="wrap"><div class="layout">
     <div class="col">
+      ${(()=>{const p=m.promo; if(!p||!p.code)return '';
+        const what=p.kind==='percent'?L('خصم '+p.value+'%',''+p.value+'% off'):L('خصم '+priceBase(p.value,m,S.lang),priceBase(p.value,m,S.lang)+' off');
+        return `<button type="button" class="card" data-act="promo" data-val="${esc(p.code)}" style="margin:0 0 12px;padding:10px 14px;background:var(--brand-soft);border:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;text-align:start;width:100%">
+          <span style="font-weight:800;color:var(--brand-2)">${esc(what)}</span>
+          <span class="sm">${L('بكود','with code')} <b dir="ltr" style="letter-spacing:.5px">${esc(p.code)}</b></span>
+          <span class="tiny muted">${L('بينطبق بآخر خطوة','applies at checkout')}</span>
+        </button>`})()}
       <div class="catbar"><div class="chips-scroll">
         ${m.categories.filter(c=>m.items.some(i=>i.cat===c.id)).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-act="jump" data-val="${c.id}">${esc(catName(c))}</button>`).join('')}
       </div></div>
@@ -3635,6 +3647,11 @@ function whenSlots(){
 function whenBlockHTML(){
   const cur=(S.checkout&&S.checkout.when)||'asap';
   const slots=whenSlots();
+  if(isPickup()){
+    const t=S.menu&&S.menu.delivery?(S.lang==='ar'?(S.menu.delivery.time_ar||''):(S.menu.delivery.time_en||S.menu.delivery.time_ar||'')):'';
+    return `<div class="mod-label">${L('وقت الاستلام','Pickup time')}</div>
+      <div class="tiny muted" style="margin:-2px 0 8px">${L('بكون جاهز للاستلام خلال '+esc(t)+'.','Ready for pickup in '+esc(t)+'.')}</div>`;
+  }
   return `<div class="mod-label">${L('وقت التوصيل','Delivery time')}</div>
     <div class="mod-grid mod-scroll">
       <button type="button" class="mod ${cur==='asap'?'on':''}" data-act="when" data-val="asap">${L('بأسرع وقت','As soon as possible')}</button>
@@ -3716,9 +3733,14 @@ function renderCheckout(){
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
         <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
+        <div class="mod-label">${L('توصيل ولا استلام؟','Delivery or pickup?')}</div>
+        <div class="mod-grid" id="fulfilChips">
+          <button type="button" class="mod ${!isPickup()?'on':''}" data-act="fulfil" data-val="delivery">${L('توصيل','Delivery')}</button>
+          <button type="button" class="mod ${isPickup()?'on':''}" data-act="fulfil" data-val="pickup">${L('استلام من المطعم','Pickup')}</button>
+        </div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<span class="muted">${esc(optNames(l))}</span>`:''}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}${(()=>{const g=missingGroups(l.id,l.mods)[0];return g?`<div class="line-note" style="color:var(--warn)">${esc(L('لازم تختار '+gname(g),'Choose '+gname(g)))}</div>`:''})()}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('')}
-          <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
+          <div class="oc-line"><span class="n">${isPickup()?L('استلام من المطعم','Pickup'):t('deliveryFee')}</span><span>${isPickup()?L('بلا رسوم','free'):feeText(m)}</span></div>
           ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
           <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
           <div class="row" style="gap:8px;margin-top:10px">
@@ -3730,10 +3752,10 @@ function renderCheckout(){
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
           <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456" required></div>
-          <div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid mod-fill" id="areaChips">
+          ${isPickup()?'':`<div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid mod-fill" id="areaChips">
             ${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(c.area===cv||c.area===pp.en||c.area===pp.ar)?'on':''}" data-act="area" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
-          <div class="field"><label for="fStreet">${t('street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="address-line1" placeholder="${L('اسم الشارع','Street name')}" required></div>
+          <div class="field"><label for="fStreet">${L('الشارع','Street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="address-line1" placeholder="${L('اسم الشارع','Street name')}" required></div>`}
           <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
         </div>
         ${whenBlockHTML()}
@@ -3844,7 +3866,7 @@ async function placeOrderInner(){
     coErrText(msg); toast(msg); return;
   }
   /* the name is required: an order with no name is one the kitchen cannot call out */
-  { const miss=[]; if(!c.name)miss.push('name'); if(!c.area)miss.push('area'); if(!c.building)miss.push('building'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
+  { const miss=[]; if(!c.name)miss.push('name'); if(!isPickup()){ if(!c.area)miss.push('area'); if(!c.building)miss.push('building'); if(!c.street)miss.push('street'); } if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
   if(!phoneOkFor(c.phone,M0country())){ const pm=phoneWhyMsg(); coErrText(pm); toast(pm); return }
   const M=S.menu;
@@ -3869,6 +3891,7 @@ async function placeOrderInner(){
     pay:(S.checkout.pay||'cash'), paid:false,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     when:(S.checkout.when||'asap'),
+    fulfil:isPickup()?'pickup':'delivery',
     customer:{name:c.name,phone:c.phone,area:c.area,building:c.building||'',street:c.street,note:c.note},
     lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,en:(it.en||it.fr||''),fr:it.fr,qty:l.qty,price:lineUnit(l),note:l.note||'',mods:(l.mods||[]).map(p=>({gid:p.gid,oid:p.oid}))}}),
     coupon:tot.coupon||'', discount:tot.discount||0,
@@ -4405,7 +4428,7 @@ function orderCard(o){
     <div class="cust">
       <div class="name">${esc(o.customer.name)}</div>
       <div class="ln">${ICON('phone',14)} <a href="tel:${esc(o.customer.phone)}" dir="ltr">${esc(o.customer.phone)}</a></div>
-      <div class="ln">${ICON('pin',14)} ${esc(areaDisp(o.customer.area))} — ${esc(o.customer.street)}</div>
+      <div class="ln">${ICON('pin',14)} ${o.fulfil==='pickup'?esc(L('استلام من المطعم','Pickup')):esc(areaDisp(o.customer.area))+' — '+esc(o.customer.street)}</div>
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
       ${Number(o.discount)>0?`<div class="ln" style="color:#3f6b25;font-weight:700">${L('خصم','Discount')}${o.coupon?' · '+esc(o.coupon):''} − ${priceBase(o.discount,m,S.lang)}</div>`:''}
       ${o.status==='canceled'?`<div class="ln" style="color:#8e2e1c;font-weight:700">${ICON('x',14)} ${L('ملغى','Canceled')}${o.cancel_reason?` — ${esc(o.cancel_reason)}`:''}</div>`:''}
@@ -4615,7 +4638,7 @@ function receiptInner(o){
   <div class="r-cust">
     <div class="r-b">${esc(o.customer.name||'')}</div>
     <div dir="ltr" class="r-phone">${esc(o.customer.phone||'')}</div>
-    <div>${esc(areaDisp(o.customer.area))}${o.customer.street?' — '+esc(o.customer.street):''}</div>
+    <div>${o.fulfil==='pickup'?esc(L('استلام من المطعم','Pickup from the restaurant')):esc(areaDisp(o.customer.area))+(o.customer.street?' — '+esc(o.customer.street):'')}</div>
 
   </div>
   <div class="r-hr"></div>
@@ -4676,7 +4699,7 @@ function ticketHTML(o){
       <div class="tk-cust">
         <div class="tk-cname">${esc(o.customer&&o.customer.name||'')}</div>
         <div class="tk-cphone" dir="ltr">${esc(o.customer&&o.customer.phone||'')}</div>
-        <div class="tk-caddr">${esc(areaDisp(o.customer&&o.customer.area))}${o.customer&&o.customer.street?' — '+esc(o.customer.street):''}${o.customer&&o.customer.building?' · '+esc(o.customer.building):''}</div>
+        <div class="tk-caddr">${o.fulfil==='pickup'?esc(L('استلام من المطعم','PICKUP')):esc(areaDisp(o.customer&&o.customer.area))+(o.customer&&o.customer.street?' — '+esc(o.customer.street):'')+(o.customer&&o.customer.building?' · '+esc(o.customer.building):'')}</div>
       </div>
       <div class="tk-when">${L('وقت التوصيل','Delivery time')}: <b>${esc(whenTxt(o))}</b></div>
       <div class="tk-rule"></div>
@@ -6044,6 +6067,18 @@ function handleAct(act,val){
     case 'checkout': openCheckout(); return;
     case 'closecheckout': if(val==='all'){closeTopSheet();return} if(S.checkout&&S.checkout.fromCart){renderCart();return} closeTopSheet(); return;
     case 'when': { if(!S.checkout)return; syncCust(); S.checkout.when=val; renderCheckout(); return }
+    case 'promo': {
+      if(!val)return;
+      S.couponInput=String(val); S.cartCoupon=true;
+      toast(L('حفظنا الكود '+S.couponInput+' — بينطبق بآخر خطوة','Code '+S.couponInput+' saved — it applies at checkout'));
+      if((S.cart||[]).length)recheckCoupon();
+      return
+    }
+    case 'fulfil': {
+      if(!S.checkout)return;
+      S.checkout.fulfil=(val==='pickup')?'pickup':'delivery';
+      renderCheckout(); return
+    }
     case 'area': {
       if(!S.checkout)return;
       syncCust();
