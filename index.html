@@ -1043,6 +1043,24 @@ html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-
   .tk-caddr{font-size:var(--fs-4)}
 }
 
+/* ---------- 390px pass: every tap target reaches 44x44 ----------
+   measured at 390: add buttons were 34, chips 41, steppers 38, sheet close 40,
+   the two cart links 30. visual weight is unchanged on wider screens. */
+@media (max-width:430px){
+  .icon-btn{min-width:44px;min-height:44px}
+  .chip{min-height:44px}
+  .mod{min-height:44px}
+  .add-btn{width:44px;height:44px;border-radius:12px;font-size:20px}
+  .stepper button{width:44px;height:44px}
+  .cart-line .stepper button{width:44px;height:44px}
+  .sheet-close{width:44px;height:44px}
+  .sheet-back{height:44px}
+  .cs-cplink{min-height:44px;display:inline-flex;align-items:center;padding:0}
+  .cs-cp input{min-height:44px}
+  .cs-cpx{width:44px;height:44px}
+  .cl-main{min-height:44px;justify-content:center}
+  .track-url{min-height:44px}
+}
 </style>
 </head>
 <body>
