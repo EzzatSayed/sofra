@@ -1203,6 +1203,11 @@ function payStatusTxt(o){
 }
 function payLine(o,m){
   const id=String((o&&o.pay_method)||(o&&o.pay)||'cash');
+  /* a pickup customer is not paying a driver, on the ticket and the receipt too */
+  if(o&&o.fulfil==='pickup'&&(id==='cash'||id==='card_delivery')){
+    const nm=id==='cash'?L('كاش عند الاستلام','Cash on pickup'):L('بطاقة عند الاستلام','Card on pickup');
+    return nm+' · '+payStatusTxt(o);
+  }
   return payName(id,m)+' · '+payStatusTxt(o);
 }
 function edPrice(v,m){
@@ -4096,7 +4101,7 @@ function renderTrack(){
     <div class="row-between tiny muted" style="margin-top:6px">
       <span>${stLabel('new')}</span><span>${stLabel('preparing')}</span><span>${stLabel('ready')}</span><span>${stLabel('onway')}</span>
     </div>
-    ${o.status!=='canceled'&&(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
+    ${o.status!=='canceled'&&(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${o.fulfil==='pickup'?L('جاهز للاستلام','Ready for pickup'):t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
       <span class="b">${esc(payLine(o,m))}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
@@ -4104,7 +4109,7 @@ function renderTrack(){
         ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${modsPriced(l,tmoney)?`<div class="ti-note">${esc(modsPriced(l,tmoney))}</div>`:''}${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
       </div>
       <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
-      <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
+      <div class="ti-row"><span class="ti-n muted">${o.fulfil==='pickup'?L('استلام من المطعم','Pickup'):t('deliveryFee')}</span><span class="ti-p">${o.fulfil==='pickup'?L('بلا رسوم','free'):esc(tmoney(o.fee))}</span></div>
       ${Number(o.discount)>0?`<div class="ti-row"><span class="ti-n muted">${L('خصم','Discount')}${o.coupon?' · '+esc(o.coupon):''}</span><span class="ti-p">− ${esc(tmoney(o.discount))}</span></div>`:''}
       <div class="ti-total"><span>${t('total')}</span><span>${esc(tmoney(o.total))}</span></div>` })()}
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
@@ -4693,7 +4698,7 @@ function receiptInner(o){
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
   ${Number(o.discount)>0?`<div class="r-kv"><span>${ar?'خصم':'Discount'}${o.coupon?' · '+esc(o.coupon):''}</span><span>− ${esc(rmoney(o.discount))}</span></div>`:''}
-  <div class="r-kv"><span>${ar?'التوصيل':'Delivery'}</span><span>${esc(rmoney(o.fee))}</span></div>
+  <div class="r-kv"><span>${o.fulfil==='pickup'?(ar?'استلام':'Pickup'):(ar?'التوصيل':'Delivery')}</span><span>${o.fulfil==='pickup'?(ar?'بلا رسوم':'free'):esc(rmoney(o.fee))}</span></div>
   <div class="r-total"><span>${ar?'الإجمالي':'Total'}</span><span>${esc(rmoney(o.total))}</span></div>
   <div class="r-hr"></div>
   <div class="r-qr">${qrSvg(receiptLink(o),24)}</div>
@@ -4746,7 +4751,7 @@ function ticketHTML(o){
         <div class="tk-cphone" dir="ltr">${esc(o.customer&&o.customer.phone||'')}</div>
         <div class="tk-caddr">${o.fulfil==='pickup'?esc(L('استلام من المطعم','PICKUP')):esc(areaDisp(o.customer&&o.customer.area))+(o.customer&&o.customer.street?' — '+esc(o.customer.street):'')+(o.customer&&o.customer.building?' · '+esc(o.customer.building):'')}</div>
       </div>
-      <div class="tk-when">${L('وقت التوصيل','Delivery time')}: <b>${esc(whenTxt(o))}</b></div>
+      <div class="tk-when">${o.fulfil==='pickup'?L('وقت الاستلام','Pickup time'):L('وقت التوصيل','Delivery time')}: <b>${esc(whenTxt(o))}</b></div>
       <div class="tk-rule"></div>
       <div class="tk-items">
         ${o.lines.map(l=>`<div class="tk-item">
