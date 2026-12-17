@@ -116,7 +116,9 @@ function roundMenu(menu){
   (menu.items || []).forEach(i => { i.price = money(i.price, dp); });
   if (menu.delivery) {
     if (menu.delivery.fee != null) menu.delivery.fee = money(menu.delivery.fee, dp);
-    delete menu.delivery.min;
+    /* the restaurant's minimum order value is real data now, not a field to strip */
+    if (menu.delivery.min != null) menu.delivery.min = Math.max(0, money(Number(menu.delivery.min)||0, dp));
+    else menu.delivery.min = 0;
   }
   return menu;
 }
