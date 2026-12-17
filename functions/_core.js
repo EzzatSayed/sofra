@@ -816,7 +816,20 @@ async function handle(req, env){
     /* the area's own fee and minimum win when the restaurant has set them */
     let areaMin = Number((menu.delivery&&menu.delivery.min)||0);
     try{
-      const fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, String(b.area||'')).first();
+      const wantArea = String(b.area||'');
+      let fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, wantArea).first();
+      /* a customer whose page was in English can send the English name; the fee row is
+         stored under the restaurant's own name for that area, so match the pair */
+      if (!fr && wantArea){
+        const pairs = Array.isArray(menu.areas) ? menu.areas : [];
+        const hit = pairs.find(a=>{
+          const ar = (typeof a === 'string') ? a : (a.ar||'');
+          const en = (typeof a === 'string') ? '' : (a.en||'');
+          return (en && en === wantArea && ar) || (ar === wantArea);
+        });
+        const alt = hit ? ((typeof hit === 'string') ? hit : (hit.ar||'')) : '';
+        if (alt && alt !== wantArea) fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, alt).first();
+      }
       if (fr){ fee = money(Number(fr.fee)||0, dp); areaMin = Number(fr.min)||0 }
     }catch(e){}
     if (sub < areaMin) return J({error:'min', min:areaMin}, 409, req);
