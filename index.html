@@ -1457,6 +1457,35 @@ const modsFor=it=>{const c=S.menu.categories.find(c=>c.id===it.cat)||{};
   return {ar:(it.mods_ar||c.mods_ar||[]),en:(it.mods_en||it.mods_fr||c.mods_en||c.mods_fr||[])};};
 const hasMods=it=>{const m=modsFor(it);return (m.ar&&m.ar.length)||(m.en&&m.en.length)};
 
+/* ---------- priced option groups ----------
+   a group the restaurant marked required must be answered before a line exists, and its option
+   prices are added on top of the dish price everywhere the total is shown */
+const groupsFor=it=>Array.isArray(it&&it.groups)?it.groups:[];
+const gname=g=>S.lang==='ar'?(g.ar||g.en||''):(g.en||g.ar||'');
+const oname=o=>S.lang==='ar'?(o.ar||o.en||''):(o.en||o.ar||'');
+const optOf=(g,oid)=>(g.opts||[]).find(o=>String(o.id)===String(oid));
+const modsSig=m=>Array.isArray(m)?m.map(p=>String(p.gid)+':'+String(p.oid)).sort().join(','):'';
+function optAddFor(id,mods){
+  const it=byId(id); if(!it||!Array.isArray(mods)||!mods.length)return 0;
+  let add=0;
+  mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)add+=Number(o.price)||0});
+  return Math.round(add*100)/100;
+}
+function lineUnit(l){const it=byId(l.id);const base=it?(Number(it.price)||0):(Number(l.price)||0);return Math.round((base+optAddFor(l.id,l.mods))*100)/100}
+function missingGroups(id,mods){
+  const it=byId(id); if(!it)return [];
+  return groupsFor(it).filter(g=>{
+    if(!g.required)return false;
+    const n=(mods||[]).filter(p=>String(p.gid)===String(g.id)).length;
+    return n<Math.max(1,Number(g.min)||1);
+  });
+}
+function optNames(l){const it=byId(l.id); if(!it||!Array.isArray(l.mods))return '';
+  const out=[];
+  l.mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)out.push(oname(o))});
+  return out.join(' · ');
+}
+
 
 /* ---------- item modifications: one instruction per thing ---------- */
 const MOD_FILLER=new Set(['بدون','بلا','بلاش','دون','زيادة','اكسترا','extra','plus','sans','no','more','avec','de','من','شي','شويه','قليل']);
@@ -1891,8 +1920,8 @@ const AI={
       const ppl=Math.max(2,parseInt(val,10)||2);
       const share=S.menu.items.find(i=>/mixed|مشكل/.test(squash((i.en||'')+' '+i.ar)))||S.menu.items.find(i=>i.tag==='popular')||S.menu.items[0];
       const drink=S.menu.items.find(i=>i.id==='ayran'||/ayran|عيران/.test(squash((i.en||'')+' '+i.ar)));
-      if(share&&share.available!==false)addToCart(share.id,Math.ceil(ppl/2),'');
-      if(drink&&drink.available!==false)addToCart(drink.id,Math.ceil(ppl/2),'');
+      if(share&&share.available!==false)addOrAsk(share.id,Math.ceil(ppl/2),'');
+      if(drink&&drink.available!==false)addOrAsk(drink.id,Math.ceil(ppl/2),'');
       S.aiLast=share?share.id:null;
       say(L(`حطيتلك ${share?esc(nameOf(share))+' ×'+Math.ceil(ppl/2):'تشكيلة'} ${drink?'و'+esc(nameOf(drink))+' ×'+Math.ceil(ppl/2):''}. بتزيد مقبلات؟`,
             `Added ${share?esc(nameOf(share))+' ×'+Math.ceil(ppl/2):'a sharing plate'}${drink?' and '+esc(nameOf(drink))+' ×'+Math.ceil(ppl/2):''}. Want mezze too?`),
@@ -2042,7 +2071,7 @@ const AI={
     }
     /* ---- change the quantity of what we were just talking about ---- */
     if(target&&q&&has('بدل','خلي','خلى','غير','صير','صار','صارت','make it','change it','instead','set it')){
-      if(qtyOfDish(target)===0){addToCart(target.id,q,cleanNote(note,target));S.aiLast=target.id;
+      if(qtyOfDish(target)===0){addOrAsk(target.id,q,cleanNote(note,target));S.aiLast=target.id;
         say(L(`حطيتلك ${q} × ${esc(nameOf(target))}.`,'Added '+q+' × '+esc(nameOf(target))+'.'));return}
       setDishQty(target,q);S.aiLast=target.id;
       say(L(`صارت ${q} × ${esc(nameOf(target))}.`,'Now '+q+' × '+esc(nameOf(target))+'.'));return
@@ -2202,7 +2231,7 @@ const AI={
       if(picked.length>1){
         const gone=picked.filter(x=>x.it.available===false);
         if(gone.length){say(L(`${esc(nameOf(gone[0].it))} خلص اليوم — بتحب تشوف شي تاني؟`,`${esc(nameOf(gone[0].it))} is sold out today — want something else?`),cats);return}
-        picked.forEach(x=>addToCart(x.it.id,x.q,cleanNote(x.note||'',x.it)));
+        picked.forEach(x=>addOrAsk(x.it.id,x.q,cleanNote(x.note||'',x.it)));
         S.aiLast=picked[picked.length-1].it.id;
         say(L('زدتلك '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join('، ')+'. بتحب تزيد شي؟',
               'Added '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join(', ')+'. Anything else?'));return
@@ -2217,7 +2246,7 @@ const AI={
       const qq=q||1, cn=cleanNote(note,dish);
       /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
       const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
-      if(explicitAdd){ addToCart(dish.id,qq,cn) } else { setDishQty(dish,qq) }
+      if(explicitAdd){ addOrAsk(dish.id,qq,cn) } else { setDishQty(dish,qq) }
       S.aiLast=dish.id;
       const nowQ=qtyOfDish(dish);
       say(explicitAdd
@@ -2252,7 +2281,7 @@ const AI={
 
 /* ---------- cart ---------- */
 const byId=id=>S.menu.items.find(i=>i.id===id);
-function cartSubtotal(){return S.cart.reduce((s,l)=>{const it=byId(l.id);return s+(it&&it.price?it.price*l.qty:0)},0)}
+function cartSubtotal(){return S.cart.reduce((s,l)=>s+lineUnit(l)*l.qty,0)}
 function cartCount(){return S.cart.reduce((s,l)=>s+l.qty,0)}
 function cleanNote(note,it){
   if(!note)return '';
@@ -2260,13 +2289,26 @@ function cleanNote(note,it){
   const parts=String(note).split(' · ').filter(p=>{const q=squash(p); if(!q)return false; if(nm&&q.indexOf(nm)>=0)return false; if(/^(زيادة|زيد|اكسترا|extra|more)$/.test(q))return false; return true});
   return parts.join(' · ')
 }
-function addToCart(id,qty,note){
+function addToCart(id,qty,note,mods){
   const it=byId(id); if(!it)return false;
   if(!it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out today'));return false}
-  const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||''));
-  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
+  const sig=modsSig(mods);
+  const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||'')&&modsSig(l.mods)===sig);
+  if(line)line.qty+=qty; else S.cart.push({id,qty,note:note||'',mods:Array.isArray(mods)?mods.slice():[],ar:it.ar,en:(it.en||it.fr),fr:it.fr});
   cartTouch();
   return true;
+}
+/* the assistant never creates a line the checkout would refuse: when a dish has a required
+   group it opens the dish sheet and asks, instead of adding something the server would reject */
+function addOrAsk(id,qty,note,mods){
+  const it=byId(id); if(!it)return false;
+  const miss=missingGroups(id,mods);
+  if(miss.length){
+    openItem(id);
+    pushOrderConfirm(L('اختار '+gname(miss[0])+' قبل ما نضيف '+nameOf(it),'Choose '+gname(miss[0])+' before I add '+(it.en||it.fr||it.ar)));
+    return false;
+  }
+  return addToCart(id,qty,note,mods);
 }
 /* a quantity change edits the line where it stands. It used to remove the line and append it
    again, which moved the row to the bottom of the sheet under the customer's finger - the next
@@ -2695,7 +2737,7 @@ function openItem(id){
   const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','This dish is no longer available — see the menu'));renderChat();return}
   /* the sheet opens at what the customer already has, so adding edits the line instead of doubling it */
   const have=qtyOfDish(it);
-  S.sheet={item:id,qty:have>0?Math.min(20,have):1,mods:[],note:'',hadQty:have};
+  S.sheet={item:id,qty:have>0?Math.min(20,have):1,mods:[],opts:[],note:'',hadQty:have};
   renderSheet();
 }
 function renderSheet(){
@@ -2706,7 +2748,11 @@ function renderSheet(){
   sheetPush();
   if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
   const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'en'];
-  const alt=priceAlt(it.price,m,S.lang);
+  if(!Array.isArray(S.sheet.opts))S.sheet.opts=[];
+  const groups=groupsFor(it);
+  const picksFor=gid=>S.sheet.opts.filter(p=>String(p.gid)===String(gid));
+  const sheetUnit=Math.round(((Number(it.price)||0)+optAddFor(it.id,S.sheet.opts))*100)/100;
+  const alt=priceAlt(sheetUnit,m,S.lang);
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
@@ -2718,10 +2764,13 @@ function renderSheet(){
         <div class="sm muted">${esc(S.lang==='ar'?(it.en||it.fr):it.ar)}</div>
         <div class="sm" style="margin-top:6px;color:var(--ink-2)">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
         ${dishFactsHTML(it)}
-        <div class="row" style="margin-top:10px"><span class="price">${priceBase(it.price,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
+        <div class="row" style="margin-top:10px"><span class="price">${priceBase(sheetUnit,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
 
         ${mods.length?`<div class="mod-label">${t('notes')}</div>
         <div class="mod-grid">${mods.map(x=>`<button class="mod ${S.sheet.mods.includes(x)?'on':''}" data-act="mod" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+        ${groups.map(g=>`<div class="mod-label">${esc(gname(g))}${g.required?' *':''}</div>
+        <div class="mod-grid">${(g.opts||[]).map(o=>{const on=picksFor(g.id).some(p=>String(p.oid)===String(o.id));const ex=Number(o.price)||0;
+          return `<button class="mod ${on?'on':''}" data-act="gopt" data-val="${esc(g.id+'|'+o.id)}">${esc(oname(o))}${ex?` · ${priceBase(ex,m,S.lang)}`:''}</button>`}).join('')}</div>`).join('')}
         <textarea class="note" id="itemNote" placeholder="${t('notesHint')}">${esc(S.sheet.note)}</textarea>
 
         <div class="sheet-foot">
@@ -2729,7 +2778,7 @@ function renderSheet(){
             <div class="stepper">
               <button data-act="qty" data-val="-1">−</button><span>${S.sheet.qty}</span><button data-act="qty" data-val="1">+</button>
             </div>
-            <button class="btn btn-primary" data-act="additem">${t('addToCart')} · ${priceBase(it.price*S.sheet.qty,m,S.lang)}</button>
+            <button class="btn btn-primary" data-act="additem">${t('addToCart')} · ${priceBase(sheetUnit*S.sheet.qty,m,S.lang)}</button>
           </div>
         </div>
       </div>
@@ -2823,7 +2872,7 @@ function welcomeSave(){
    the screen a customer reads before they trust the order. One render, one total function
    (orderTotal), lines keyed by dish plus note so a change repaints only that row, and a
    footer that never moves: totals and the CTA live outside the scrolling list. */
-function cartKey(l){return String(l.id)+'\u0001'+dedupeNote(String(l.note||'')).trim()}
+function cartKey(l){return String(l.id)+'\u0001'+dedupeNote(String(l.note||'')).trim()+'\u0001'+modsSig(l.mods)}
 function cartFind(k){return S.cart.find(l=>cartKey(l)===String(k))}
 function cartLineHTML(l){
   const m=S.menu, it=byId(l.id)||{ar:l.ar,en:l.en,fr:l.fr,price:0};
@@ -2832,6 +2881,7 @@ function cartLineHTML(l){
   return `<div class="cart-line" data-line="${esc(cartKey(l))}">
     <button type="button" class="cl-main" data-act="cartedit" data-val="${esc(k)}">
       <span class="cl-name">${esc(nameOf(it))}</span>
+      ${optNames(l)?`<span class="line-note">${esc(optNames(l))}</span>`:''}
       ${l.note?`<span class="line-note">${esc(dedupeNote(l.note))}</span>`:''}
     </button>
     <div class="cl-ctl">
@@ -2840,7 +2890,7 @@ function cartLineHTML(l){
         <span>${l.qty}</span>
         <button type="button" data-act="cartqty" data-val="${esc(JSON.stringify([cartKey(l),1]))}" aria-label="${esc(more)}">+</button>
       </div>
-      <span class="cl-total">${priceBase((it.price||0)*l.qty,m,S.lang)}</span>
+      <span class="cl-total">${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span>
       <button type="button" class="cl-del" data-act="cartdel" data-val="${esc(k)}" aria-label="${esc(del)}">${ICON('x',15)}</button>
     </div>
   </div>`;
@@ -3162,7 +3212,7 @@ async function placeOrderInner(){
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
     when:(S.checkout.when||'asap'),
     customer:{name:c.name,phone:c.phone,area:c.area,building:c.building||'',street:c.street,note:c.note},
-    lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,en:(it.en||it.fr||''),fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
+    lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,en:(it.en||it.fr||''),fr:it.fr,qty:l.qty,price:lineUnit(l),note:l.note||'',mods:(l.mods||[]).map(p=>({gid:p.gid,oid:p.oid}))}}),
     coupon:tot.coupon||'', discount:tot.discount||0,
     subtotal:tot.sub, fee:tot.fee, total:tot.total
   };
@@ -4746,6 +4796,22 @@ function handleAct(act,val){
       return;
     }
     case 'noop': toast(t('unavailable')); return;
+    case 'gopt': {
+      if(!S.sheet)return;
+      const seg=String(val).split('|'), gid=seg[0], oid=seg[1];
+      const _it=byId(S.sheet.item); if(!_it)return;
+      const g=groupsFor(_it).find(x=>String(x.id)===String(gid)); if(!g)return;
+      if(!Array.isArray(S.sheet.opts))S.sheet.opts=[];
+      const at=S.sheet.opts.findIndex(p=>String(p.gid)===String(gid)&&String(p.oid)===String(oid));
+      const most=Math.max(1,Number(g.max)||(g.multi?99:1));
+      if(at>=0)S.sheet.opts.splice(at,1);
+      else{
+        if(most===1)S.sheet.opts=S.sheet.opts.filter(p=>String(p.gid)!==String(gid));
+        S.sheet.opts.push({gid:String(gid),oid:String(oid)});
+      }
+      S.sheet.note=($('#itemNote')||{}).value||S.sheet.note;
+      renderSheet(); return;
+    }
     case 'mod': {
       if(!S.sheet)return;
       const i=S.sheet.mods.indexOf(val);
@@ -4757,7 +4823,9 @@ function handleAct(act,val){
       S.sheet.note=($('#itemNote')||{}).value||''; renderSheet(); return}
     case 'additem': {
       if(!S.sheet)return;
-      {const _it=byId(S.sheet.item); if(_it&&!_it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}}
+      {const _it=byId(S.sheet.item); if(_it&&!_it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
+       const miss=missingGroups(S.sheet.item,S.sheet.opts);
+       if(miss.length){toast(L('اختار '+gname(miss[0]),'Choose '+gname(miss[0])));return}}
       const note=dedupeNote([...S.sheet.mods, ($('#itemNote')||{}).value||''].filter(Boolean).join(' · '));
       const it=byId(S.sheet.item);
       /* editing a line from the cart replaces it; adding from the menu appends */
@@ -4766,7 +4834,7 @@ function handleAct(act,val){
         if(old){ const oi=S.cart.indexOf(old); S.cart.splice(oi,1); }
       }
       /* a dish already in the cart is set to what the sheet shows, not added on top of it */
-      if(!note&&S.sheet.hadQty>0){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note) }
+      if(!note&&!(S.sheet.opts||[]).length&&S.sheet.hadQty>0){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note,S.sheet.opts) }
       const n=note?` (${note})`:'';
       pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
@@ -5078,7 +5146,7 @@ function handleAct(act,val){
     case 'cartedit': {
       let k=String(val); try{k=String(JSON.parse(val))}catch(e){}
       const line=cartFind(k); if(!line)return;
-      S.sheet={item:line.id,qty:line.qty,mods:[],note:line.note||'',fromLine:cartKey(line)};
+      S.sheet={item:line.id,qty:line.qty,mods:[],opts:(line.mods||[]).slice(),note:line.note||'',fromLine:cartKey(line)};
       renderSheet(); return;
     }
     case 'cartclear': { S.cart=[]; S.cartUndo=null; afterCartChange(); return }
