@@ -2010,10 +2010,12 @@ function zoneAsk(text){
   const enList=String(d.zone_en||'').split(/[,，\/]/).map(x=>x.trim()).filter(Boolean);
   for(const a of arList)if(zoneNeedles(a).some(nd=>n.includes(nd)))return {ok:true,area:a};
   for(const e of enList)if(zoneNeedles(e).some(nd=>n.includes(nd)))return {ok:true,area:arList[enList.indexOf(e)]||e};
-  const mm=n.match(/(?:^|\s)(?:عال|على|علي|ل|to|in)\s*([\p{L}]{3,})/u);
+  /* a name can be two words (أبو سمراء): the phrase is kept for the answer, the first word is what
+     the fuzzy comparison uses */
+  const mm=n.match(/(?:^|\s)(?:عال|على|علي|ل|to|in)\s*([\p{L}]{3,}(?:\s+[\p{L}]+){0,2})/u);
   if(!mm)return null;
-  const cap=bare(mm[1]);
-  if(ZONE_SKIP.has(mm[1])||ZONE_SKIP.has(cap))return null;
+  const phrase=mm[1], first=phrase.split(' ')[0], cap=bare(first);
+  if(ZONE_SKIP.has(first)||ZONE_SKIP.has(cap))return null;
   for(const z of zonePairs()){
     const words=anorm(z.ar+' '+(z.en||'')).split(' ').filter(Boolean).map(bare);
     if(words.some(w=>w===cap||w.slice(0,3)===cap.slice(0,3)||(w.length>=4&&cap.length>=4&&lev(w,cap)<=2)))return {ok:true,area:z.ar};
@@ -2024,7 +2026,7 @@ function zoneAsk(text){
   if(cs.length>=2)for(const z of zonePairs()){
     if(anorm(z.ar+' '+(z.en||'')).split(' ').filter(Boolean).map(bare).some(w=>skel(w)===cs))return {ok:true,area:z.ar};
   }
-  return {ok:false,area:mm[1]};
+  return {ok:false,area:phrase};
 }
 function isOpenNow(m){
   try{return isOpen(m)}catch(e){return null}
@@ -3460,7 +3462,7 @@ function cartFootHTML(){
       return `<div class="co-min short" style="margin:0 0 10px">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
     ${(()=>{const l=S.cart.find(x=>byId(x.id)&&missingGroups(x.id,x.mods).length); if(!l)return '';
       const g=missingGroups(l.id,l.mods)[0];
-      return `<div class="co-min short" style="margin:0 0 10px">${L('قبل ما تكمّل: اختار '+gname(g)+' لـ'+esc(nameOf(byId(l.id))),'Before you continue: choose '+gname(g)+' for '+esc(nameOf(byId(l.id))))}</div>`})()}
+      return `<div class="co-min short" style="margin:0 0 10px">${L('قبل ما تكمّل: اختار '+gname(g)+' — '+esc(nameOf(byId(l.id))),'Before you continue: choose '+gname(g)+' — '+esc(nameOf(byId(l.id))))}</div>`})()}
     <button type="button" class="btn btn-primary btn-block" data-act="cartcheckout">${L('كمّل الطلب','Continue to checkout')} · ${priceBase(tot.total,m,S.lang)}</button>
   </div>`;
 }
