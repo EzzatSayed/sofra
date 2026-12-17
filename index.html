@@ -2217,6 +2217,10 @@ const AI={
     if(cs.length){this.run('cat',cs[0].id);return}
     /* ---- a question we can answer from the menu ---- */
     if(isQ&&answerQuestion(raw))return;
+    /* ---- a category named inside a question ("شو عندكم حلويات؟") ---- */
+    { const said=anorm(raw);
+      const hit=(m.categories||[]).find(c=>[catName(c),c.ar,c.en].filter(Boolean).some(nm=>nm&&said.includes(anorm(nm))));
+      if(hit){this.run('cat',hit.id);return} }
     /* ---- a dish we do not sell: say so, and show what we do have ---- */
     if(has('بدي','بدنا','بديلي','زيدلي','بغيت','want','i want','give me','اطلب')){
       const word=(squash(raw).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d+$/.test(w))[0])||'';
@@ -2668,7 +2672,9 @@ function isOpen(m){
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
   const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','This dish is no longer available — see the menu'));renderChat();return}
-  S.sheet={item:id,qty:1,mods:[],note:''};
+  /* the sheet opens at what the customer already has, so adding edits the line instead of doubling it */
+  const have=qtyOfDish(it);
+  S.sheet={item:id,qty:have>0?Math.min(20,have):1,mods:[],note:'',hadQty:have};
   renderSheet();
 }
 function renderSheet(){
@@ -2806,7 +2812,6 @@ function cartLineHTML(l){
     <button type="button" class="cl-main" data-act="cartedit" data-val="${esc(k)}">
       <span class="cl-name">${esc(nameOf(it))}</span>
       ${l.note?`<span class="line-note">${esc(dedupeNote(l.note))}</span>`:''}
-      <span class="cl-price">${priceBase(it.price||0,m,S.lang)}</span>
     </button>
     <div class="cl-ctl">
       <div class="stepper">
@@ -4713,7 +4718,8 @@ function handleAct(act,val){
         const old=S.cart.find(l=>cartKey(l)===S.sheet.fromLine);
         if(old){ const oi=S.cart.indexOf(old); S.cart.splice(oi,1); }
       }
-      addToCart(it.id,S.sheet.qty,note);
+      /* a dish already in the cart is set to what the sheet shows, not added on top of it */
+      if(!note&&S.sheet.hadQty>0){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note) }
       const n=note?` (${note})`:'';
       pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
@@ -5250,7 +5256,8 @@ function setLang(l){
   try{sheetChat=!!document.querySelector('#sheet .chat')}catch(e){}
   try{
     if(S.view==='public'){
-      if(S.msgs)AI.greet();
+      /* switching language must not throw the conversation away: only greet when there is none */
+      if(!S.msgs||!S.msgs.length)AI.greet();
       renderPublic();
       if(sheetChat)openChatSheet();
       else if(S.checkout)renderCheckout();
