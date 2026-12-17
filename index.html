@@ -923,6 +923,18 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .cs-clear{color:var(--muted)}
 .cs-clear:hover{color:#8e2e1c}
 
+/* ---------- option group editor in the dish form ----------
+   the group card is a plain block: full-width name fields, then a row of choices that wraps */
+#groupsBox{display:block}
+#groupsBox .grp{display:block}
+#groupsBox .field{display:block;margin-bottom:8px}
+#groupsBox .field label{display:block}
+#groupsBox .field input{width:100%;box-sizing:border-box;display:block}
+#groupsBox .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:flex-start}
+#groupsBox .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#groupsBox .opt input{flex:1 1 120px;min-width:0;box-sizing:border-box}
+#groupsBox .opt input.o-pr{flex:0 0 84px;width:84px}
+
 </style>
 </head>
 <body>
