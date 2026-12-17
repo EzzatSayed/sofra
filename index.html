@@ -1543,8 +1543,14 @@ function setDishQty(it,q){
   const noted=S.cart.filter(l=>l.id===it.id&&(l.note||''));
   const notedQty=noted.reduce((s,l)=>s+l.qty,0);
   const plain=Math.max(0,target-notedQty);
-  S.cart=S.cart.filter(l=>l.id!==it.id).concat(noted);
-  if(plain>0)S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
+  const pi=S.cart.findIndex(l=>l.id===it.id&&!(l.note||''));
+  if(plain>0){
+    if(pi>=0)S.cart[pi].qty=plain;                 /* edit in place: the row keeps its position */
+    else S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
+  }else if(pi>=0){
+    S.cart.splice(pi,1);
+  }
+  if(target===0){ S.cart=S.cart.filter(l=>!(l.id===it.id&&(l.note||''))); }
   cartTouch();
 }
 function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.id);cartTouch();return had}
@@ -1914,9 +1920,18 @@ function addToCart(id,qty,note){
   cartTouch();
   return true;
 }
+/* a quantity change edits the line where it stands. It used to remove the line and append it
+   again, which moved the row to the bottom of the sheet under the customer's finger - the next
+   tap then landed on another dish, and the rows shifting read as the screen jumping. */
 function setQty(id,note,qty){
   const it=byId(id);
-  S.cart=S.cart.filter(l=>!(l.id===id&&(l.note||'')===(note||''))).concat(qty>0?[{id,qty,note:note||'',ar:it?it.ar:'',en:it?(it.en||it.fr):'',fr:it?it.fr:''}]:[]);
+  const i=S.cart.findIndex(l=>l.id===id&&(l.note||'')===(note||''));
+  if(qty>0){
+    if(i>=0)S.cart[i].qty=qty;
+    else S.cart.push({id,qty,note:note||'',ar:it?it.ar:'',en:it?(it.en||it.fr):'',fr:it?it.fr:''});
+  }else if(i>=0){
+    S.cart.splice(i,1);
+  }
   cartTouch();
 }
 function sanitizeCart(){
