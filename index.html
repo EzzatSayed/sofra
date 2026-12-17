@@ -890,6 +890,10 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .cs-cat-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cs-cat-chips .chip{font-size:12px;padding:7px 11px}
 
+.dish-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dish-facts .fact{font-size:11.5px;font-weight:700;color:var(--ink-2);background:#f4efe6;border-radius:999px;padding:4px 10px}
+.dish-facts .fact.hot{background:#fdeceb;color:#a3301f}
+
 /* ---------- cart sheet: a fixed footer, a scrolling list, nothing that moves ---------- */
 .cart-sheet{display:flex;flex-direction:column;overflow:hidden;max-height:92dvh}
 .cs-head{flex:none;padding:18px 18px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -1744,6 +1748,19 @@ function askCollect(){
     :L('اكتب الشارع والمبنى.','Street and building, please.');
   pushBot(q,null); S.chips=[]; renderChat();
 }
+const SPICE_AR={none:'مو حار',mild:'حار شوي',hot:'حار'};
+const SPICE_EN={none:'not spicy',mild:'mildly spicy',hot:'hot'};
+const ALG_AR={nuts:'مكسرات',sesame:'سمسم',gluten:'جلوتين',milk:'حليب',egg:'بيض',seafood:'بحريات',soy:'صويا'};
+const ALG_EN={nuts:'nuts',sesame:'sesame',gluten:'gluten',milk:'milk',egg:'egg',seafood:'seafood',soy:'soy'};
+const ALG_WORDS=[['nuts','مكسرات','nuts'],['sesame','سمسم','sesame'],['gluten','جلوتين','gluten'],['milk','حليب','milk'],['egg','بيض','egg'],['seafood','بحريات','seafood'],['soy','صويا','soy']];
+function spiceLabel(v){return (S.lang==='ar'?SPICE_AR:SPICE_EN)[v]||''}
+function algLabel(list){return (list||[]).map(k=>(S.lang==='ar'?ALG_AR:ALG_EN)[k]||k).join(S.lang==='ar'?'، ':', ')}
+function dishFactsHTML(it){
+  const bits=[];
+  if(it.spice)bits.push(`<span class="fact ${it.spice==='hot'?'hot':''}">${it.spice==='hot'?'🌶️':(it.spice==='mild'?'🌶':'')} ${esc(spiceLabel(it.spice))}</span>`);
+  if(it.allergens&&it.allergens.length)bits.push(`<span class="fact">${L('فيه','Contains')}: ${esc(algLabel(it.allergens))}</span>`);
+  return bits.length?`<div class="dish-facts">${bits.join('')}</div>`:'';
+}
 function dishNamedIn(raw){
   const n=' '+squash(raw)+' ';
   return S.menu.items.filter(it=>{
@@ -1799,7 +1816,16 @@ function answerQuestion(raw){
   if(list.length===1){
     const it=list[0], d=desc(it);
     let tail='';
-    if(ing&&!squash(d).includes(squash(ing[0]))){
+    const askSpice=/حار|حر|سبايسي|spicy|heat/.test(asked);
+    const askAlg=ALG_WORDS.find(w=>asked.includes(anorm(w[1]))||asked.includes(w[2]));
+    if(askSpice&&it.spice){
+      tail=L(it.spice==='hot'?' — هالطبق حار.':(it.spice==='mild'?' — حار شوي، مو كتير.':' — مو حار.'),
+             it.spice==='hot'?' — this dish is hot.':(it.spice==='mild'?' — mildly spicy, not much.':' — not spicy.'));
+    }else if(askAlg&&Array.isArray(it.allergens)){
+      const has=it.allergens.includes(askAlg[0]);
+      tail=L(has?(' — فيه '+askAlg[1]+'.'):(' — ما فيه '+askAlg[1]+' بحسب المنيو.'),
+             has?(' — it contains '+askAlg[2]+'.'):(' — no '+askAlg[2]+' according to the menu.'));
+    }else if(ing&&!squash(d).includes(squash(ing[0]))){
       tail=L(' المنيو ما بيذكر '+ing[0]+' بهالطبق — بسجّل ملاحظة عالطلب إذا بدك.',
              ' The menu does not mention '+ing[1]+' in this dish — I can put a note on the order if you want.');
     }
@@ -2082,9 +2108,22 @@ const AI={
       S.chips=aiChips();renderChat();return
     }
     if(has('بتنصحني','تنصحني','نصيحه','شو تنصح','recommend','suggest','what should i','popular','الاكثر طلبا','مشهور')){
-      const pop=m.items.filter(i=>(i.tag==='popular'||i.tag==='veg')&&i.available!==false).slice(0,4);
-      pushBot(L('أكتر شي بينطلب عنا:','The most ordered here:'),null);
-      S.msgs.push({who:'bot',html:'',cards:pop.map(i=>({id:i.id}))});
+      /* what is already in the cart decides what to suggest: a complement, not a second main */
+      const inCart=new Set(S.cart.map(l=>l.id));
+      const catsIn=new Set(S.cart.map(l=>(byId(l.id)||{}).cat));
+      const free=m.items.filter(i=>i.available!==false&&!inCart.has(i.id));
+      const pick=free.slice().sort((a,b)=>{
+        const ca=catsIn.has(a.cat)?1:0, cb=catsIn.has(b.cat)?1:0;
+        if(ca!==cb)return ca-cb;
+        const pa=(a.tag==='popular'||a.tag==='veg')?0:1, pb=(b.tag==='popular'||b.tag==='veg')?0:1;
+        if(pa!==pb)return pa-pb;
+        return a.price-b.price;
+      }).slice(0,3);
+      if(!pick.length){say(L('سلتك فيها كل شي — بتحب تكمّل الطلب؟','Your cart has everything — ready to check out?'),aiChips());return}
+      pushBot(S.cart.length
+        ? L('مع اللي بسلتك، بنصحك تضيف:','With what is in your cart, I would add:')
+        : L('أكتر شي بينطلب عنا:','The most ordered here:'),null);
+      S.msgs.push({who:'bot',html:'',cards:pick.map(i=>({id:i.id}))});
       S.chips=aiChips();renderChat();return
     }
     const party=n.match(/(?:ل|لـ|for)\s*(\d{1,2})\s*(?:اشخاص|شخص|persons|people|guests)/)||(has('اشخاص','persons','people')?[0,0]:null);
@@ -2644,6 +2683,7 @@ function renderSheet(){
         <h3>${esc(nameOf(it))}</h3>
         <div class="sm muted">${esc(S.lang==='ar'?(it.en||it.fr):it.ar)}</div>
         <div class="sm" style="margin-top:6px;color:var(--ink-2)">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
+        ${dishFactsHTML(it)}
         <div class="row" style="margin-top:10px"><span class="price">${priceBase(it.price,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
 
         ${mods.length?`<div class="mod-label">${t('notes')}</div>
