@@ -264,6 +264,19 @@ a{color:inherit;text-decoration:none}
 .oc-line{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--ink-2)}
 .oc-line .n{color:var(--muted)}
 .oc-total{display:flex;justify-content:space-between;font-weight:800;border-top:1px dashed var(--line);margin-top:8px;padding-top:8px;font-size:13.5px}
+/* ---------- cart sheet ---------- */
+.cart-line{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.cart-line:last-child{border-bottom:0;padding-bottom:2px}
+.cl-main{flex:1;min-width:0}
+.cl-name{font-weight:700;font-size:13.5px;color:var(--ink);line-height:1.4}
+.cl-price{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:3px}
+.cl-ctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.cl-del{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#8e2e1c;display:grid;place-items:center;cursor:pointer}
+.cl-del:hover{background:#fbeeea}
+.cart-line .stepper button{width:34px;height:34px}
+.cart-line .stepper span{min-width:30px;font-size:14px}
+.cart-empty{text-align:center;padding:30px 8px 10px}
+.cart-empty .big{font-size:15px;font-weight:800;color:var(--ink)}
 
 /* ---------- sheet ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
@@ -1481,9 +1494,14 @@ function matchDish(text){
 }
 function qtyOfDish(it){return S.cart.filter(l=>l.id===it.id).reduce((s,l)=>s+l.qty,0)}
 function setDishQty(it,q){
-  const old=S.cart.filter(l=>l.id===it.id&&!l.note);
+  /* a quantity change must never throw away a line's kitchen note: the noted lines stay,
+     and only the plain line is topped up so the dish's total lands on q */
+  const target=Math.max(0,Math.min(20,Number(q)||0));
+  const noted=S.cart.filter(l=>l.id===it.id&&(l.note||''));
+  const notedQty=noted.reduce((s,l)=>s+l.qty,0);
+  const plain=Math.max(0,target-notedQty);
   S.cart=S.cart.filter(l=>l.id!==it.id);
-  if(q>0)S.cart.push({id:it.id,qty:Math.min(20,q),note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
+  if(plain>0)S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
   LS.set(keyOf('cart'),S.cart);
 }
 function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.id);LS.set(keyOf('cart'),S.cart);return had}
@@ -2241,13 +2259,67 @@ function welcomeSave(){
   if(p!=null)w.phone=p; if(n!=null)w.name=n; if(st!=null)w.street=st;
   S.welcome=w; return w;
 }
-function openCheckout(){
+/* ---------- cart sheet: the one place a customer edits what is in the order ---------- */
+function cartKey(l){return String(l.id)+'\u0001'+String(l.note||'')}
+function cartLineHTML(l){
+  const m=S.menu, it=byId(l.id)||{ar:l.ar,en:l.en,fr:l.fr,price:0};
+  const k=JSON.stringify(cartKey(l));
+  const less=L('أنقص واحد','One less'), more=L('زيد واحد','One more'), del=L('شيل من السلة','Remove from the cart');
+  return `<div class="cart-line">
+    <div class="cl-main">
+      <div class="cl-name">${esc(nameOf(it))}</div>
+      ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}
+      <div class="cl-price">${priceBase((it.price||0)*l.qty,m,S.lang)}</div>
+    </div>
+    <div class="cl-ctl">
+      <div class="stepper">
+        <button type="button" data-act="cartqty" data-val="${esc(JSON.stringify([cartKey(l),-1]))}" aria-label="${esc(less)}">−</button>
+        <span>${l.qty}</span>
+        <button type="button" data-act="cartqty" data-val="${esc(JSON.stringify([cartKey(l),1]))}" aria-label="${esc(more)}">+</button>
+      </div>
+      <button type="button" class="cl-del" data-act="cartdel" data-val="${esc(k)}" aria-label="${esc(del)}">${ICON('x',14)}</button>
+    </div>
+  </div>`;
+}
+function openCart(){
+  const dropped=sanitizeCart();
+  if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
+  sheetPush(); renderCart();
+}
+function renderCart(){
+  const host=$('#sheet'); if(!host)return;
+  const m=S.menu, tot=orderTotal(), n=cartCount();
+  const body=S.cart.length?`<div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">${S.cart.map(cartLineHTML).join('')}</div>
+      <div class="card" style="margin-top:10px;box-shadow:none">
+        <div class="oc-line"><span class="n">${t('subtotal')}</span><span>${priceBase(cartSubtotal(),m,S.lang)}</span></div>
+        <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
+        ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
+        <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn btn-ghost btn-sm" data-act="cartclear">${L('فرّغ السلة','Empty the cart')}</button></div>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="cartcheckout">${L('كمّل الطلب','Continue to checkout')} · ${priceBase(tot.total,m,S.lang)}</button>`
+    :`<div class="cart-empty"><div class="big">${t('emptyCart')}</div>
+       <div class="tiny muted" style="margin-top:6px">${L('اختار صنف من المنيو وابدأ من جديد.','Pick a dish from the menu to start again.')}</div>
+       <button class="btn btn-primary" style="margin-top:14px" data-act="cartclose">${L('تصفح المنيو','See the menu')}</button></div>`;
+  host.innerHTML=`<div class="sheet-wrap">
+    <div class="sheet-veil" data-act="cartclose"></div>
+    <div class="sheet" role="dialog" aria-label="${esc(t('cart'))}">
+      <div class="sheet-body" style="padding-top:18px">
+        <div class="row-between"><h3 style="margin:0">${t('cart')}</h3>
+          <button class="icon-btn" data-act="cartclose" aria-label="${esc(L('سكّر','Close'))}">${ICON('x',16)}</button></div>
+        <div class="tiny muted" style="margin-top:4px">${n?L('عدد الأصناف','Items')+': '+n:''}</div>
+        ${body}
+      </div>
+    </div></div>`;
+}
+function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart()}
+function openCheckout(fromCart){
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
   if(!S.cart.length){toast(t('emptyCart'));return}
   const pc=payCfg(S.menu);
   sheetPush();
-  S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
+  S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),fromCart:!!fromCart,customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
   renderCheckout();
 }
 function payBlockHTML(m){
@@ -2321,10 +2393,10 @@ function renderCheckout(){
   const m=S.menu, tot=orderTotal(), c=S.checkout.customer;
   const areas=areaPairs().map(p=>areaLabel(p));
   host.innerHTML=`<div class="sheet-wrap">
-    <div class="sheet-veil" data-act="closecheckout"></div>
+    <div class="sheet-veil" data-act="closecheckout" data-val="all"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
+        <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
           ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(it.price*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
@@ -4217,10 +4289,26 @@ function handleAct(act,val){
       toast(L('تسلم! صرنا نعرف وين نوصلّك','Saved — we know where to deliver'));
       return;
     }
-    case 'cartbtn': if(!S.cart.length){AI.run('menu'); openChatSheet()} else openCheckout(); return;
+    case 'cartbtn': if(!S.cart.length){AI.run('menu'); openChatSheet()} else openCart(); return;
     case 'cart': AI.run('cart'); return;
+    case 'cartopen': openCart(); return;
+    case 'cartclose': closeTopSheet(); return;
+    case 'cartqty': {
+      let o=null; try{o=JSON.parse(val)}catch(e){}
+      if(!o||!o.length)return;
+      const line=S.cart.find(l=>cartKey(l)===String(o[0])); if(!line)return;
+      const q=Math.max(0,Math.min(20,line.qty+Number(o[1]||0)));
+      if(q===line.qty)return;
+      setQty(line.id,line.note,q); afterCartChange(); return;
+    }
+    case 'cartdel': {
+      const line=S.cart.find(l=>cartKey(l)===String(val)); if(!line)return;
+      setQty(line.id,line.note,0); afterCartChange(); return;
+    }
+    case 'cartclear': { S.cart=[]; afterCartChange(); return }
+    case 'cartcheckout': { if(!S.cart.length)return; openCheckout(true); return }
     case 'checkout': openCheckout(); return;
-    case 'closecheckout': closeTopSheet(); return;
+    case 'closecheckout': if(val==='all'){closeTopSheet();return} if(S.checkout&&S.checkout.fromCart){renderCart();return} closeTopSheet(); return;
     case 'area': {
       if(!S.checkout)return;
       syncCust();
