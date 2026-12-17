@@ -727,7 +727,7 @@ async function handle(req, env){
       const sealed = await sealSecret(env, secret);
       /* no encryption key on the Worker means nothing is stored: never plaintext */
       if (!sealed) return J({error:'nokey'}, 503, req);
-      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,secret,nonce,cipher,at) VALUES(?, 'tap', ?, ?, '', ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, secret='', nonce=excluded.nonce, cipher=excluded.cipher, at=excluded.at")
+      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,nonce,cipher,at) VALUES(?, 'tap', ?, ?, ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, nonce=excluded.nonce, cipher=excluded.cipher, at=excluded.at")
         .bind(s.rest, mode, keyId, sealed.nonce, sealed.cipher, Date.now()).run();
       return J({ok:true, provider:'tap', mode, hasKey:true, sealed:true}, 200, req);
     }
