@@ -708,7 +708,7 @@ async function handle(req, env){
       tapReady = !!(pr && pr.key_id && pr.cipher); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
     let fees = {}, hours = [];
     try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
-      (fr.results||[]).forEach(x=>{ fees[x.area]={fee:Number(x.fee)||0,min:Number(x.min)||0} }); }catch(e){}
+      (fr.results||[]).forEach(x=>{ fees[x.area]={fee:(x.fee==null?null:Number(x.fee)),min:(x.min==null?null:Number(x.min))} }); }catch(e){}
     try{ const hr = await db.prepare('SELECT dow,open,close,closed FROM hours WHERE rest=? ORDER BY dow').bind(rest).all();
       hours = hr.results||[]; }catch(e){}
     return J({menu, at: r.at, money, fees, hours, provider:{tap:tapReady, tapMode}}, 200, req);
@@ -802,13 +802,39 @@ async function handle(req, env){
     }
     if (prevRow && b.menu.areas !== undefined){
       let prevAreas = [];
-      try { prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
+      try{ prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
       clean.areas = mergeAreaNames(clean.areas, prevAreas);
+    }
+    /* the per-area fees travel with the save that names the areas, so the table can never hold a
+       row for an area the page no longer offers. An empty box is stored as NULL, which reads as
+       "use the global number" on both sides. */
+    let feeRows = null;
+    if (Array.isArray(b.fees)){
+      const fdp = dpOf(clean);
+      const seen = {};
+      feeRows = [];
+      const num = v => (v === null || v === undefined || v === '') ? null : money(Math.max(0, Number(v)||0), fdp);
+      b.fees.slice(0,120).forEach(f=>{
+        if (!f || typeof f !== 'object') return;
+        const area = String(f.area||'').trim().slice(0,80);
+        if (!area || seen[area]) return;
+        seen[area] = 1;
+        feeRows.push({ area: area, fee: num(f.fee), min: num(f.min) });
+      });
     }
     const stamp = Date.now();
     clean.at = stamp;
-    await db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
-      .bind(s.rest, stamp, JSON.stringify(clean)).run();
+    const menuStmt = db.prepare('INSERT INTO menus(rest,at,json) VALUES(?,?,?) ON CONFLICT(rest) DO UPDATE SET at=excluded.at, json=excluded.json')
+      .bind(s.rest, stamp, JSON.stringify(clean));
+    if (feeRows){
+      /* one batch: the menu and its fee table change together or not at all */
+      const stmts = [db.prepare('DELETE FROM delivery_fees WHERE rest=?').bind(s.rest)];
+      feeRows.forEach(r=>stmts.push(db.prepare('INSERT INTO delivery_fees(rest,area,fee,min) VALUES(?,?,?,?)').bind(s.rest, r.area, r.fee, r.min)));
+      stmts.push(menuStmt);
+      await db.batch(stmts);
+    } else {
+      await menuStmt.run();
+    }
     return J({ok:true, at:stamp, menu:clean}, 200, req);
   }
   if (p === '/staff/login' && m === 'POST'){
@@ -958,7 +984,8 @@ async function handle(req, env){
         const alt = hit ? ((typeof hit === 'string') ? hit : (hit.ar||'')) : '';
         if (alt && alt !== wantArea) fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, alt).first();
       }
-      if (fr){ fee = money(Number(fr.fee)||0, dp); areaMin = Math.max(areaMin, Number(fr.min)||0) }
+      /* a row can carry only a fee, only a minimum, or both: the empty half is the global number */
+      if (fr){ if (fr.fee != null) fee = money(Number(fr.fee)||0, dp); if (fr.min != null) areaMin = Math.max(areaMin, Number(fr.min)||0) }
     }catch(e){}
     /* a basket that drops under the minimum is refused here, not only in the cart:
        the customer may have edited it in another tab, or removed the last item after the page loaded */
