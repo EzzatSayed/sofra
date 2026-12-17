@@ -1698,6 +1698,57 @@ function isOpenNow(m){
   try{return isOpen(m)}catch(e){return null}
 }
 
+/* ---------- a question is not an order ----------
+   "فيه مكسرات باللقيمات؟" is a customer asking about the food, not buying it. A question is
+   answered and changes nothing; only an order verb inside a question makes it an order. */
+function isQuestionText(raw){
+  const t=String(raw||'');
+  if(/[?؟]/.test(t))return true;
+  const n=' '+squash(t)+' ';
+  if(/(^| )(شو يعني|شو معنى|شو الفرق|شو هو|what does|what is|whats|is there|are there|do you have|does it have|how much|how many|can i|which|why|where|when)( |$)/.test(n))return true;
+  return /(^| )(هل|فيه|فيها|فيو|شو|شنو|ليش|كيف|وين|قديش|كم|ايش|ماذا)( |$)/.test(n);
+}
+function hasOrderVerb(raw){
+  const n=' '+squash(raw)+' ';
+  return /(^| )(بدي|بدنا|بدها|بدهم|بغيت|بغي|عطني|اعطني|عطيني|هات|زيد|زيدلي|زيدولي|خلي|خليها|خليلي|اضف|ضيف|ضيفلي|حط|حطلي|اطلب|جيب|جيبلي|بديلي)( |$)/.test(n)
+      || /(^| )(want|add|give|order|get|take)( |$)/.test(n);
+}
+function dishesIn(raw){
+  const out=[];
+  String(raw||'').split(/[،,؟?]| و | وال | and /).forEach(part=>{
+    const d=matchDish(part);
+    if(d&&!out.some(x=>x.id===d.id))out.push(d);
+  });
+  if(!out.length){const d=matchDish(raw); if(d)out.push(d)}
+  return out;
+}
+/* what the customer asked about, answered from the menu's own words, never invented */
+function answerQuestion(raw){
+  const m=S.menu, list=dishesIn(raw);
+  const desc=it=>String(S.lang==='ar'?(it.desc_ar||''):(it.desc_en||it.desc_fr||'')).trim();
+  const sold=it=>it.available===false?L(' — خلص اليوم',' — sold out today'):'';
+  const asked=anorm(raw);
+  const ING=[['مكسرات','nuts'],['حار','spicy'],['حلال','halal'],['نباتي','vegetarian'],['جلوتين','gluten'],['لاكتوز','lactose'],['بيض','egg'],['حليب','milk']];
+  const ing=ING.find(p=>asked.includes(anorm(p[0]))||asked.includes(p[1]));
+  if(list.length===1){
+    const it=list[0], d=desc(it);
+    let tail='';
+    if(ing&&!squash(d).includes(squash(ing[0]))){
+      tail=L(' المنيو ما بيذكر '+ing[0]+' بهالطبق — بسجّل ملاحظة عالطلب إذا بدك.',
+             ' The menu does not mention '+ing[1]+' in this dish — I can put a note on the order if you want.');
+    }
+    say(`${esc(nameOf(it))} — ${priceBase(it.price,m,S.lang)}${sold(it)}. ${esc(d)}${tail}`,
+      [{label:L('أضيفه','Add it'),act:'item:'+it.id},{label:L('الأقسام','Categories'),act:'menu'}]);
+    return true;
+  }
+  if(list.length>1){
+    const body=list.map(it=>`<div style="margin-top:8px"><strong>${esc(nameOf(it))}</strong> — ${priceBase(it.price,m,S.lang)}${sold(it)}<div class="tiny muted">${esc(desc(it))}</div></div>`).join('');
+    pushBot(L('هيدول الفرق بيناتن:','Here is the difference:')+body,
+      list.map(it=>({label:nameOf(it),act:'item:'+it.id})).concat([{label:L('الأقسام','Categories'),act:'menu'}]));
+    renderChat();return true;
+  }
+  return false;
+}
 const AI={
   greet(){
     S.msgs=[];S.chips=[];S.aiLast=null;
@@ -1799,6 +1850,8 @@ const AI={
     const last=(S.aiLast&&byId(S.aiLast))||null;
     const target=dish||last;
     const cats=m.categories.map(c=>({label:catName(c),act:'cat:'+c.id}));
+    /* a question answers; only an order verb inside a question makes it an order */
+    const isQ=isQuestionText(raw), ord=hasOrderVerb(raw), mayOrder=!isQ||ord;
 
     /* ---- greeting / thanks ---- */
     if(has('مرحبا','اهلا','هلا','هاي','صباح الخير','مسا الخير','عسلامه','hello','hi','hey','good morning','good evening')){this.greet();renderChat();return}
@@ -1854,7 +1907,7 @@ const AI={
       say(L(`صارت ${q} × ${esc(nameOf(target))}.`,'Now '+q+' × '+esc(nameOf(target))+'.'));return
     }
     /* ---- a bare quantity after a dish was mentioned ---- */
-    if(!dish&&last&&q&&q<=20&&(has('بدي','بدنا','خليها','بدلها','want','add')||n.split(' ').filter(Boolean).length<=3)){
+    if(mayOrder&&!dish&&last&&q&&q<=20&&(has('بدي','بدنا','خليها','بدلها','want','add')||n.split(' ').filter(Boolean).length<=3)){
       setDishQty(last,q);S.aiLast=last.id;
       say(L(`صارت ${q} × ${esc(nameOf(last))}.`,'Now '+q+' × '+esc(nameOf(last))+'.'));return
     }
@@ -1900,7 +1953,7 @@ const AI={
     }
     if(has('نباتي','نباتيه','vegetarian','vegan','veggie','بدون لحمه')){
       const vg=m.items.filter(i=>i.tag==='veg'&&i.available!==false).slice(0,4);
-      if(!vg.length){say(L('ما في أطباق نباتية معلمة عندنا — بس في مقبلات بتعجبك.','Nothing is tagged vegetarian here, but the mezze will suit you.'),cats);return}
+      if(!vg.length){say(L('ما في أطباق معلمة نباتية عنا. هيدول الأقسام اللي عندنا:','Nothing here is tagged vegetarian. These are the sections we have:'),cats);return}
       pushBot(L('هيدول النباتي عندنا:','Our vegetarian dishes:'),null);
       S.msgs.push({who:'bot',html:'',cards:vg.map(i=>({id:i.id}))});
       S.chips=aiChips();renderChat();return
@@ -1945,7 +1998,7 @@ const AI={
 
     /* ---- one sentence, several dishes ---- */
     const segs=segments(raw);
-    if(segs.length>1){
+    if(mayOrder&&segs.length>1){
       const picked=[],seen={};
       segs.forEach(sg=>{
         const hit=matchDish(sg); if(!hit||seen[hit.id])return;
@@ -1964,16 +2017,22 @@ const AI={
       }
     }
     /* ---- a single dish ---- */
-    if(dish){
+    if(mayOrder&&dish){
       if(dish.available===false){say(L(`${esc(nameOf(dish))} خلص اليوم. بتحب تشوف الأقسام؟`,`${esc(nameOf(dish))} is sold out today. Want to see the categories?`),cats);return}
-      const qq=q||1;
-      addToCart(dish.id,qq,cleanNote(note,dish));S.aiLast=dish.id;
-      say(L(`زدتلك ${qq} × ${esc(nameOf(dish))}${note?' ('+esc(note)+')':''}. بتحب تزيد شي؟`,
-            `Added ${qq} × ${esc(nameOf(dish))}${note?' ('+esc(note)+')':''}. Anything else?`));return
+      const qq=q||1, cn=cleanNote(note,dish);
+      /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
+      const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
+      if(explicitAdd||!q){ addToCart(dish.id,qq,cn) } else { setDishQty(dish,qq) }
+      S.aiLast=dish.id;
+      const nowQ=qtyOfDish(dish);
+      say(L(`صارت ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
+            `Now ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
     }
     /* ---- category by name ---- */
     const cs=findCats(raw,m);
     if(cs.length){this.run('cat',cs[0].id);return}
+    /* ---- a question we can answer from the menu ---- */
+    if(isQ&&answerQuestion(raw))return;
     /* ---- a dish we do not sell: say so, and show what we do have ---- */
     if(has('بدي','بدنا','بديلي','زيدلي','بغيت','want','i want','give me','اطلب')){
       const word=(squash(raw).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d+$/.test(w))[0])||'';
@@ -1982,8 +2041,9 @@ const AI={
       }
     }
     /* ---- never a dead end ---- */
-    say(L(`ما فهمت عليك تماماً. جرّب مثلاً: «بدي شاورما دجاج» أو «قديش التوصيل؟» — أو اختار من الأقسام:`,
-          `I did not quite catch that. Try “two chicken shawarma” or “how much is delivery?” — or pick a category:`),cats);
+    { const ex=m.items.filter(i=>i.available!==false)[0];
+      say(L(`ما فهمت عليك تماماً. جرّب مثلاً: «بدي ${ex?esc(nameOf(ex)):'طبق'}» أو «قديش التوصيل؟» — أو اختار من الأقسام:`,
+            `I did not quite catch that. Try “I want ${ex?esc(nameOf(ex)):'a dish'}” or “how much is delivery?” — or pick a category:`),cats) }
   },
 
 };
@@ -2549,7 +2609,7 @@ function welcomeSave(){
    the screen a customer reads before they trust the order. One render, one total function
    (orderTotal), lines keyed by dish plus note so a change repaints only that row, and a
    footer that never moves: totals and the CTA live outside the scrolling list. */
-function cartKey(l){return String(l.id)+'\u0001'+String(l.note||'')}
+function cartKey(l){return String(l.id)+'\u0001'+dedupeNote(String(l.note||'')).trim()}
 function cartFind(k){return S.cart.find(l=>cartKey(l)===String(k))}
 function cartLineHTML(l){
   const m=S.menu, it=byId(l.id)||{ar:l.ar,en:l.en,fr:l.fr,price:0};
