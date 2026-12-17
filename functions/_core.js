@@ -817,6 +817,13 @@ async function handle(req, env){
       try{ prevAreas = (JSON.parse(prevRow.json).areas) || []; } catch(e){}
       clean.areas = mergeAreaNames(clean.areas, prevAreas);
     }
+    /* coupon codes are stripped from a menu read by anyone who is not staff, so a page that saves
+       a menu it read without them must not wipe the restaurant's codes */
+    if (prevRow && b.menu.coupons === undefined){
+      let prevCoupons = null;
+      try { prevCoupons = JSON.parse(prevRow.json).coupons } catch(e){}
+      if (Array.isArray(prevCoupons) && prevCoupons.length) clean.coupons = prevCoupons;
+    }
     /* the per-area fees travel with the save that names the areas, so the table can never hold a
        row for an area the page no longer offers. An empty box is stored as NULL, which reads as
        "use the global number" on both sides. */
