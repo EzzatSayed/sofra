@@ -851,6 +851,12 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
   .layout > aside{padding-bottom:90px}
 }
 
+/* ---------- the site's own sign-in: Sofra only, no restaurant name ---------- */
+.site-gate .gate-card{max-width:420px}
+.sg-brand{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.sg-mark{width:46px;height:46px;border-radius:15px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 10px 24px -12px rgba(180,71,42,.8)}
+.site-gate .gate-hint{margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -2722,6 +2728,55 @@ function renderTrack(){
 
 /* ================= admin dashboard ================= */
 /* staff codes are checked by the server only; the page never holds them */
+/* ---------- the site's own sign-in ----------
+   one page, branded Sofra, no restaurant name anywhere: the account resolves the restaurant. */
+function renderSiteGate(){
+  const ar=S.lang==='ar';
+  document.documentElement.lang=S.lang; document.documentElement.dir=ar?'rtl':'ltr';
+  document.title='Sofra · سفرة';
+  $('#app').innerHTML=`<div class="gate site-gate"><div class="gate-card">
+    <div class="gate-head">
+      <a class="gate-home" href="/">${ar?'→':'←'} ${L('الصفحة الرئيسية','Home')}</a>
+      <button class="icon-btn" data-act="lang">${ar?'EN':'ع'}</button>
+    </div>
+    <div class="sg-brand">
+      <div class="sg-mark">${ICON('menu',20)}</div>
+      <div><h2 style="font-size:22px">${L('سفرة','Sofra')}</h2>
+        <div class="tiny muted">${L('دخول أصحاب المطاعم والموظفين','Restaurant and staff sign-in')}</div></div>
+    </div>
+    <div class="field"><label for="suUser">${L('اسم المستخدم','Username')}</label>
+      <input id="suUser" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr"></div>
+    <div class="field"><label for="suPw">${L('كلمة السر','Password')}</label>
+      <input id="suPw" type="password" autocomplete="current-password" dir="ltr"></div>
+    <button class="btn btn-primary btn-block gate-cta" data-act="sitesignin">${L('دخول','Sign in')}</button>
+    <div id="sgErr" role="alert" class="gate-err"></div>
+    <div class="gate-hint">${L('حسابك بيحدّد مطعمك.','Your account decides your restaurant.')}</div>
+  </div></div>`;
+  const u=$('#suUser'), pw=$('#suPw');
+  const go=e=>{ if(e.key==='Enter'){e.preventDefault();handleAct('sitesignin')} };
+  if(u){u.focus();u.addEventListener('keydown',go)}
+  if(pw)pw.addEventListener('keydown',go);
+}
+async function bootAdmin(){
+  document.documentElement.lang=S.lang; document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  const tk=SS.get(SESS,'');
+  let me=null;
+  if(tk){ try{ const r=await api('/auth/me',{}); if(r.ok&&r.data) me=r.data }catch(e){} }
+  if(!me){ renderSiteGate(); return }
+  if(me.role==='platform'){ S.role='platform'; S.view='platform'; SS.set('sofra:role:platform','platform'); renderPlatform(); return }
+  const rest=String(me.rest||'');
+  if(!rest){ SS.del(SESS); renderSiteGate(); return }
+  /* the session is the only thing that decides the restaurant */
+  S.slug=rest; S.role=me.role;
+  const entry=REG.restaurants.find(x=>x.slug===rest)||{slug:rest, name_ar:rest, name_en:rest};
+  S.entry=entry;
+  renderShell(entry);
+  S.menu=await loadMenuFor(entry);
+  S.cart=[]; S.orders=LS.get(keyOf('orders'),[]);
+  document.title='Sofra · '+(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||rest));
+  S.view='admin'; S.tab=S.tab||'orders';
+  renderAdmin(); subscribeOrders();
+}
 function renderGate(){
   const mode=S.gateMode||'code';
   const nm=esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr));
@@ -4295,6 +4350,20 @@ function handleAct(act,val){
     }
     case 'closesheet': closeTopSheet(); return;
     case 'gatemode': { S.gateMode=val; renderGate(); return }
+    case 'sitesignin': {
+      const u=(($('#suUser')||{}).value||'').trim(), pw=(($('#suPw')||{}).value||'');
+      const e=$('#sgErr'); const fail=m=>{ if(e){e.textContent=m;e.style.display='block'} };
+      if(!u||!pw){ fail(L('اكتب اسم المستخدم وكلمة السر','Enter your username and password')); return }
+      if(e){e.style.display='none';e.textContent=''}
+      api('/auth/login',{method:'POST',auth:false,body:{username:u,password:pw}}).then(r=>{
+        if(r.status===429){ fail(L('محاولات كتير — استنى ربع ساعة','Too many attempts — wait 15 minutes')); return }
+        if(!r.ok||!r.data||!r.data.token){ fail(L('اسم المستخدم أو كلمة السر غلط','Wrong username or password')); return }
+        SS.set(SESS,r.data.token);
+        if(r.data.role==='platform')SS.set('sofra:role:platform','platform');
+        location.href=location.pathname+'?v=admin';
+      });
+      return;
+    }
     case 'loginuser': {
       const u=(($('#guUser')||{}).value||'').trim(), pw=(($('#guPw')||{}).value||'');
       const e=$('#guErr'); const fail=msg=>{if(e){e.textContent=msg;e.style.display='block'}};
@@ -4730,6 +4799,9 @@ async function boot(){
   const q=new URLSearchParams(location.search);
   if(q.get('v')==='setup'){ S.view='setup'; renderSetup(); return }
   if(q.get('reset')){ S.view='reset'; S.resetTok=String(q.get('reset')||''); renderReset(); return }
+  /* the dashboard is the site's, not a restaurant's: the account decides which restaurant
+     opens, and the address never names one */
+  if(q.get('v')==='admin'){ S.view='admin'; await bootAdmin(); return }
   S.slug=q.get('r')||'';
   let entry=REG.restaurants.find(r=>r.slug===S.slug);
   if(!entry && S.slug){
