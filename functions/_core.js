@@ -660,7 +660,12 @@ async function handle(req, env){
     let staff = null;
     try { staff = await authStaff(db, req); } catch(e){}
     if (!staff || staff.rest !== rest){ delete menu.coupons; }
-    return J({menu, at: r.at, money}, 200, req);
+    let fees = {}, hours = [];
+    try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
+      (fr.results||[]).forEach(x=>{ fees[x.area]={fee:Number(x.fee)||0,min:Number(x.min)||0} }); }catch(e){}
+    try{ const hr = await db.prepare('SELECT dow,open,close,closed FROM hours WHERE rest=? ORDER BY dow').bind(rest).all();
+      hours = hr.results||[]; }catch(e){}
+    return J({menu, at: r.at, money, fees, hours}, 200, req);
   }
   if (p === '/menu' && m === 'PUT'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
@@ -789,7 +794,14 @@ async function handle(req, env){
       sub += unit*qty;
     }
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
-    const fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
+    let fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
+    /* the area's own fee and minimum win when the restaurant has set them */
+    let areaMin = Number((menu.delivery&&menu.delivery.min)||0);
+    try{
+      const fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, String(b.area||'')).first();
+      if (fr){ fee = money(Number(fr.fee)||0, dp); areaMin = Number(fr.min)||0 }
+    }catch(e){}
+    if (sub < areaMin) return J({error:'min', min:areaMin}, 409, req);
     sub = money(sub, dp);
     /* the same function the checkout preview used, so both agree to the cent */
     let discount = 0, coupon = '';
@@ -817,10 +829,13 @@ async function handle(req, env){
         no = ((mx && mx.m) || 0) + 1;
       }
       try{
-        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        const cur = (menu.currency&&menu.currency.code)||'USD';
+        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
                 String(b.area||'').slice(0,80), String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
-                JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0, coupon, discount).run();
+                JSON.stringify(lines), total, cur, pay, 0, coupon, discount,
+                Number(b.when_at)||0, b.when_asap===false?0:1, String(pay||'cash'),
+                'unpaid', total, cur).run();
         inserted = true;
       }catch(e){ lastErr = e; }
     }
@@ -870,7 +885,7 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
     try{ r.lines = JSON.parse(r.lines) }catch(e){ r.lines = [] }
