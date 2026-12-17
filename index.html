@@ -2615,6 +2615,7 @@ function refreshCardQtys(){
 }
 function updateCartBar(){
   if(!S.menu)return;
+  const shut=!isOpen(S.menu);
   refreshCardQtys();
   document.querySelectorAll('.cartbar').forEach(bar=>{
     bar.style.display=(cartCount()&&!S.track)?'':'none';
@@ -2622,7 +2623,7 @@ function updateCartBar(){
     const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceDual(orderTotal().total,S.menu,S.lang);
     /* the whole bar is a tap target, so the wrapper also carries cartbtn: only the button is relabelled */
     const btn=[...bar.querySelectorAll('button[data-act="cartbtn"]')].pop();
-    if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
+    if(btn)btn.textContent=shut?closedMsg(S.menu):(cartCount()?t('checkout'):t('browse'));
   });
 }
 function setActiveCat(id){
@@ -2738,15 +2739,64 @@ function restHour(m){
   }
   const d=new Date(); return d.getHours()+d.getMinutes()/60;
 }
+/* ---------- opening hours ----------
+   the hours table is the source of truth; the master switch lives on the menu so the page and the
+   server read the same flag. A closed restaurant says why and when it opens next. */
+function toHM(v){const m2=String(v||'').match(/^(\d{1,2}):(\d{2})/);return m2?Number(m2[1])*60+Number(m2[2]):null}
+function restMinute(m){
+  try{const tz=(m&&m.tz)||'Asia/Beirut';
+    const t=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');
+    return Number(t[0])*60+Number(t[1]);
+  }catch(e){const d=new Date();return d.getHours()*60+d.getMinutes()}
+}
+function restDow(m){
+  try{const tz=(m&&m.tz)||'Asia/Beirut';
+    const w=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short'}).format(new Date());
+    const i=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(w);
+    return i>=0?i:new Date().getDay();
+  }catch(e){return new Date().getDay()}
+}
+function hoursRow(m){
+  const rows=Array.isArray(S.hours)?S.hours:[];
+  if(!rows.length)return null;
+  const d=restDow(m);
+  return rows.filter(r=>Number(r.dow)===d)[0]||null;
+}
 function isOpen(m){
+  if(m&&m.closed)return false;
+  const row=hoursRow(m);
+  if(row){
+    if(Number(row.closed))return false;
+    const o=toHM(row.open), c=toHM(row.close);
+    if(o!=null&&c!=null){const n=restMinute(m);return o<c?(n>=o&&n<c):(n>=o||n<c)}
+    return true;
+  }
   const o=Number(m&&m.openHour), c=Number(m&&m.closeHour);
   if(!isFinite(o)||!isFinite(c)||o===c)return true;
   const h=restHour(m);
   return o<c ? (h>=o&&h<=c) : (h>=o||h<=c);
 }
+function nextOpenText(m){
+  const rows=Array.isArray(S.hours)?S.hours:[];
+  if(!rows.length)return '';
+  const now=restMinute(m), dow=restDow(m);
+  for(let k=0;k<8;k++){
+    const r=rows.filter(x=>Number(x.dow)===((dow+k)%7))[0];
+    if(!r||Number(r.closed))continue;
+    const o=toHM(r.open); if(o==null)continue;
+    if(k===0&&now>=o)continue;
+    return String(r.open||'').slice(0,5);
+  }
+  return '';
+}
+function closedMsg(m){
+  const nx=nextOpenText(m);
+  return nx?L('المطعم مسكّر حالياً — بيفتح '+nx,'Closed now — we open '+nx):L('المطعم مسكّر حالياً','The restaurant is closed now');
+}
 
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
+  if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
   const it=byId(id); if(!it){toast(L('هالصنف ما عاد موجود — تصفح المنيو من جديد','This dish is no longer available — see the menu'));renderChat();return}
   /* the sheet opens at what the customer already has, so adding edits the line instead of doubling it */
   const have=qtyOfDish(it);
@@ -2987,7 +3037,12 @@ function openCheckout(fromCart){
 }
 function whenSlots(){
   const m=S.menu, now=new Date();
-  const open=Number(m.openHour||0), close=Number(m.closeHour||24);
+  let open=Number(m.openHour||0), close=Number(m.closeHour||24);
+  const row=hoursRow(m);
+  if(row&&!Number(row.closed)){
+    const o=toHM(row.open), c=toHM(row.close);
+    if(o!=null&&c!=null){open=o/60;close=c/60}
+  }
   const out=[];
   for(let k=1;k<=4;k++){
     const t=new Date(now.getTime()+k*30*60000);
@@ -4003,8 +4058,9 @@ function renderAdmin(){
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
         <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)} ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</button>
         <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" data-act="togglestore" title="${esc(L('افتح أو سكّر المطعم','Open or close the restaurant'))}">${isOpen(S.menu)?L('فاتح','Open'):L('مسكّر','Closed')}</button>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
-        <button class="icon-btn" data-act="lang">${S.lang==='ar'?'EN':'ع'}</button>
+        <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:12px">${S.lang==='ar'?'EN':'AR'}</button>
       </div>
       ${S.netFail?`<div class="card" style="border-color:#e7b4a6;background:#fff5f2;margin-bottom:12px">
         <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Server unreachable. The orders shown are from the last connection.')}</div>
@@ -4575,6 +4631,20 @@ document.addEventListener('change',async ev=>{
   const ok=await API.saveMenu(d=>{ d[kind]=url });
   if(ok&&S.tab==='settings')renderAdmin();
 });
+function hoursEditorHTML(m){
+  const rows=Array.isArray(S.hours)?S.hours:[];
+  const days=[[0,'الأحد','Sunday'],[1,'الاثنين','Monday'],[2,'الثلاثاء','Tuesday'],[3,'الأربعاء','Wednesday'],[4,'الخميس','Thursday'],[5,'الجمعة','Friday'],[6,'السبت','Saturday']];
+  return days.map(function(d){
+    const r=rows.filter(x=>Number(x.dow)===d[0])[0]||{open:'11:00',close:'23:00',closed:1};
+    const shut=Number(r.closed)?1:0;
+    return `<div class="hours-row row" data-dow="${d[0]}" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <span class="sm b" style="min-width:74px">${L(d[1],d[2])}</span>
+      <input type="time" class="h-open" value="${esc(String(r.open||'11:00').slice(0,5))}" ${shut?'disabled':''} style="width:110px">
+      <input type="time" class="h-close" value="${esc(String(r.close||'23:00').slice(0,5))}" ${shut?'disabled':''} style="width:110px">
+      <label class="sm"><input type="checkbox" class="h-closed" ${shut?'checked':''}> ${L('مسكّر','Closed')}</label>
+    </div>`;
+  }).join('');
+}
 function viewSettings(){
   const m=S.menu;
   const CPS=(Array.isArray(m.coupons)?m.coupons:[]);
@@ -4582,6 +4652,14 @@ function viewSettings(){
   const cpVal=cp=>cp.kind==='amount'?priceBase(Number(cp.value)||0,m,S.lang):(Number(cp.value)||0)+'%';
   const cpUsed=code=>(S.orders||[]).filter(o=>o.status!=='canceled'&&String(o.coupon||'').toUpperCase()===String(code||'').toUpperCase()).length;
   return `${S.role==='owner'?`<div class="card">
+    <div class="card-head"><h2>${L('الدوام والفتح','Opening hours')}</h2></div>
+    <div class="sm muted">${L('الزبون ما بيقدر يطلب وإنت مسكّر، والصفحة بتقول إيمتى بتفتح.','Customers cannot order while you are closed, and the page says when you open next.')}</div>
+    <div style="margin-top:10px">${hoursEditorHTML(m)}</div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" data-act="savehours">${t('save')}</button>
+      <button class="btn btn-ghost btn-sm" data-act="togglestore">${isOpen(m)?L('سكّر المطعم هلق','Close the restaurant now'):L('افتح المطعم هلق','Open the restaurant now')}</button>
+    </div>
+  </div>`:''}${S.role==='owner'?`<div class="card">
     <div class="card-head"><h2>${L('رموز الخصم','Coupon codes')}</h2></div>
     <div class="sm muted">${L('الزبون بيكتب الرمز بآخر خطوة قبل ما يأكد الطلب، والخصم بينحسب على المبلغ قبل التوصيل.','The customer types the code at the last step before confirming, and the discount comes off the food total, not the delivery.')}</div>
     ${CPS.length?`<div style="margin-top:10px">${CPS.map((cp,i)=>`<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px">
@@ -4846,6 +4924,7 @@ function handleAct(act,val){
     case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
     case 'quickadd': {
+      if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
       const it=byId(val); if(!it)return;
       if(it.available===false){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
       /* a quick add on a dish with a required choice opens the sheet and asks, instead of
@@ -5419,6 +5498,28 @@ function handleAct(act,val){
       const p=String(val).split('|'), g=(S.form.groups||[])[Number(p[0])]; if(!g)return;
       g.opts=(g.opts||[]).filter((o,i)=>i!==Number(p[1]));
       renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'savehours': {
+      const rows=[].slice.call(document.querySelectorAll('.hours-row')).map(function(el){
+        return {dow:Number(el.getAttribute('data-dow')),
+          open:(el.querySelector('.h-open')||{}).value||'11:00',
+          close:(el.querySelector('.h-close')||{}).value||'23:00',
+          closed:!!(el.querySelector('.h-closed')||{}).checked};
+      });
+      api('/hours',{method:'PUT',body:{days:rows,closed:!!(S.menu&&S.menu.closed)}}).then(function(r){
+        if(r.ok){ S.hours=rows.map(function(x){return {dow:x.dow,open:x.open,close:x.close,closed:x.closed?1:0}}); toast(L('انحفظ الدوام','Hours saved')); renderAdmin(); }
+        else toast(L('ما زبط','That did not work'));
+      });
+      return;
+    }
+    case 'togglestore': {
+      const want=!(S.menu&&S.menu.closed);
+      const rows=(Array.isArray(S.hours)?S.hours:[]).map(function(x){return {dow:Number(x.dow),open:x.open,close:x.close,closed:!!Number(x.closed)}});
+      api('/hours',{method:'PUT',body:{days:rows,closed:want}}).then(function(r){
+        if(r.ok){ S.menu.closed=want; toast(want?L('المطعم مسكّر','The restaurant is closed'):L('المطعم فاتح','The restaurant is open')); renderAdmin(); }
+        else toast(L('ما زبط','That did not work'));
+      });
+      return;
     }
     case 'saveitem': saveItemForm(); return;
     case 'checkphoto': return;
