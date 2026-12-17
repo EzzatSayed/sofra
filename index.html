@@ -2173,9 +2173,9 @@ function answerQuestion(raw){
         }
       }
       /* a note on the line is a request to the kitchen, not a change to the dish */
-      const noted=(S.cart||[]).some(l=>l.id===it.id&&l.note&&(squash(l.note).includes(squash(ar))||squash(l.note).includes('بدون')||squash(l.note).includes('no ')));
-      if(noted)tail+=L(' طلبت '+ar+' — الملاحظة بتوصل للمطعم، بس المطعم لازم يأكد إنه الطبق صار خالي '+(fem?'منها':'منه')+'.',
-                       ' You asked for no '+en+' — the note reaches the restaurant, but the restaurant has to confirm the dish is free of it.');
+      const notedLine=(S.cart||[]).find(l=>l.id===it.id&&l.note&&(squash(l.note).includes(squash(ar))||squash(l.note).includes('بدون')||squash(l.note).includes('no ')));
+      if(notedLine)tail+=L(' طلبت '+dedupeNote(notedLine.note)+' — الملاحظة بتوصل للمطعم، بس المطعم لازم يأكد إنه الطبق صار خالي '+(fem?'منها':'منه')+'.',
+                           ' You asked for "'+dedupeNote(notedLine.note)+'" — the note reaches the restaurant, but the restaurant has to confirm the dish is free of it.');
     }else if(ing){
       /* halal and vegetarian are declarations the restaurant makes, never ours to infer */
       tail=L(' — المنيو ما بيذكر '+ing[0]+' بهالطبق، وما منقدر نأكدها من عندنا. اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
