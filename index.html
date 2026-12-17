@@ -3153,7 +3153,7 @@ function dishCard(it){
   const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Veg'):L('حار','Spicy')}</span>`:'';
   /* the whole card is the target, and it says so to a screen reader and to anything reading the page */
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}" role="button" tabindex="${it.available?'0':'-1'}" aria-label="${esc(nameOf(it))} — ${esc(priceFloor(it).from?fromLabel()+' ':'')}${esc(priceBase(priceFloor(it).lo,S.menu,S.lang))}">
-    ${it.photo?`<div class="dish-img" ${imgAttrs(it)}></div>`:dishTile(it)}
+    ${hasPhoto(it)?`<div class="dish-img" ${imgAttrs(it)}></div>`:dishTile(it)}
     <div class="dish-body">
       <div class="dish-name">${esc(nameOf(it))} ${tag}</div>
       <div class="dish-fr">${esc(S.lang==='ar'?(it.en||''):it.ar)}</div>
