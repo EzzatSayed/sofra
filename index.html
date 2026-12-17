@@ -879,6 +879,13 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .mini,.order-card-in-chat{border-color:var(--pt-line)}
 .oc-total{border-top-color:var(--pt-line)}
 
+/* the message a customer lands on: the order first, the categories under it */
+.msg.bot.confirm-msg,.confirm-card{width:100%}
+.confirm-card{background:var(--card)}
+.cs-cats{border-top:1px dashed var(--line);margin-top:10px;padding-top:2px}
+.cs-cat-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cs-cat-chips .chip{font-size:12px;padding:7px 11px}
+
 /* ---------- cart sheet: a fixed footer, a scrolling list, nothing that moves ---------- */
 .cart-sheet{display:flex;flex-direction:column;overflow:hidden;max-height:92dvh}
 .cs-head{flex:none;padding:18px 18px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -2160,6 +2167,7 @@ function chatHTML(){
 function chatMsgsHTML(){
   return S.msgs.map(msg=>{
     if(msg.cards) return `<div class="msg bot"><div class="mini-cards">${msg.cards.map(c=>miniCard(byId(c.id))).join('')}</div></div>`;
+    if(msg.kind==='confirm') return `<div class="msg bot confirm-msg">${msg.html}</div>`;
     if(msg.order) return `<div class="msg bot">${orderCardHTML(msg.order)}</div>`;
     if(msg.who==='user') return `<div class="msg user"><div class="bubble">${esc(msg.text)}</div></div>`;
     return `<div class="msg bot"><div class="bubble">${msg.html}</div></div>`;
@@ -2181,8 +2189,43 @@ function orderCardHTML(o){
       </div></div>`:''}
   </div>`;
 }
+/* the one message a customer lands on: what they ordered, line by line, the total from
+   orderTotal(), and the menu categories under it. Nothing above it needs scrolling to. */
+function orderConfirmHTML(title){
+  const m=S.menu, tot=orderTotal();
+  const lines=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en,price:0};
+    return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase((it.price||0)*l.qty,m,S.lang)}</span></div>`}).join('');
+  const cats=(m.categories||[]).map(c=>`<button type="button" class="chip chip-soft" data-act="cat" data-val="${esc(c.id)}">${esc(((c.emoji||'')+' '+catName(c)).trim())}</button>`).join('');
+  return `<div class="order-card-in-chat confirm-card">
+    <div class="oc-head"><span>${esc(title)}</span><span class="tiny muted">${cartCount()} ${L('صنف','items')}</span></div>
+    ${lines}
+    <div class="oc-line" style="margin-top:6px"><span class="n">${t('subtotal')}</span><span>${priceBase(tot.sub,m,S.lang)}</span></div>
+    <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
+    ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
+    <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
+    ${cats?`<div class="cs-cats"><div class="mod-label" style="margin:12px 0 6px">${L('الأقسام','Categories')}</div><div class="cs-cat-chips">${cats}</div></div>`:''}
+  </div>`;
+}
+function pushOrderConfirm(title){
+  if(!S.msgs||!S.msgs.length)AI.greet();
+  S.msgs=S.msgs.filter(x=>x.kind!=='confirm');     /* one confirmation, never a stack of them */
+  S.msgs.push({who:'bot',kind:'confirm',html:orderConfirmHTML(title)});
+  S.chips=aiChips();
+  S.chatPin=true;                                  /* this message is what the customer sees first */
+  renderChat();
+  if(typeof updateCartBar==='function')updateCartBar();
+}
+function chatPaintScroll(b){
+  if(!b)return;
+  const last=b.lastElementChild;
+  if(S.chatPin&&last){
+    const r=last.getBoundingClientRect(), br=b.getBoundingClientRect();
+    b.scrollTop=Math.max(0,b.scrollTop+(r.top-br.top)-8);
+    S.chatPin=false;
+  } else b.scrollTop=b.scrollHeight;
+}
 function renderChat(){
-  $$('.chat-body').forEach(b=>{b.innerHTML=chatMsgsHTML();b.scrollTop=b.scrollHeight});
+  $$('.chat-body').forEach(b=>{b.innerHTML=chatMsgsHTML();chatPaintScroll(b)});
   $$('.chat-chips').forEach(c=>{c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')});
 }
 function pubUrl(){return (location.origin+location.pathname).replace(/index\.html$/,'')+'?r='+S.slug}
@@ -2329,7 +2372,7 @@ function renderSheet(){
   const host=$('#sheet'); if(!host)return;
   if(!S.sheet){host.innerHTML='';return}
   /* a dish sheet opened from the assistant must close back onto the same conversation */
-  if(host.querySelector('.chat')) S.sheetBack={html:host.innerHTML,scroll:(host.querySelector('.chat-body')||{}).scrollTop||0};
+  if(host.querySelector('.chat')) S.sheetBack={chat:true,html:host.innerHTML,scroll:(host.querySelector('.chat-body')||{}).scrollTop||0};
   sheetPush();
   if(!byId(S.sheet.item)){S.sheet=null;host.innerHTML='';return}
   const it=byId(S.sheet.item), m=S.menu, mods=modsFor(it)[S.lang==='ar'?'ar':'en'];
@@ -2365,14 +2408,28 @@ function closeSheet(){S.sheet=null;if(sheetRestore())return;const h=$('#sheet');
 /* put back the sheet the dish sheet covered: same messages, same scroll, no navigation */
 function sheetRestore(){
   const h=$('#sheet'), b=S.sheetBack; if(!h||!b)return false;
-  h.innerHTML=b.html; S.sheetBack=null; S.sheet=null;
-  const body=h.querySelector('.chat-body'); if(body)body.scrollTop=b.scroll||body.scrollHeight;
+  S.sheetBack=null; S.sheet=null;
+  if(b.chat){
+    h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
+      <div class="sheet" style="max-width:520px">${chatHTML()}</div></div>`;
+    $$('.chat-body').forEach(x=>chatPaintScroll(x));
+  }else{
+    h.innerHTML=b.html;
+    const body=h.querySelector('.chat-body'); if(body)body.scrollTop=b.scroll||body.scrollHeight;
+  }
   document.body.classList.add('sheet-on');
   return true;
 }
 /* every sheet is one back step: the X and the phone's back gesture both close it */
 function sheetPush(){try{if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'')}catch(e){}document.body.classList.add('sheet-on')}
+/* back from the cart to the conversation: the order is what they land on */
+function leaveCartToChat(){
+  const h=$('#sheet'); if(!h||!h.querySelector('.cart-sheet'))return;
+  if(!S.sheetBack||!S.sheetBack.chat||!S.cart.length)return;
+  pushOrderConfirm(L('هيدا طلبك','Here is your order'));
+}
 function closeTopSheet(){
+  leaveCartToChat();
   if(sheetRestore())return;
   const h=$('#sheet'); if(h)h.innerHTML='';
   S.sheet=null; S.checkout=null; document.body.classList.remove('sheet-on');
@@ -2380,6 +2437,7 @@ function closeTopSheet(){
 }
 window.addEventListener('popstate',()=>{
   const h=$('#sheet');
+  leaveCartToChat();
   if(sheetRestore())return;
   if(h&&h.innerHTML){h.innerHTML='';S.sheet=null;S.checkout=null}
   document.body.classList.remove('sheet-on');
@@ -2486,6 +2544,7 @@ function openCart(){
 }
 function renderCart(){
   const host=$('#sheet'); if(!host)return;
+  if(host.querySelector('.chat'))S.sheetBack={chat:true,html:host.innerHTML,scroll:(host.querySelector('.chat-body')||{}).scrollTop||0};
   /* the sheet slides in on its first paint only; a repaint must not replay it */
   const reopening=!!host.querySelector('.sheet');
   const prevLines=host.querySelector('.cs-lines'); const sy=prevLines?prevLines.scrollTop:0;
@@ -4307,6 +4366,7 @@ function handleAct(act,val){
       if(it.available===false){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
       addToCart(it.id,1,'');
       updateCartBar();
+      pushOrderConfirm(L('زدتلك 1 × '+nameOf(it),'Added 1 × '+(it.en||it.fr||it.ar)));
       const b=document.querySelector('.add-btn[data-val="'+it.id+'"]');
       if(b){ if(!b.dataset.label)b.dataset.label=b.innerHTML; b.classList.add('added'); b.innerHTML='✓';
         clearTimeout(S.qaT); S.qaT=setTimeout(()=>{const b2=document.querySelector('.add-btn[data-val="'+it.id+'"]');if(b2&&b2.dataset.label){b2.classList.remove('added');b2.innerHTML=b2.dataset.label}},900) }
@@ -4334,9 +4394,7 @@ function handleAct(act,val){
       }
       addToCart(it.id,S.sheet.qty,note);
       const n=note?` (${note})`:'';
-      pushBot(L(`زدتلك ${S.sheet.qty} × ${esc(it.ar)}${esc(n)}. بتحب تزيد شي؟`,
-                `Added: ${S.sheet.qty} × ${esc(it.en)}${esc(n)}. Anything else?`),
-        [{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' كمّل من المنيو',' Continue'),act:'menu'}]);
+      pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
       updateCartBar();
       const addBtn=document.querySelector('[data-act="additem"]');
@@ -4884,7 +4942,7 @@ function openChatSheet(){
   sheetPush();
   h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" style="max-width:520px">${chatHTML()}</div></div>`;
-  $$('.chat-body').forEach(b=>{b.scrollTop=b.scrollHeight});
+  $$('.chat-body').forEach(b=>chatPaintScroll(b));
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el)return;
