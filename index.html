@@ -1852,7 +1852,15 @@ function aiIndex(){
   })};
   return AI_IDX;
 }
-function bare(w){return w.length>3&&w.startsWith('ال')?w.slice(2):w}
+/* Arabic glues its prepositions to the article: باللقيمات is ب + ال + لقيمات, للقيمات is ل + لقيمات.
+   Without this, "في مكسرات باللقيمات؟" matches nothing and the assistant answers about another dish. */
+function bare(w){
+  let t=String(w||'');
+  if(/^(بال|كال|فال|وال|ولل)/.test(t)&&t.length>4)t=t.slice(3);
+  else if(/^لل/.test(t)&&t.length>4)t=t.slice(1);
+  if(t.length>3&&t.startsWith('ال'))t=t.slice(2);
+  return t;
+}
 function wordHit(tok,words){
   const t=bare(tok);
   if(t.length<3)return 0;
