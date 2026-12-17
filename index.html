@@ -3135,7 +3135,7 @@ function orderConfirmHTML(title){
   const lines=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en,price:0};
     /* the line price is the price it will be charged at, options included: the card's own subtotal
        is built from the same function, so the two can never look like they disagree */
-    return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<div class="line-note">${esc(optNames(l))}</div>`:''}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('');
+    return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<span class="muted">${esc(optNames(l))}</span>`:''}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('');
   const cats=(m.categories||[]).map(c=>`<button type="button" class="chip chip-soft" data-act="cat" data-val="${esc(c.id)}">${esc(((c.emoji||'')+' '+catName(c)).trim())}</button>`).join('');
   return `<div class="order-card-in-chat confirm-card">
     <div class="oc-head"><span>${esc(title)}</span><span class="tiny muted">${cartCount()} ${L('صنف','items')}</span></div>
@@ -3717,7 +3717,7 @@ function renderCheckout(){
       <div class="sheet-body" style="padding-top:18px">
         <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">
-          ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<div class="line-note">${esc(optNames(l))}</div>`:''}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}${(()=>{const g=missingGroups(l.id,l.mods)[0];return g?`<div class="line-note" style="color:var(--warn)">${esc(L('لازم تختار '+gname(g),'Choose '+gname(g)))}</div>`:''})()}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('')}
+          ${S.cart.map(l=>{const it=byId(l.id);return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<span class="muted">${esc(optNames(l))}</span>`:''}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}${(()=>{const g=missingGroups(l.id,l.mods)[0];return g?`<div class="line-note" style="color:var(--warn)">${esc(L('لازم تختار '+gname(g),'Choose '+gname(g)))}</div>`:''})()}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('')}
           <div class="oc-line"><span class="n">${t('deliveryFee')}</span><span>${feeText(m)}</span></div>
           ${tot.discount>0?`<div class="oc-line" style="color:#3f6b25"><span class="n">${L('خصم','Discount')} · ${esc(tot.coupon)}</span><span>− ${priceBase(tot.discount,m,S.lang)}</span></div>`:''}
           <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
