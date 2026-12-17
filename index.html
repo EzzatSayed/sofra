@@ -535,7 +535,8 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 .tk-name{font-size:var(--fs-5);font-weight:800;line-height:1.25}
 .tk-mod{margin-top:5px;font-size:16px;font-weight:800;color:#111;border:2px solid #111;border-radius:4px;padding:3px 8px;display:inline-block}
 .tk-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-@page{margin:14mm}
+/* the kitchen ticket prints on an 80mm roll, not on A4: the invoice sets its own measured page */
+@page{size:80mm 200mm;margin:4mm}
 @media print{
   body{background:#fff}
   #app>*{display:none !important}
