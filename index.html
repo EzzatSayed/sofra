@@ -3811,10 +3811,12 @@ function renderLanding(){
 }
 /* the landing lists the live restaurants from the API, so it can never say the wrong number or the wrong name */
 const DEMO_HIDE=['cedar-olive'];
+const KNOWN_NAMES={'abou-khalil':['مطعم أبو خليل','Abou Khalil'],'chark':['حلويات الشرق','Chark'],'gulf-demo':['مطبخ الخليج التجريبي','Gulf Demo Kitchen']};
 function demoLinksHTML(){
   const list=((REG&&REG.restaurants)||[]).filter(r=>DEMO_HIDE.indexOf(r.slug)<0);
   return list.map(r=>{
-    const ar=r.name_ar||r.slug, en=r.name_en||r.name_ar||r.slug;
+    const k=KNOWN_NAMES[r.slug]||[];
+    const ar=r.name_ar||k[0]||r.slug, en=r.name_en||r.name_ar||k[1]||ar;
     return `<a href="?r=${encodeURIComponent(r.slug)}">${ICON('cart',16)} ${esc(L(ar,en))}</a>
       <a href="?r=${encodeURIComponent(r.slug)}&v=admin">${ICON('orders',16)} ${esc(L('لوحة','Dashboard'))} · ${esc(L(ar,en))}</a>`;
   }).join('')+`<div class="tiny" style="color:#b6a596;margin-top:4px">${L('رموز الدخول بتوصل لصاحب المطعم، مش منشورة عالموقع.','Access codes are given to the restaurant, never published.')}</div>`;
@@ -3825,7 +3827,11 @@ function refreshDemos(){
     const list=(r&&r.data&&r.data.restaurants)||null;
     if(!list||!list.length)return;
     const have={}; ((REG&&REG.restaurants)||[]).forEach(x=>{have[x.slug]=1});
-    list.forEach(x=>{ if(!have[x.slug]){ REG.restaurants.push(x); have[x.slug]=1 } });
+    list.forEach(x=>{
+      const cur=((REG&&REG.restaurants)||[]).find(r=>r.slug===x.slug);
+      if(cur){ if(!cur.name_ar&&x.name_ar)cur.name_ar=x.name_ar; if(!cur.name_en&&x.name_en)cur.name_en=x.name_en }
+      else if(!have[x.slug]){ REG.restaurants.push(x); have[x.slug]=1 }
+    });
     const host=$('#demoLinks'); if(host)host.innerHTML=demoLinksHTML();
   }).catch(()=>{});
 }
