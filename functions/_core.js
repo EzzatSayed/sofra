@@ -789,8 +789,26 @@ async function handle(req, env){
       if (!it) return J({error:'item', id:String(l.id)}, 409, req);
       if (it.available === false) return J({error:'unavailable', id:it.id}, 409, req);
       const qty = Math.max(1, Math.min(20, Math.round(Number(l.qty)||1)));
-      const unit = money(it.price, dp);
-      lines.push({id:it.id, ar:it.ar, en:(it.en||it.fr||''), fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140)});
+      /* priced option groups: the price is rebuilt from the menu, never taken from the client,
+         and a required group that was not answered refuses the line before anything is stored */
+      const want = Array.isArray(l.mods) ? l.mods : [];
+      const chosen = []; let addOn = 0;
+      for (const g of (Array.isArray(it.groups) ? it.groups : [])){
+        const picks = want.filter(x => x && String(x.gid) === String(g.id));
+        const need = g.required ? Math.max(1, Number(g.min)||1) : Math.max(0, Number(g.min)||0);
+        const most = Math.max(1, Number(g.max) || (g.multi ? 99 : 1));
+        if (picks.length < need) return J({error:'mods', gid:g.id, need}, 409, req);
+        if (picks.length > most) return J({error:'mods', gid:g.id, most}, 409, req);
+        for (const p of picks){
+          const o = (g.opts||[]).find(x => String(x.id) === String(p.oid));
+          if (!o) return J({error:'mods', gid:g.id, oid:String(p.oid)}, 409, req);
+          const extra = money(Number(o.price)||0, dp);
+          addOn = money(addOn + extra, dp);
+          chosen.push({gid:g.id, gar:g.ar||'', gen:g.en||'', oid:o.id, ar:o.ar||'', en:o.en||'', price:extra});
+        }
+      }
+      const unit = money(Number(it.price) + addOn, dp);
+      lines.push({id:it.id, ar:it.ar, en:(it.en||it.fr||''), fr:it.fr, price:unit, qty, note:String(l.note||'').slice(0,140), mods:chosen});
       sub += unit*qty;
     }
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
