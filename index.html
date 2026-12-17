@@ -842,11 +842,13 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .dish-qty.on{display:inline-flex}
 .add-btn.added{background:var(--ok);color:#fff;border-color:var(--ok)}
 
-/* ---------- the cart bar must never sit on the assistant input ---------- */
+/* ---------- the cart bar must never sit on the assistant input ----------
+   the chat column sits at the inline start of the layout, so on a wide screen the bar
+   is pushed clear of it instead of spanning the whole viewport */
 @media (min-width:1024px){
-  .cartbar{padding-bottom:16px}
-  .layout > aside{padding-bottom:94px}
-  .layout .chat{max-height:calc(100dvh - 206px)}
+  .cartbar{padding-bottom:16px;padding-left:38%}
+  .cartbar-in{max-width:560px}
+  .layout > aside{padding-bottom:90px}
 }
 
 </style>
