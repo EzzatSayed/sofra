@@ -2880,7 +2880,7 @@ function cartRowRefresh(line){
   if(!row)return false;
   const it=byId(line.id)||{price:0};
   const q=row.querySelector('.stepper span'); if(q)q.textContent=String(line.qty);
-  const lt=row.querySelector('.cl-total'); if(lt)lt.textContent=priceBase((it.price||0)*line.qty,S.menu,S.lang);
+  const lt=row.querySelector('.cl-total'); if(lt)lt.textContent=priceBase(lineUnit(line)*line.qty,S.menu,S.lang);
   return true;
 }
 function cartFootRefresh(){
@@ -3133,7 +3133,9 @@ function orderCardHTML(o){
 function orderConfirmHTML(title){
   const m=S.menu, tot=orderTotal();
   const lines=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en,price:0};
-    return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${l.note?` <span class="muted">(${esc(dedupeNote(l.note))})</span>`:''}</span><span>${priceBase((it.price||0)*l.qty,m,S.lang)}</span></div>`}).join('');
+    /* the line price is the price it will be charged at, options included: the card's own subtotal
+       is built from the same function, so the two can never look like they disagree */
+    return `<div class="oc-line"><span>${l.qty} × ${esc(nameOf(it))}${optNames(l)?`<div class="line-note">${esc(optNames(l))}</div>`:''}${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span><span>${priceBase(lineUnit(l)*l.qty,m,S.lang)}</span></div>`}).join('');
   const cats=(m.categories||[]).map(c=>`<button type="button" class="chip chip-soft" data-act="cat" data-val="${esc(c.id)}">${esc(((c.emoji||'')+' '+catName(c)).trim())}</button>`).join('');
   return `<div class="order-card-in-chat confirm-card">
     <div class="oc-head"><span>${esc(title)}</span><span class="tiny muted">${cartCount()} ${L('صنف','items')}</span></div>
