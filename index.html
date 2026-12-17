@@ -350,7 +350,7 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 .co-min{margin-top:10px;font-size:var(--fs-2);font-weight:800;color:var(--ink-2);background:#fbf6ee;border:1px solid var(--line);border-radius:var(--r-2);padding:9px 12px}
 .co-min.short{color:#8e2e1c;background:#fff5f2;border-color:#e7b4a6}
 /* ---------- the app's own controls, never the browser's ---------- */
-select{
+select,.field select{
   appearance:none;-webkit-appearance:none;-moz-appearance:none;
   padding-inline-end:34px !important;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5l5-5' fill='none' stroke='%23756657' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -358,8 +358,8 @@ select{
   border:1px solid var(--line);border-radius:var(--r-2);background-color:#fbf6ee;
   font-weight:700;cursor:pointer;
 }
-html[dir="rtl"] select{background-position:left 12px center;padding-inline-start:34px !important;padding-inline-end:14px !important}
-select:focus{outline:none;border-color:#d8bfa5;background-color:#fff}
+html[dir="rtl"] select,html[dir="rtl"] .field select{background-position:left 12px center;padding-inline-start:34px !important;padding-inline-end:14px !important}
+select:focus,.field select:focus{outline:none;border-color:#d8bfa5;background-color:#fff}
 input[type="checkbox"]{
   appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:0 0 auto;margin:0;vertical-align:-4px;
   border:1.5px solid #d9c8b6;border-radius:6px;background:#fff;display:inline-grid;place-items:center;cursor:pointer;
@@ -843,6 +843,13 @@ article.order.flash{animation:ordflash 2.4s ease}
 .ti-total{display:flex;justify-content:space-between;font-weight:800;font-size:var(--fs-4);border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
 
 /* ---------- reports ---------- */
+/* reports: one column per day */
+.rep-chart{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:12px}
+.rep-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%}
+.rep-colbar{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.rep-colbar span{display:block;width:min(100%,26px);border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--brand),var(--brand-2));min-height:2px}
+.rep-collbl{font-size:10px;color:var(--muted);margin-top:6px;height:12px;white-space:nowrap}
+
 .rep-delta{font-size:var(--fs-2);font-weight:700;border-radius:var(--r-pill);padding:2px 7px;background:#f2eade;color:#7a6a58;white-space:nowrap}
 .rep-delta.up{background:#eaf3e0;color:#3f6b25}
 .rep-delta.down{background:#fdeee9;color:#8e2e1c}
@@ -4337,13 +4344,20 @@ function reportData(){
   const hours=new Array(24).fill(0);
   rows.forEach(o=>{const h=tzHour(o.at); if(h>=0&&h<24)hours[h]+=1});
   const maxH=hours.reduce((a,b)=>Math.max(a,b),0);
-  return {rows,rev:sum(rows),avg:rows.length?sum(rows)/rows.length:0,
+  /* one column per day of the chosen range: the shape of the week, not three pills */
+  const dayList = rd || lastDays(14);
+  const series = dayList.map(day=>{
+    const dayRows = list.filter(o=>tzDay(o.at)===day);
+    return {day, n:dayRows.length, rev:sum(dayRows)};
+  });
+  return {series,rows,rev:sum(rows),avg:rows.length?sum(rows)/rows.length:0,
     wk:{n:wk.length,rev:sum(wk),avg:wk.length?sum(wk)/wk.length:0},
     pw:{n:pw.length,rev:sum(pw),avg:pw.length?sum(pw)/pw.length:0},
     top,topMax:top.length?top[0].qty:0,hours,maxH,peak:maxH?hours.indexOf(maxH):-1};
 }
 function deltaChip(a,b){
-  if(!b)return a?`<span class="rep-delta up">${L('جديد','new')}</span>`:'';
+  /* a "new" pill next to a number nobody compared is noise: with nothing to compare to, say nothing */
+  if(!b)return `<span class="rep-delta flat">${L('ما في مقارنة','no comparison')}</span>`;
   const d=Math.round((a-b)/b*100);
   const cls=d>0?'up':d<0?'down':'flat';
   const ar=d>0?'\u25b2':d<0?'\u25bc':'\u00b7';
@@ -4361,6 +4375,19 @@ function viewReports(){
       <div class="stat"><div class="k">${L('طلبات','Orders')}</div><div class="v">${S.ordersReady?d.rows.length:'\u2014'}</div></div>
       <div class="stat olive stat-money"><div class="k">${L('الإيراد','Revenue')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.rev,m,S.lang):'\u2014'}</div></div>
       <div class="stat stat-money"><div class="k">${L('متوسط الطلب','Average order')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.avg,m,S.lang):'\u2014'}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${L('الطلبات يوم بيوم','Orders, day by day')}</h2></div>
+      ${(()=>{const sr=d.series||[]; const mx=sr.reduce((a,x)=>Math.max(a,x.n),0);
+        if(!mx)return `<div class="sm muted">${L('ما في طلبات بهالفترة','No orders in this range')}</div>`;
+        const lbl=x=>x.day.slice(8,10)+'/'+x.day.slice(5,7);
+        const every=sr.length>14?3:sr.length>7?2:1;
+        return `<div class="rep-chart" role="img" aria-label="${esc(L('عدد الطلبات كل يوم','Orders per day'))}">
+          ${sr.map((x,i)=>`<div class="rep-col" title="${esc(x.day)} · ${x.n}">
+            <div class="rep-colbar"><span style="height:${Math.max(2,Math.round(x.n/mx*100))}%"></span></div>
+            <div class="rep-collbl">${i%every===0?esc(lbl(x)):''}</div></div>`).join('')}
+        </div>
+        <div class="tiny muted" style="margin-top:8px">${L('أعلى عمود = '+mx+' طلب بهاليوم','Tallest column = '+mx+' orders in a day')}</div>`})()}
     </div>
     <div class="card">
       <div class="card-head"><h2>${L('هالأسبوع مقابل اللي قبله','This week vs the week before')}</h2></div>
