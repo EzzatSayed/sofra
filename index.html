@@ -3077,7 +3077,7 @@ async function placeOrderInner(){
     const msg=L('العنوان طويل كتير ('+String(c.street).length+' حرف) — اختصره لـ240 حرف','That address is too long ('+String(c.street).length+' characters) — shorten it to 240');
     coErrText(msg); toast(msg); return;
   }
-  if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
+  /* the name is required: an order with no name is one the kitchen cannot call out */
   { const miss=[]; if(!c.name)miss.push('name'); if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
   if(!phoneOkFor(c.phone,M0country())){ const pm=phoneWhyMsg(); coErrText(pm); toast(pm); return }
