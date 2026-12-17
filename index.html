@@ -1274,7 +1274,7 @@ async function publishOrder(order){
     when_at:(order.when&&order.when!=='asap')?slotStamp(order.when):0,
     when_asap:!(order.when&&order.when!=='asap'),
     coupon:order.coupon||'',
-    lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
+    lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||'',price:l.price,mods:(l.mods||[])}))
   }});
   if(!r.ok||!r.data||!r.data.id){
     return {__fail:true, error:(r.data&&r.data.error)||(r.status===0?'net':'unknown'), id:(r.data&&r.data.id)||'', min:(r.data&&r.data.min)||0};
