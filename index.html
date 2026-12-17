@@ -3111,7 +3111,7 @@ function dishTile(it){
   return `<div class="dish-img dish-tile" style="background:var(--brand-soft);border:1px solid var(--line);display:grid;place-items:center;border-radius:var(--r-2)"><span style="font-size:28px;font-weight:800;color:var(--brand);line-height:1">${esc(ch)}</span></div>`;
 }
 function dishCard(it){
-  const m=S.menu, pf=priceFloor(it), alt=priceAlt(pf.lo,m,S.lang);
+  const m=S.menu, shut=!isOpen(m), pf=priceFloor(it), alt=priceAlt(pf.lo,m,S.lang);
   const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Veg'):L('حار','Spicy')}</span>`:'';
   /* the whole card is the target, and it says so to a screen reader and to anything reading the page */
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}" role="button" tabindex="${it.available?'0':'-1'}" aria-label="${esc(nameOf(it))} — ${esc(priceFloor(it).from?fromLabel()+' ':'')}${esc(priceBase(priceFloor(it).lo,S.menu,S.lang))}">
@@ -3123,7 +3123,7 @@ function dishCard(it){
       ${dishFactsHTML(it)}
       <div class="dish-foot">
         <div><div class="price">${pf.from?`<span class="from-lbl">${fromLabel()}</span>`:''}${priceBase(pf.lo,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
-        ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}">+</button>`
+        ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}" ${shut?'disabled style="opacity:.35;pointer-events:none"':''}>+</button>`
                       :`<span class="sm muted" style="margin-inline-start:auto">${t('unavailable')}</span>`}
       </div>
     </div>
@@ -3303,10 +3303,17 @@ function renderPublic(){
     </div>
   </header>
 
+  ${(()=>{ if(isOpen(m))return '';
+    const nx=nextOpenText(m);
+    return `<div class="wrap"><div class="closed-note" style="margin:0 0 6px;padding:12px 14px;border-radius:var(--r-2);background:var(--danger-soft);border:1px solid #e3b7a8;color:#8e2e1c;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <b>${L('المطعم مسكّر حالياً','Closed right now')}</b>
+      <span class="sm">${nx?L('بيفتح '+nx,'opens '+nx):L('راجع بعدين','check back later')}</span>
+      <span class="tiny">${L('بتقدر تشوف المنيو، بس الطلب مسكّر لحد ما يفتح.','You can read the menu, but ordering is off until it opens.')}</span>
+    </div></div>`})()}
   <div class="wrap"><div id="track"></div></div>
   <div class="wrap"><div class="layout">
     <div class="col">
-      ${(()=>{const p=m.promo; if(!p||!p.code)return '';
+      ${(()=>{const p=m.promo; if(!p||!p.code||!isOpen(m))return '';
         const what=p.kind==='percent'?L('خصم '+p.value+'%',''+p.value+'% off'):L('خصم '+priceBase(p.value,m,S.lang),priceBase(p.value,m,S.lang)+' off');
         return `<button type="button" class="card" data-act="promo" data-val="${esc(p.code)}" style="margin:0 0 12px;padding:10px 14px;background:var(--brand-soft);border:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;text-align:start;width:100%">
           <span style="font-weight:800;color:var(--brand-2)">${esc(what)}</span>
@@ -3330,7 +3337,11 @@ function renderPublic(){
     <button type="button" class="chat-launch" data-act="chatpanel" aria-label="${esc(t('ask'))}">${ICON('chat',20)}<span>${esc(t('ask'))}</span></button>
   </div></div>
 
-  <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
+  ${!isOpen(m)?`<div class="closedbar" style="position:fixed;inset-inline:0;bottom:0;z-index:60;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--danger);color:#fff;display:flex;gap:10px;align-items:center;justify-content:center">
+      <b>${L('المطعم مسكّر حالياً','Closed right now')}</b>
+      <span class="sm" style="opacity:.9">${(()=>{const nx=nextOpenText(m);return nx?L('بيفتح '+nx,'opens '+nx):''})()}</span>
+    </div>`:''}
+  <div class="cartbar" style="${(cartCount()&&!S.track&&isOpen(m))?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
       <div class="tiny" style="opacity:.75">${priceDual(orderTotal().total,m,S.lang)}</div></div>
@@ -3815,7 +3826,8 @@ function renderCheckout(){
           /* a rule the basket already meets is noise on every order: the line appears only while it bites */
           if(!(short>0))return '';
           return `<div class="co-min short">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
-        <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        ${!isOpen(m)?`<div class="co-min short" style="margin:0 0 10px">${esc(closedMsg(m))}</div>`:''}
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0||!isOpen(m))?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
     </div></div>`;
 }
@@ -3959,6 +3971,11 @@ async function placeOrderInner(){
       const mn=Number(sent.min)||minOrderNow();
       const msg=L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang)+' — زيد صنف وارجع أكّد','Minimum order '+priceBase(mn,S.menu,S.lang)+' — add a dish and confirm again');
       updateCartBar(); openCheckout(); toast(msg); return;
+    }
+    /* the restaurant closed while the customer was filling the form: say so, in words they can read */
+    if(why==='closed'){
+      closeCheckout(); renderPublic();
+      toast(closedMsg(S.menu)); return;
     }
     if(why==='coupon'){
       S.couponCheck=null; S.couponOk=false; S.couponInput='';
@@ -5626,7 +5643,9 @@ function paintLandingHero(){
   const el=document.querySelector('[data-lphero]'); if(!el)return;
   const b64=window.__HEROES&&window.__HEROES['abou-khalil'];
   if(b64) el.style.backgroundImage="url('data:image/webp;base64,"+b64+"')";
-  else el.style.backgroundImage='linear-gradient(140deg,#8a3f22,#c9793c 45%,#6b7a4a)';
+  /* a real plate of food, never a gradient standing in for a product */
+  else el.style.backgroundImage="url('sofra-demo-poster.jpg')";
+  el.style.backgroundSize='cover'; el.style.backgroundPosition='center';
 }
 function renderLanding(){
   const demo=REG.restaurants[0];
@@ -5657,7 +5676,7 @@ function renderLanding(){
       <div class="lp-hero-txt"><div class="b" style="font-size:var(--fs-4)">${L('مطعم أبو خليل','Abou Khalil')}</div>
         <div class="tiny" style="opacity:.85">${L('مشاوي ومازة · الميناء','Grills and meze')}</div></div>
       <div class="lp-hero-rows">
-        ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="background-image:var(--sprite);background-size:600% 700%;background-position:calc(${(i*5+1)%6} * 20%) calc(${Math.floor((i*5+1)/6)} * 16.6667%)"></span>
+        ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="background-image:url('sofra-demo-poster.jpg');background-size:300% 300%;background-position:${['0% 0%','50% 50%','100% 100%'][i]};background-repeat:no-repeat"></span>
           <span class="lp-row-name">${L(['حمص بالطحينة','شيش طاووق','شاورما دجاج'][i],['Houmous','Shish taouk','Shawarma'][i])}</span>
           <span class="lp-row-price">${L(['3.50','9.00','4.00'][i],['3.50','9.00','4.00'][i])}</span></div>`).join('')}
         <div class="lp-row lp-cta-row"><span>${L('اطلب بكبسات','Order')}</span><span class="lp-plus">+</span></div>
