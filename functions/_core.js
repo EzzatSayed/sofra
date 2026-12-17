@@ -109,6 +109,16 @@ async function moneyFor(db, menu){
   };
 }
 
+/* the lines column holds the order's own snapshot: {v:2, lines, snap}. Older orders hold a bare
+   array, and both shapes are read the same way here. */
+function unpackLines(raw){
+  let v = null;
+  try{ v = JSON.parse(raw) }catch(e){ return { lines: [], snap: null } }
+  if (Array.isArray(v)) return { lines: v, snap: null };
+  if (v && Array.isArray(v.lines)) return { lines: v.lines, snap: v.snap || null };
+  return { lines: [], snap: null };
+}
+
 function dpOf(menu){ const c = (menu && menu.currency && menu.currency.code) || 'USD'; return CURDP[c] != null ? CURDP[c] : 2; }
 function money(v, dp){ const p = Math.pow(10, dp); return Math.round((Number(v)||0) * p) / p; }
 function roundMenu(menu){
@@ -900,7 +910,7 @@ async function handle(req, env){
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     const rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
-    return J({orders:(rows.results||[]).map(o=>({...o, lines:JSON.parse(o.lines)}))}, 200, req);
+    return J({orders:(rows.results||[]).map(o=>{ const u=unpackLines(o.lines); return {...o, lines:u.lines, snap:u.snap} })}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
     const b = await req.json().catch(()=>null);
@@ -1007,6 +1017,19 @@ async function handle(req, env){
       discount = t.discount; coupon = t.code;
     }
     const total = money(sub + fee - discount, dp);
+    /* the order keeps its own copy of everything a later screen prints: the dish names, each chosen
+       option with its surcharge, the unit price, every number, and the restaurant's own name and
+       currency. Renaming, repricing or deleting a dish or an option must never rewrite an old order. */
+    const snap = {
+      v: 2,
+      rest: { ar: String(menu.name_ar||''), en: String(menu.name_en||menu.name_ar||''),
+              area_ar: String(menu.area_ar||''), area_en: String(menu.area_en||''), phone: String(menu.phone||'') },
+      cur: (menu.currency&&menu.currency.code)||'USD',
+      dp: dp,
+      sub: sub, fee: money(fee, dp), discount: money(discount, dp), total: total,
+      lines: lines.map(l=>({ id:l.id, ar:l.ar, en:l.en, qty:l.qty, unit:l.price, total:money((Number(l.price)||0)*(Number(l.qty)||0), dp),
+        mods:(l.mods||[]).map(x=>({ gid:x.gid, oid:x.oid, ar:x.ar, en:x.en, price:money(Number(x.price)||0, dp) })) }))
+    };
     const tz = menu.tz || 'Asia/Beirut';
     const day = new Intl.DateTimeFormat('en-CA',{timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
     const id = 'o'+rnd(8), tok = rnd(12), at = Date.now();
@@ -1028,7 +1051,7 @@ async function handle(req, env){
         await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
                 String(b.area||'').slice(0,80), String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
-                JSON.stringify(lines), total, cur, pay, 0, coupon, discount,
+                JSON.stringify({ v:2, lines: lines, snap: snap }), total, cur, pay, 0, coupon, discount,
                 Number(b.when_at)||0, b.when_asap===false?0:1, String(pay||'cash'),
                 'unpaid', total, cur, money(fee, dp)).run();
         inserted = true;
@@ -1083,7 +1106,7 @@ async function handle(req, env){
     const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
-    try{ r.lines = JSON.parse(r.lines) }catch(e){ r.lines = [] }
+    { const u=unpackLines(r.lines); r.lines=u.lines; r.snap=u.snap }
     /* the tracking page prints the same three numbers the receipt does: the lines added up,
        the menu's delivery fee, and the discount stored with the order */
     /* what was charged is read from the order itself: the menu can change after the order,
