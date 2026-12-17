@@ -1932,6 +1932,9 @@ function noteCaveat(note){
   if(!/(بدون|بلا|no |without|minus|حذف)/.test(n))return '';
   return L(' الملاحظة بتوصل للمطعم، بس الملاحظة مش ضمانة.',' The note reaches the restaurant, but a note is not a guarantee.');
 }
+/* a phone number inside an Arabic sentence must not have its plus pushed to the far side: an LTR
+   isolate keeps it readable and dialable wherever it is printed */
+const phIso=p=>{const s=String(p==null?'':p).trim();return s?('\u2066'+s+'\u2069'):''};
 function say(html,chips){
   const line=cartLine();
   /* a caller that passes null means "no chips", not "crash the reply" */
@@ -2011,6 +2014,8 @@ function zoneNeedles(name){
   else { add('ال'+s); add('لل'+s); add('ل'+s); }
   return out;
 }
+/* words that name a kind of food, never one dish */
+const GENERIC_FOOD=new Set(['دجاج','لحم','لحمه','لحوم','سمك','حلويات','حلو','مشاوي','مشويات','مقبلات','مشروبات','عصير','اطباق','رئيسيه','رئيسية','ساندويش','سلطه','شوربه','رز','معجنات','فطور','غداء','عشاء','chicken','meat','fish','dessert','desserts','grill','drinks','juice','salad','soup','rice','breakfast','lunch','dinner'].map(anorm));
 const ZONE_SKIP=new Set(['توصيل','دليفري','رسوم','طلب','طلبية','منيو','سلتي','delivery','fee','order','منطقه','areas'].map(x=>anorm(x)));
 function zoneAsk(text){
   const n=anorm(text);
@@ -2210,7 +2215,7 @@ function answerQuestion(raw){
                            ' You asked for "'+dedupeNote(notedLine.note)+'" — the note reaches the restaurant, but the restaurant has to confirm the dish is free of it.');
     }else if(ing){
       /* halal and vegetarian are declarations the restaurant makes, never ours to infer */
-      tail=L(' — المنيو ما بيذكر '+ing[0]+' بهالطبق، وما منقدر نأكدها من عندنا. اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
+      tail=L(' — المنيو ما بيذكر '+ing[0]+' بهالطبق، وما منقدر نأكدها من عندنا. اتصل بالمطعم وهو بيأكدلك: '+phIso(S.menu.phone),
              ' — the menu does not state '+ing[1]+' for this dish and we cannot confirm it ourselves. Call the restaurant: '+S.menu.phone);
     }
     say(`${esc(nameOf(it))} — ${dishPriceText(it,m)}${sold(it)}. ${esc(d)}${tail}`,
@@ -2291,7 +2296,7 @@ const AI={
       hours:L(`نحن ${m.hours_ar}.`,`We are open ${m.hours_en}.`),
       zone:L(`منوصّل لـ ${d.zone_ar}.`,`We deliver to: ${d.zone_en||d.zone_ar}.`),
       payment:L(`${m.payment_ar}.`,`${m.payment_en}.`),
-      address:L(`عنواننا ${m.area_ar}، ورقمنا ${m.phone}.`,`Address: ${m.area_en}. Tel: ${m.phone}.`)
+      address:L(`عنواننا ${m.area_ar}، ورقمنا ${phIso(m.phone)}.`,`Address: ${m.area_en}. Tel: ${phIso(m.phone)}.`)
     };
     pushBot(map[k]||map.delivery,[{label:L(' المنيو',' Menu'),act:'menu'},{label:L(' سلتي',' Cart'),act:'cart'}]);
   },
@@ -2401,8 +2406,8 @@ const AI={
     /* a person, not a dish: "بدي أحكي مع المطعم" used to be read as a dish name */
     if(/(^| )(احكي|بحكي|احكيلو|كلم|كلمني|كلمو|كلمهم|اتصل|اتصلي|اتصلو|بدي المطعم|بدي احكي|صاحب المطعم|المسؤول|الموظف|speak to|talk to|call the restaurant|call the shop|human|manager|staff)( |$)/.test(' '+squash(raw)+' ')){
       const ph=String((S.menu&&S.menu.phone)||'').trim();
-      say(L('بتحكي مع المطعم مباشرة على '+esc(ph)+'. أنا هون إذا بدك تسأل عن المنيو.',
-            'You can reach the restaurant directly on '+esc(ph)+'. I am here if you want to ask about the menu.'),
+      say(L('بتحكي مع المطعم مباشرة على '+esc(phIso(ph))+'. أنا هون إذا بدك تسأل عن المنيو.',
+            'You can reach the restaurant directly on '+esc(phIso(ph))+'. I am here if you want to ask about the menu.'),
           ph?[{label:L('اتصل','Call'),act:'call'},{label:L('الأقسام','Categories'),act:'menu'}]:[{label:L('الأقسام','Categories'),act:'menu'}]);
       return
     }
@@ -2480,10 +2485,10 @@ const AI={
     /* ---- the shop's own facts, straight from the restaurant's data ---- */
     if(has('حلال','halal')){
       const halalOk=(S.menu.items||[]).some(i=>/حلال|halal/i.test(String(i.desc_ar||'')+String(i.desc_en||'')));
-      say(L(halalOk?'المنيو بيذكر حلال على بعض الأطباق. للتأكيد الكامل اتصل بالمطعم: '+S.menu.phone
-                  :'المنيو ما بيذكر حلال. ما بدي ألفّق جواب — اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
-            halalOk?'Some dishes are marked halal on the menu. For certainty call the restaurant: '+S.menu.phone
-                  :'The menu does not say halal. I will not guess — call the restaurant and they will confirm: '+S.menu.phone),
+      say(L(halalOk?'المنيو بيذكر حلال على بعض الأطباق. للتأكيد الكامل اتصل بالمطعم: '+phIso(S.menu.phone)
+                  :'المنيو ما بيذكر حلال. ما بدي ألفّق جواب — اتصل بالمطعم وهو بيأكدلك: '+phIso(S.menu.phone),
+            halalOk?'Some dishes are marked halal on the menu. For certainty call the restaurant: '+phIso(S.menu.phone)
+                  :'The menu does not say halal. I will not guess — call the restaurant and they will confirm: '+phIso(S.menu.phone)),
         aiChips());return
     }
     if(has('كود خصم','رمز خصم','كوبون','خصم','coupon','promo','discount code')){
@@ -2537,9 +2542,9 @@ const AI={
       if(S.lang==='en')pushBot(esc(m.payment_en||m.payment_ar||''),aiChips());
       renderChat();return
     }
-    if(has('رقم','تلفون','هاتف','phone','number','call us','اتصال')){say(L(`رقمنا ${esc(m.phone)}.`,`Our number is ${esc(m.phone)}.`));return}
+    if(has('رقم','تلفون','هاتف','phone','number','call us','اتصال')){say(L(`رقمنا ${esc(phIso(m.phone))}.`,`Our number is ${esc(phIso(m.phone))}.`));return}
     if(has('وين','عنوان','where','address','location')){
-      say(L(`عنواننا ${esc(m.area_ar)} — تلفون ${esc(m.phone)}.`,`We are in ${esc(m.area_en||m.area_ar)} — phone ${esc(m.phone)}.`));return
+      say(L(`عنواننا ${esc(m.area_ar)} — تلفون ${esc(phIso(m.phone))}.`,`We are in ${esc(m.area_en||m.area_ar)} — phone ${esc(phIso(m.phone))}.`));return
     }
     /* ---- the menu itself ---- */
     if(has('منيو','عندكن','شو في','شو عنكن','الاقسام','menu','what do you have','what have you got','categories','food')){
@@ -2654,7 +2659,10 @@ const AI={
         const nmWords=anorm(nameOf(dish)).split(' ').filter(Boolean);
         const saidWords=squash(body).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w));
         const covered=nmWords.every(w=>saidWords.some(x=>x===w||w.indexOf(x)===0||x.indexOf(w)===0));
-        if(!covered){ askWhich(cands.length?cands.map(c=>c.it):[dish]); return } }
+        /* a generic food word names a category, not a dish, even when one dish matches it */
+        const generic=saidWords.some(x=>GENERIC_FOOD.has(x));
+        if(!covered&&(generic||cands.length>1)){ askWhich(cands.length?cands.map(c=>c.it):[dish]); return }
+        /* a distinctive fragment of exactly one dish is that dish: add it and name it in the reply */ }
       const qq=q||1, cn=cleanNote(note,dish);
       /* a note said in the same breath as the dish belongs on the line: the quantity path cannot
          carry one, so a dish with a note always goes through the line-creating path */
@@ -4575,7 +4583,7 @@ function receiptInner(o){
   return `${logo}
   <div class="r-name">${esc(nm)}</div>
   ${sub?`<div class="r-sub">${esc(sub)}</div>`:''}
-  ${(rs.phone||m.phone)?`<div class="r-sub" dir="ltr">${esc(rs.phone||m.phone)}</div>`:''}
+  ${(rs.phone||m.phone)?`<div class="r-sub" dir="ltr">${esc(phIso(rs.phone||m.phone))}</div>`:''}
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'طلب':'Order'}</span><span class="r-b">#${esc(String(dailyNo(o)))}</span></div>
   <div class="r-kv"><span>${ar?'التاريخ':'Date'}</span><span>${esc(when)}</span></div>
