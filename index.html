@@ -726,7 +726,10 @@ body.sheet-on .fab{display:none}
 .push-card .push-steps{margin:8px 18px 0;padding:0;font-size:var(--fs-3);color:var(--ink-2)}
 .push-card .push-steps li{margin:4px 0}
 .msec{margin-bottom:24px}
-.msec-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;border-radius:var(--r-3);padding:12px 14px;box-shadow:0 2px 10px rgba(60,30,10,.06)}
+/* one sticky layer at the bottom, above the sticky section headers, with its own space reserved */
+.pub-pad{height:88px}
+.pub-dock{position:sticky;bottom:12px;z-index:8;background:linear-gradient(180deg,#fffdfa,#fff8f1);box-shadow:0 -6px 18px -12px rgba(60,30,10,.35)}
+.msec-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;border-radius:var(--r-3);padding:12px 14px;box-shadow:0 2px 10px rgba(60,30,10,.06)}
 .msec-head h2{font-size:var(--fs-4);margin:0}
 .msec-count{font-size:var(--fs-2);font-weight:800;color:var(--brand);background:rgba(255,255,255,.75);border-radius:var(--r-pill);padding:2px 9px}
 .msec-tog{border:0;background:transparent;font-size:var(--fs-4);color:var(--ink-2);width:26px;height:26px;border-radius:var(--r-1);display:grid;place-items:center}
@@ -4509,7 +4512,9 @@ function viewMenu(){
   const picHint=noPic.length?`<div class="card pic-hint"><div class="row-between"><div class="sm"><strong>${noPic.length}</strong> ${L('صنف بلا صورة','dishes with no photo')}</div>
     <button class="btn btn-ghost btn-sm" data-act="firstnopic">${L('أضف صورة','Add a photo')}</button></div>
     <div class="tiny muted" style="margin-top:4px">${L('الصنف بلا صورة بيطلع مربّع فاضي عند الزبون.','A dish with no photo shows as an empty box to the customer.')}</div></div>`:'';
-  return secs+picHint+addCat+`<div class="card" style="position:sticky;bottom:12px;background:linear-gradient(180deg,#fffdfa,#fff8f1)">
+  /* the publish bar is the last thing on the page: it gets its own layer, and the list gets room
+     underneath so the last dish can always scroll clear of it */
+  return secs+picHint+addCat+`<div class="pub-pad"></div><div class="card pub-dock">
     <div class="row-between"><span class="sm muted" id="dirtyNote">${L('التعديلات بتنشر عالصفحة','Changes published')}</span>
     <button class="btn btn-primary" data-act="saveMenu">${t('publish')}</button></div></div>`;
 }
