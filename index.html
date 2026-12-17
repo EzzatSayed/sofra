@@ -1923,6 +1923,13 @@ function aiChips(){
   out.push({label:L('المنيو','Menu'),act:'menu'});
   return out;
 }
+/* a note on a line is a request to the kitchen: say so every time one carries an exclusion */
+function noteCaveat(note){
+  const n=squash(note||'');
+  if(!n)return '';
+  if(!/(بدون|بلا|no |without|minus|حذف)/.test(n))return '';
+  return L(' الملاحظة بتوصل للمطعم، بس الملاحظة مش ضمانة.',' The note reaches the restaurant, but a note is not a guarantee.');
+}
 function say(html,chips){
   const line=cartLine();
   /* a caller that passes null means "no chips", not "crash the reply" */
@@ -2085,15 +2092,17 @@ const ALG_EN={nuts:'nuts',sesame:'sesame',gluten:'gluten',milk:'milk',egg:'egg',
 /* key, what the customer called it in each language, whether it takes a feminine pronoun, and how
    to say "the restaurant did not declare it". An empty declaration means "not declared", never
    "does not contain": nothing here is ours to assert. */
+/* every allergen the restaurant can declare, with the words a customer uses for it: gluten is
+   written جلوتين and غلوتين, and someone asking about قمح or طحين is asking the same question */
 const ALG_WORDS=[
-  ['nuts','مكسرات','nuts',1,'ما ذكر مكسرات','has not declared nuts'],
-  ['sesame','سمسم','sesame',0,'ما ذكر سمسم','has not declared sesame'],
-  ['gluten','جلوتين','gluten',0,'ما ذكر جلوتين','has not declared gluten'],
-  ['milk','حليب','milk',0,'ما ذكر حليب','has not declared milk'],
-  ['egg','بيض','egg',0,'ما ذكر بيض','has not declared egg'],
-  ['seafood','بحريات','seafood',1,'ما ذكر بحريات','has not declared seafood'],
-  ['soy','صويا','soy',1,'ما ذكر صويا','has not declared soy'],
-  ['lactose','لاكتوز','lactose',0,'ما صرّح عن اللاكتوز','has not declared lactose']
+  ['nuts','مكسرات','nuts',1,'ما ذكر مكسرات','has not declared nuts',['جوز','بندق','فستق','مكسّرات','nut']],
+  ['sesame','سمسم','sesame',0,'ما ذكر سمسم','has not declared sesame',['طحينه','طحينية','سمسمه','sesame seeds']],
+  ['gluten','جلوتين','gluten',0,'ما ذكر جلوتين','has not declared gluten',['غلوتين','قمح','طحين','دقيق','wheat','flour']],
+  ['milk','حليب','milk',0,'ما ذكر حليب','has not declared milk',['لبن','حلليب','dairy','جبنه','جبنة','زبده','زبدة','milk powder']],
+  ['egg','بيض','egg',0,'ما ذكر بيض','has not declared egg',['بيضه','بيضة','eggs']],
+  ['seafood','بحريات','seafood',1,'ما ذكر بحريات','has not declared seafood',['سمك','روبيان','جمبري','قشريات','fish','shrimp','shellfish']],
+  ['soy','صويا','soy',1,'ما ذكر صويا','has not declared soy',['صويا صوص','soy sauce']],
+  ['lactose','لاكتوز','lactose',0,'ما صرّح عن اللاكتوز','has not declared lactose',['لاكتوس','lactos']]
 ];
 /* the words in a dish description that name a source of the thing being asked about */
 const ALG_SRC={nuts:['فستق','لوز','جوز','كاجو','بندق','مكسرات','صنوبر'],sesame:['سمسم','طحينة','طحينه'],
@@ -2164,7 +2173,7 @@ function answerQuestion(raw){
     const it=list[0], d=desc(it);
     let tail='';
     const askSpice=/حار|حر|سبايسي|spicy|heat/.test(asked);
-    const askAlg=ALG_WORDS.find(w=>asked.includes(anorm(w[1]))||asked.includes(w[2]));
+    const askAlg=ALG_WORDS.find(w=>asked.includes(anorm(w[1]))||asked.includes(anorm(w[2]))||(w[6]||[]).some(x=>x&&asked.includes(anorm(x))));
     if(askSpice&&it.spice){
       tail=L(it.spice==='hot'?' — المطعم بيوصف هالطبق حار.':(it.spice==='mild'?' — المطعم بيوصفه حار شوي، مو كتير.':' — المطعم ما بيوصفه حار.'),
              it.spice==='hot'?' — the restaurant describes this dish as hot.':(it.spice==='mild'?' — the restaurant describes it as mildly hot.':' — the restaurant does not describe it as hot.'));
@@ -2214,7 +2223,7 @@ function answerQuestion(raw){
 }
 const AI={
   greet(){
-    S.msgs=[];S.chips=[];S.aiLast=null;S.crossTold=false;
+    S.msgs=[];S.chips=[];S.aiLast=null;S.crossTold=false;S.pendingPick=null;
     pushBot(L(`أهلاً وسهلاً  أنا مساعد ${S.menu.name_ar}. بتحب تشوف المنيو، ولا نبلّش طلبك؟`,
               `Hello  I'm the assistant at ${S.menu.name_en}. Would you like to see the menu, or start an order?`),
       [{label:L(' تصفح المنيو',' See the menu'),act:'menu'},
@@ -2329,6 +2338,24 @@ const AI={
   },
   route(raw){
     if(S.collect){this.collect(raw);return}
+    /* the assistant just asked which size: "كبير" on its own is the answer, not a sentence we
+       failed to understand. One shot - any other message drops the question. */
+    if(S.pendingPick){
+      const pp=S.pendingPick; S.pendingPick=null;
+      const it=byId(pp.id);
+      const g=it?groupsFor(it).find(x=>String(x.id)===String(pp.gid)):null;
+      const words=squash(raw).split(' ').filter(Boolean);
+      if(it&&g&&words.length<=4){
+        const said=anorm(raw);
+        const o=(g.opts||[]).find(x=>{const nm=anorm(oname(x)); return nm&&(said===nm||said.indexOf(nm)>=0||(nm.length>2&&said.length>2&&nm.indexOf(said)>=0))});
+        if(o&&addOrAsk(it.id,1,'',[{gid:String(g.id),oid:String(o.id)}])){
+          const nowQ=qtyOfDish(it);
+          say(L(`زدتلك 1 × ${esc(nameOf(it))} ${esc(oname(o))} — صار عندك ${nowQ}. بتحب تزيد شي؟`,
+                `Added 1 × ${esc(nameOf(it))} ${esc(oname(o))} — you now have ${nowQ}. Anything else?`));
+          return
+        }
+      }
+    }
     const m=S.menu, n=squash(raw);
     /* a short Latin word has to stand alone: "hi" inside "chicken" is not a greeting.
        Arabic keeps substring matching, because prefixes and suffixes ride on the word. */
@@ -2589,8 +2616,8 @@ const AI={
         if(gone.length){say(L(`${esc(nameOf(gone[0].it))} خلص اليوم — بتحب تشوف شي تاني؟`,`${esc(nameOf(gone[0].it))} is sold out today — want something else?`),cats);return}
         picked.forEach(x=>addOrAsk(x.it.id,x.q,cleanNote(x.note||'',x.it)));
         S.aiLast=picked[picked.length-1].it.id;
-        say(L('زدتلك '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join('، ')+'. بتحب تزيد شي؟',
-              'Added '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join(', ')+'. Anything else?'));return
+        say(L('زدتلك '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join('، ')+'. بتحب تزيد شي؟'+noteCaveat(picked.map(x=>x.note).filter(Boolean).join(' ')),
+              'Added '+picked.map(x=>x.q+' × '+esc(nameOf(x.it))).join(', ')+'. Anything else?'+noteCaveat(picked.map(x=>x.note).filter(Boolean).join(' '))));return
       }
     }
     /* ---- a single dish ---- */
@@ -2615,6 +2642,8 @@ const AI={
             act:'pickdish:'+dish.id+'|'+g.id+'|'+o.id}));
           picks.push({label:L('افتح الطبق','Open the dish'),act:'item:'+dish.id});
           say(L(`${esc(nameOf(dish))} — اختار ${gn} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${gn} and I will add it.`),picks);
+          /* the customer may answer by typing the size instead of tapping it */
+          S.pendingPick={id:dish.id,gid:g.id};
           return;
         }
       }
@@ -2624,10 +2653,10 @@ const AI={
       const pickTxt=forcedPicks(dish.id,[]).map(p=>{const g=groupsFor(dish).find(x=>String(x.id)===String(p.gid));const o=g?optOf(g,p.oid):null;return o?oname(o):''}).filter(Boolean).join(' · ');
       const dishTxt=esc(nameOf(dish))+(pickTxt?' '+esc(pickTxt):'');
       say((explicitAdd||cn)
-          ?L(`زدتلك ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`,
-             `Added ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`)
-          :L(`صارت ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
-             `Set to ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
+          ?L(`زدتلك ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`+noteCaveat(cn),
+             `Added ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`+noteCaveat(cn))
+          :L(`صارت ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`+noteCaveat(cn),
+             `Set to ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. Anything else?`+noteCaveat(cn)));return
     }
     /* ---- category by name ---- */
     const cs=findCats(raw,m);
