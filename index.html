@@ -32,7 +32,9 @@
   --gold-soft:#fbf1dc;
   --ok:#3f7d4e;
   --warn:#b8791d;
-  --danger:#a8321f;
+  --danger:#8e1f2f;
+  --danger-2:#6f1523;
+  --danger-soft:#f9e6ea;
   --radius:22px;
   --radius-sm:14px;
   --shadow:0 10px 30px -12px rgba(45,32,20,.22);
@@ -106,6 +108,12 @@ a{color:inherit;text-decoration:none}
 .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
 .btn-ghost:hover{background:#fffaf4}
 .btn-soft{background:var(--brand-soft);color:var(--brand-2)}
+/* destructive actions keep their own colour, whatever accent the restaurant picks:
+   the cancel button must never look like the accept button */
+.btn-danger{background:var(--danger);color:#fff;box-shadow:none}
+.btn-danger:hover{background:var(--danger-2)}
+.btn-ghost.danger-t{color:var(--danger);border-color:#e6c9ce}
+.btn-ghost.danger-t:hover{background:var(--danger-soft)}
 .btn-sm{padding:8px 14px;font-size:var(--fs-3)}
 .btn-block{width:100%}
 .btn[disabled]{opacity:.45;pointer-events:none}
@@ -444,8 +452,12 @@ article.order.menu-open .acts-more{display:flex}
 .ed-thumb{width:56px;height:56px;border-radius:var(--r-2);background-image:var(--sprite);background-size:600% 700%;background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%)}
 .ed-name{font-weight:700;font-size:var(--fs-3)}
 .ed-sub{font-size:var(--fs-1);color:var(--muted)}
-.ed-price{display:flex;align-items:center;gap:6px}
-.ed-price input{width:82px;padding:8px 10px;border-radius:var(--r-1);border:1px solid var(--line);background:#fbf6ee;text-align:end;font-weight:700;font-size:var(--fs-3)}
+/* the unit lives inside the field, so the price column is the same shape in Arabic and English */
+.ed-price{display:flex;align-items:center}
+.ed-price-box{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:var(--r-1);background:#fbf6ee;padding:0 10px}
+.ed-price-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(180,71,42,.12)}
+.ed-price input{width:72px;padding:8px 0;border:0;background:transparent;text-align:end;font-weight:700;font-size:var(--fs-3);outline:none}
+.ed-cur{font-size:var(--fs-1);font-weight:800;color:var(--muted);white-space:nowrap}
 .sw{position:relative;width:44px;height:26px;border-radius:var(--r-pill);background:#ddd2c4;transition:background .18s;flex:none}
 .sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:var(--r-round);background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .sw.on{background:var(--olive)}
@@ -628,6 +640,7 @@ body.sheet-on .fab{display:none}
   .ed-sub{white-space:normal;overflow-wrap:anywhere}
   .ed-row > .row{grid-column:1 / -1;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:2px}
   .ed-price{flex:1 1 100%}
+  .ed-price-box{flex:1;min-width:0}
   .ed-price input{width:100%;min-width:0}
   .ed-row > .row{gap:10px}
   .ed-row > .row .icon-btn,.ed-row > .row .sw{margin-top:2px}
@@ -3201,7 +3214,7 @@ function cancelSheetHTML(o){
       <div class="sm muted" style="margin-top:6px">${L('اختر السبب — الطلب بينشال من مبيعات اليوم.','Pick a reason — the order is removed from today’s sales.')}</div>
       <div class="pay-list" style="margin-top:12px">${reasons.map(r=>`<button class="pay-opt" data-act="docancel" data-val="${esc(r)}"><span class="pay-txt"><span class="pay-name">${esc(r)}</span></span></button>`).join('')}</div>
       <div class="field" style="margin-top:12px"><label>${L('أو اكتب السبب','Or write the reason')}</label><input id="cancelReason" placeholder="${L('السبب','Reason')}"></div>
-      <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="docancel" data-val="">${L('أكّد الإلغاء','Confirm cancel')}</button>
+      <button class="btn btn-danger btn-block" style="margin-top:10px" data-act="docancel" data-val="">${L('أكّد الإلغاء','Confirm cancel')}</button>
       <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="closecancel">${L('رجوع','Back')}</button>
     </div></div></div>`;
 }
@@ -3837,8 +3850,8 @@ function orderCard(o){
       more.push(`<span class="tiny muted">${L('الدفع بيتأكد من صاحب المطعم','The owner confirms this payment')}</span>`);
     }
     if(o.status!=='canceled')more.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
-    if(o.status!=='canceled'&&o.status!=='delivered')more.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
-    if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))more.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
+    if(o.status!=='canceled'&&o.status!=='delivered')more.push(`<button class="btn btn-ghost btn-sm danger-t" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
+    if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))more.push(`<button class="btn btn-ghost btn-sm danger-t" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
   }
   const paidChip=o.paid?`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span>`:'';
   return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''}">
@@ -4481,7 +4494,7 @@ function viewMenu(){
           </div>
         </div>
         <div class="mcard-actions">
-          <div class="ed-price"><input type="text" inputmode="decimal" class="ed-price-in" value="${esc(edPrice(it.price,m))}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(L('سعر '+nameOf(it),'Price of '+nameOf(it)))}"><span class="tiny muted">${m.currency.code}</span></div>
+          <div class="ed-price"><span class="ed-price-box" dir="ltr"><input type="text" inputmode="decimal" class="ed-price-in" value="${esc(edPrice(it.price,m))}" data-orig="${it.price}" data-price="${it.id}" aria-label="${esc(L('سعر '+nameOf(it),'Price of '+nameOf(it)))}"><span class="ed-cur">${esc(m.currency.code)}</span></span></div>
           <div class="spacer"></div>
           <button class="icon-btn" data-act="moveup" data-val="${it.id}" aria-label="${esc(L('قدّم','Move up'))}" title="${esc(L('قدّم','Move up'))}">↑</button>
           <button class="icon-btn" data-act="movedown" data-val="${it.id}" aria-label="${esc(L('أخّر','Move down'))}" title="${esc(L('أخّر','Move down'))}">↓</button>
