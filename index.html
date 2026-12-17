@@ -2540,7 +2540,9 @@ function updateCartBar(){
     bar.style.display=(cartCount()&&!S.track)?'':'none';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
     const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceDual(orderTotal().total,S.menu,S.lang);
-    const btn=bar.querySelector('[data-act="cartbtn"]'); if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
+    /* the whole bar is a tap target, so the wrapper also carries cartbtn: only the button is relabelled */
+    const btn=[...bar.querySelectorAll('button[data-act="cartbtn"]')].pop();
+    if(btn)btn.textContent=cartCount()?t('checkout'):t('browse');
   });
 }
 function setActiveCat(id){
