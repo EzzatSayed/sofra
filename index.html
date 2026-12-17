@@ -349,6 +349,8 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 .field-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .co-min{margin-top:10px;font-size:var(--fs-2);font-weight:800;color:var(--ink-2);background:#fbf6ee;border:1px solid var(--line);border-radius:var(--r-2);padding:9px 12px}
 .co-min.short{color:#8e2e1c;background:#fff5f2;border-color:#e7b4a6}
+/* a card price that is only reachable with the cheapest required option says "from" */
+.from-lbl{font-size:var(--fs-1);font-weight:700;color:var(--ink-2);margin-inline-end:3px}
 /* ---------- the app's own controls, never the browser's ---------- */
 select,.field select{
   appearance:none;-webkit-appearance:none;-moz-appearance:none;
@@ -1651,7 +1653,48 @@ function missingGroups(id,mods){
     return n<Math.max(1,Number(g.min)||1);
   });
 }
+/* the price a customer can actually reach. A required group with one option IS that option, so it
+   belongs in the price; a required group with several makes the card say "from" the cheapest reach. */
+function priceFloor(it){
+  const base=Number(it&&it.price)||0;
+  let lo=base, from=false;
+  groupsFor(it).forEach(g=>{
+    if(!g.required)return;
+    const opts=(g.opts||[]).map(o=>Number(o.price)||0);
+    if(!opts.length)return;
+    if(opts.length===1)lo+=opts[0];
+    else { from=true; lo+=Math.min.apply(null,opts) }
+  });
+  return {lo:Math.round(lo*100)/100, from:from};
+}
+/* the sheet header reads the picks already made, and still says "from" while a required choice is open */
+function sheetPrice(it,picks){
+  const base=Number(it&&it.price)||0;
+  let lo=base, from=false;
+  groupsFor(it).forEach(g=>{
+    const chosen=(picks||[]).filter(p=>String(p.gid)===String(g.id));
+    if(chosen.length){ chosen.forEach(p=>{const o=optOf(g,p.oid); if(o)lo+=Number(o.price)||0}); return }
+    if(!g.required)return;
+    const opts=(g.opts||[]).map(o=>Number(o.price)||0);
+    if(!opts.length)return;
+    if(opts.length===1)lo+=opts[0];
+    else { from=true; lo+=Math.min.apply(null,opts) }
+  });
+  return {lo:Math.round(lo*100)/100, from:from};
+}
+function fromLabel(){return L('من','from')}
 function modNames(l){const arr=Array.isArray(l&&l.mods)?l.mods:[];return arr.map(m=>S.lang==='ar'?(m.ar||m.en||''):(m.en||m.ar||'')).filter(Boolean).join(' · ')}
+/* the chosen option with what it added to the line, on every screen that prints a line */
+function modsPriced(l,fmt){
+  const arr=Array.isArray(l&&l.mods)?l.mods:[];
+  if(!arr.length)return '';
+  return arr.map(x=>{
+    const nm=S.lang==='ar'?(x.ar||x.en||''):(x.en||x.ar||'');
+    const p=Number(x.price)||0;
+    if(!nm)return '';
+    return p>0?(nm+' +'+fmt(p)):nm;
+  }).filter(Boolean).join(' · ');
+}
 function optNames(l){const it=byId(l.id); if(!it||!Array.isArray(l.mods))return '';
   const out=[];
   l.mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)out.push(oname(o))});
@@ -2124,9 +2167,9 @@ const AI={
   info(k){
     const m=S.menu,d=m.delivery;
     const map={
-      delivery:L(`التوصيل بياخد ${d.time_ar}، ورسوم التوصيل ${priceBase(d.fee,m,'ar')}.`,
-                 `Delivery in ${d.time_en}, fee ${priceBase(d.fee,m,'en')}.`),
-      fee:L(`رسوم التوصيل ${feeText(m)}.`,`Delivery fee ${feeText(m)}.`),
+      delivery:L(`التوصيل بياخد ${d.time_ar}. ${feeAnswer()}`,
+                 `Delivery takes ${d.time_en}. ${feeAnswer()}`),
+      fee:feeAnswer(),
       hours:L(`نحن ${m.hours_ar}.`,`We are open ${m.hours_en}.`),
       zone:L(`منوصّل لـ ${d.zone_ar}.`,`We deliver to: ${d.zone_en||d.zone_ar}.`),
       payment:L(`${m.payment_ar}.`,`${m.payment_en}.`),
@@ -2295,17 +2338,25 @@ const AI={
         [{label:L('افتح السلة','Open the cart'),act:'cart'},...aiChips()]);return
     }
     if(has('حد ادنى','الحد الادنى','minimum','min order')){
+      const mn=minOrderNow(), a=custAreaNow();
+      /* an area can raise the minimum, so before one is picked the answer is the area, not the global number */
+      if(!a&&areaFeesExist()){ say(L('الحد الأدنى بيختلف حسب المنطقة — اختار منطقتك بالشيك أوت وبقولك الرقم.','The minimum depends on your area — pick your area at checkout and I will tell you the number.'));return }
+      if(mn>0){
+        say(a?L('الحد الأدنى للطلب لمنطقة '+esc(a)+' هو '+priceBase(mn,m,S.lang)+'.','The minimum order for '+esc(a)+' is '+priceBase(mn,m,S.lang)+'.')
+             :L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+'.','The minimum order is '+priceBase(mn,m,S.lang)+'.'));
+        return;
+      }
       say(L('ما في حد أدنى — بتقدر تطلب قد ما بدك، ولو صنف واحد.','There is no minimum — order as little as you like, even a single item.'));return
     }
     if(has('توصيل','دليفري','delivery','deliver','رسوم','بتوصلو','توصلو','منوصل','بتوصل','reach','delivering')){
       const z=zoneAsk(raw);
       if(z&&!z.ok){say(L(`للأسف ما منوصل لـ${esc(z.area)}. منوصل لـ: ${esc(zoneList().join('، '))}.`,'Sorry, we do not reach there. We deliver to: '+esc(zoneList().join(', '))+'.'));return}
       if(has('وين','بتوصلو','توصلو','مناطق','where','areas','which areas')){
-        say(L(`منوصل لـ: ${esc(zoneList().join('، '))}. التوصيل ${money0(m.delivery.fee)} وبياخد ${m.delivery.time_ar}.`,
-              `We deliver to: ${esc(zoneList().join(', '))}. Delivery ${money0(m.delivery.fee)}, about ${m.delivery.time_en}.`));return
+        say(L(`منوصل لـ: ${esc(zoneList().join('، '))}. ${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
+              `We deliver to: ${esc(zoneList().join(', '))}. ${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
       }
-      say(L(`رسوم التوصيل ${money0(m.delivery.fee)}، وبياخد ${m.delivery.time_ar}.`,
-            `Delivery fee ${money0(m.delivery.fee)}, about ${m.delivery.time_en}.`));return
+      say(L(`${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
+            `${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
     }
     if(has('ساعات','فتحين','فتحتو','مفتوحين','مسكرين','وقت الفتح','بتفتحو','open','opening','hours','closed','what time')){
       const op=isOpenNow(m);
@@ -2486,13 +2537,16 @@ function addToCart(id,qty,note,mods){
    group it opens the dish sheet and asks, instead of adding something the server would reject */
 function addOrAsk(id,qty,note,mods){
   const it=byId(id); if(!it)return false;
-  const miss=missingGroups(id,mods);
+  const use=Array.isArray(mods)?mods.slice():[];
+  /* the one option of a required group is the default, so a quick add is still one tap */
+  groupsFor(it).forEach(g=>{ if(g.required&&(g.opts||[]).length===1&&!use.some(p=>String(p.gid)===String(g.id)))use.push({gid:String(g.id),oid:String(g.opts[0].id)}) });
+  const miss=missingGroups(id,use);
   if(miss.length){
     openItem(id);
     pushOrderConfirm(L('اختار '+gname(miss[0])+' قبل ما نضيف '+nameOf(it),'Choose '+gname(miss[0])+' before I add '+(it.en||it.fr||it.ar)));
     return false;
   }
-  return addToCart(id,qty,note,mods);
+  return addToCart(id,qty,note,use);
 }
 /* a quantity change edits the line where it stands. It used to remove the line and append it
    again, which moved the row to the bottom of the sheet under the customer's finger - the next
@@ -2613,24 +2667,91 @@ async function applyCoupon(){
   renderCheckout();
 }
 function custAreaNow(){const c=S.checkout&&S.checkout.customer;return (c&&c.area)||((LS.get(keyOf('cust'),{})||{}).area)||''}
-function areaFee(){
-  const m=S.menu, a=custAreaNow();
-  const row=(S.fees&&S.fees[a])||null;
-  if(row)return row.fee;
+/* an area's own row wins. A row can carry only a fee, only a minimum, or both: the empty half
+   falls back to the restaurant's global number, and an area with no row takes both. The customer's
+   area can be stored in either language while the row is keyed by the restaurant's own name, so the
+   pair is looked up before the row is given up on. */
+function feeRowFor(a){
+  if(!a)return null;
+  const F=S.fees||{};
+  if(F[a])return F[a];
+  const pairs=Array.isArray(S.menu&&S.menu.areas)?S.menu.areas:[];
+  for(let i=0;i<pairs.length;i++){
+    const p=pairs[i], ar=typeof p==='string'?p:(p.ar||''), en=typeof p==='string'?'':(p.en||'');
+    if((ar&&ar===a)||(en&&en===a))return F[ar]||F[en]||null;
+  }
+  return null;
+}
+function areaFeeFor(a){
+  const row=feeRowFor(a);
+  if(row&&row.fee!=null)return Number(row.fee)||0;
+  const m=S.menu;
   return (m&&m.delivery)?m.delivery.fee:null;
+}
+function areaMinFor(a){
+  const m=S.menu||{};
+  let mn=Number((m.delivery&&m.delivery.min)||0)||0;
+  const row=feeRowFor(a);
+  if(row&&row.min!=null&&Number(row.min)>mn)mn=Number(row.min);
+  return mn;
+}
+function areaFeesExist(){return !!(S.fees&&Object.keys(S.fees).length)}
+function areaPicked(){return !!custAreaNow()}
+function areaFee(){return areaFeeFor(custAreaNow())}
+/* ---------- the owner's area table: one row per area, with its own fee and minimum ---------- */
+function globalFeeText(m){const mm=m||S.menu||{};const f=(mm.delivery&&mm.delivery.fee);return (f==null||f==='')?L('مجاني','free'):priceBase(f,mm,S.lang)}
+function globalMinText(m){const mm=m||S.menu||{};const v=Number((mm.delivery&&mm.delivery.min)||0)||0;return v>0?priceBase(v,mm,S.lang):L('بلا حد أدنى','none')}
+function areaRowNote(fee,min){
+  const parts=[];
+  if(fee==='')parts.push(L('البدل: عام','fee: global'));
+  if(min==='')parts.push(L('الحد الأدنى: عام','minimum: global'));
+  return parts.length?parts.join(' · '):L('أرقام خاصة بهالمنطقة','this area has its own numbers');
+}
+function areaRowHTML(ar,en,fee,min,key){
+  const m=S.menu||{};
+  const gf=(m.delivery&&m.delivery.fee), gm=Number((m.delivery&&m.delivery.min)||0)||0;
+  const feePh=(gf==null||gf==='')?L('مجاني','free'):String(gf);
+  const minPh=gm>0?String(gm):L('بلا حد','none');
+  return `<div class="area-row" data-row="${esc(String(key))}" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;align-items:center">
+    <input class="ar-in" style="flex:1 1 90px;min-width:0" value="${esc(ar)}" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}">
+    <input class="en-in" style="flex:1 1 90px;min-width:0" dir="ltr" value="${esc(en)}" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}">
+    <input class="fee-in" style="flex:0 0 74px" type="number" inputmode="decimal" step="0.25" min="0" dir="ltr" value="${esc(fee)}" placeholder="${esc(feePh)}" aria-label="${esc(L('بدل التوصيل لهالمنطقة','Delivery fee for this area'))}">
+    <input class="min-in" style="flex:0 0 74px" type="number" inputmode="decimal" step="0.25" min="0" dir="ltr" value="${esc(min)}" placeholder="${esc(minPh)}" aria-label="${esc(L('الحد الأدنى لهالمنطقة','Minimum order for this area'))}">
+    <button class="btn btn-ghost btn-sm" data-act="delarea" data-val="${esc(String(key))}">${esc(L('احذف','Remove'))}</button>
+    <div class="tiny muted row-note" style="flex:1 1 100%">${esc(areaRowNote(fee,min))}</div>
+  </div>`;
+}
+function areaRowsHTML(m){
+  const pairs=(m.areas||[]).map(a=>typeof a==='string'?{ar:a,en:''}:{ar:a.ar||'',en:a.en||''});
+  /* a stored row for an area the list forgot still shows: no number disappears from the screen */
+  Object.keys(S.fees||{}).forEach(k=>{ if(!pairs.some(p=>p.ar===k||p.en===k))pairs.push({ar:k,en:''}) });
+  return pairs.map((p,i)=>{
+    const row=feeRowFor(p.ar)||feeRowFor(p.en);
+    const fee=row&&row.fee!=null?String(row.fee):'';
+    const min=row&&row.min!=null?String(row.min):'';
+    return areaRowHTML(p.ar,p.en,fee,min,i);
+  }).join('');
 }
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();const fee=(sub>0&&f!=null)?f:0;
   const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
 function feeText(m){const f=areaFee();return priceBase((f==null||f==='')?0:f,m,S.lang)}
-/* the minimum order value: the restaurant's own, and an area can only raise it */
-function minOrderNow(){
-  const m=S.menu||{};
-  let mn=Number((m.delivery&&m.delivery.min)||0)||0;
-  const a=custAreaNow(); const row=(S.fees&&S.fees[a])||null;
-  if(row&&Number(row.min)>mn) mn=Number(row.min);
-  return mn;
+function feeTextFor(a,m){const f=areaFeeFor(a);return priceBase((f==null||f==='')?0:f,m||S.menu,S.lang)}
+/* a restaurant that prices its areas one by one cannot state a single fee as fact before the
+   customer has picked one: the pill and the assistant say it depends on the area */
+function feeShort(){
+  if(areaPicked())return feeText(S.menu);
+  if(areaFeesExist())return L('حسب المنطقة','depends on the area');
+  return feeText(S.menu);
 }
+function feeAnswer(){
+  const m=S.menu, a=custAreaNow();
+  if(a)return L('رسوم التوصيل لـ'+esc(a)+' '+feeTextFor(a,m)+'.','Delivery to '+esc(a)+' is '+feeTextFor(a,m)+'.');
+  if(areaFeesExist())return L('رسوم التوصيل بتختلف حسب المنطقة — اختار منطقتك بالشيك أوت وبقولك الرقم.','The delivery fee depends on your area — pick your area at checkout and I will tell you the number.');
+  return L('رسوم التوصيل '+feeText(m)+'.','Delivery is '+feeText(m)+'.');
+}
+/* the minimum order value: the restaurant's own, and an area can only raise it */
+function minOrderNow(){return areaMinFor(custAreaNow())}
 function minOrderShort(){ const mn=minOrderNow(), sub=cartSubtotal(); return mn>0&&sub<mn ? mn-sub : 0 }
 
 
@@ -2682,7 +2803,7 @@ function photoStyle(it){
 }
 function imgAttrs(it){const p=photoStyle(it);return p?`style="${p}"`:`style="${spriteStyle(it)}"`;}
 function dishCard(it){
-  const m=S.menu, alt=priceAlt(it.price,m,S.lang);
+  const m=S.menu, pf=priceFloor(it), alt=priceAlt(pf.lo,m,S.lang);
   const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Veg'):L('حار','Spicy')}</span>`:'';
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}">
     <div class="dish-img" ${imgAttrs(it)}></div>
@@ -2691,7 +2812,7 @@ function dishCard(it){
       <div class="dish-fr">${esc(S.lang==='ar'?(it.en||''):it.ar)}</div>
       <div class="dish-desc">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
       <div class="dish-foot">
-        <div><div class="price">${priceBase(it.price,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
+        <div><div class="price">${pf.from?`<span class="from-lbl">${fromLabel()}</span>`:''}${priceBase(pf.lo,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
         ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}">+</button>`
                       :`<span class="sm muted" style="margin-inline-start:auto">${t('unavailable')}</span>`}
       </div>
@@ -2703,7 +2824,7 @@ function miniCard(it){
   return `<button class="mini" data-act="item" data-val="${it.id}">
     <div class="mini-img" ${imgAttrs(it)}></div>
     <div class="mini-body"><div class="mini-name">${esc(nameOf(it))}</div>
-    <div class="mini-price">${priceBase(it.price,S.menu,S.lang)}</div></div></button>`;
+    <div class="mini-price">${(()=>{const pf=priceFloor(it);return (pf.from?fromLabel()+' ':'')+priceBase(pf.lo,S.menu,S.lang)})()}</div></div></button>`;
 }
 function chatHTML(){
   return `<div class="chat">
@@ -2864,7 +2985,7 @@ function renderPublic(){
       <div class="hero-meta">
         <span class="pill ${openNow?'pill-open':'pill-closed'}"><span class="dot"></span>${openNow?t('open'):t('closed')}</span>
         <span class="pill"> ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</span>
-        <span class="pill">${t('deliveryFee')} ${feeText(m)}</span>
+        <span class="pill">${t('deliveryFee')} ${feeShort()}</span>
         
       </div>
     </div>
@@ -2984,6 +3105,8 @@ function openItem(id){
   /* the sheet opens at what the customer already has, so adding edits the line instead of doubling it */
   const have=qtyOfDish(it);
   S.sheet={item:id,qty:have>0?Math.min(20,have):1,mods:[],opts:[],note:'',hadQty:have};
+  /* a required group with one option is not a question the customer answers: it is the price */
+  groupsFor(it).forEach(g=>{ if(g.required&&(g.opts||[]).length===1)S.sheet.opts.push({gid:String(g.id),oid:String(g.opts[0].id)}) });
   renderSheet();
 }
 function renderSheet(){
@@ -2998,7 +3121,8 @@ function renderSheet(){
   const groups=groupsFor(it);
   const picksFor=gid=>S.sheet.opts.filter(p=>String(p.gid)===String(gid));
   const sheetUnit=Math.round(((Number(it.price)||0)+optAddFor(it.id,S.sheet.opts))*100)/100;
-  const alt=priceAlt(sheetUnit,m,S.lang);
+  const sp=sheetPrice(it,S.sheet.opts), shownUnit=sp.from?sp.lo:sheetUnit;
+  const alt=priceAlt(shownUnit,m,S.lang);
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
@@ -3010,7 +3134,7 @@ function renderSheet(){
         <div class="sm muted">${esc(S.lang==='ar'?(it.en||it.fr):it.ar)}</div>
         <div class="sm" style="margin-top:6px;color:var(--ink-2)">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
         ${dishFactsHTML(it)}
-        <div class="row" style="margin-top:10px"><span class="price">${priceBase(sheetUnit,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
+        <div class="row" style="margin-top:10px"><span class="price">${sp.from?`<span class="from-lbl">${fromLabel()}</span>`:''}${priceBase(shownUnit,m,S.lang)}</span>${alt?`<span class="price-alt">≈ ${alt}</span>`:''}</div>
 
         ${mods.length?`<div class="mod-label">${t('notes')}</div>
         <div class="mod-grid">${mods.map(x=>`<button class="mod ${S.sheet.mods.includes(x)?'on':''}" data-act="mod" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
@@ -3024,7 +3148,7 @@ function renderSheet(){
             <div class="stepper">
               <button data-act="qty" data-val="-1">−</button><span>${S.sheet.qty}</span><button data-act="qty" data-val="1">+</button>
             </div>
-            <button class="btn btn-primary" data-act="additem">${t('addToCart')} · ${priceBase(sheetUnit*S.sheet.qty,m,S.lang)}</button>
+            <button class="btn btn-primary" data-act="additem">${t('addToCart')} · ${sp.from?fromLabel()+' ':''}${priceBase(shownUnit*S.sheet.qty,m,S.lang)}</button>
           </div>
         </div>
       </div>
@@ -3101,7 +3225,7 @@ function renderWelcome(){
       ${areas.length?`<div class="mod-grid mod-fill">${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(w.area===cv||w.area===pp.en||w.area===pp.ar)?'on':''}" data-act="warea" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="wArea" value="${esc(w.area||'')}" placeholder="${L('مثلاً: طرابلس، الميناء','e.g. Tripoli, El Mina')}" autocomplete="address-level2">`}</div>
     <div class="field"><label>${L('الشارع والمبنى','Street and building')}</label>
       <input id="wStreet" value="${esc(w.street||'')}" autocomplete="street-address" placeholder="${L('مثلاً: شارع الميناء، بناية ٤، طابق ٢','e.g. El Mina street, building 4, floor 2')}"></div>
-    ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل إلى '+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
+    ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل إلى '+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeTextFor(w.area,m)}</span></div>`:''}
     <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="wdone">${L('يلا نطلب','Start ordering')}</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="wback">${L('رجوع','Back')}</button>`;
   h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
@@ -3161,6 +3285,10 @@ function cartFootHTML(){
       <div class="oc-total"><span>${t('total')}</span><span>${priceDual(tot.total,m,S.lang)}</span></div>
       ${cp}
     </div>
+    ${(()=>{const mn=minOrderNow(); if(!(mn>0))return '';
+      const short=Math.max(0,mn-tot.sub);
+      if(!(short>0))return '';
+      return `<div class="co-min short" style="margin:0 0 10px">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
     <button type="button" class="btn btn-primary btn-block" data-act="cartcheckout">${L('كمّل الطلب','Continue to checkout')} · ${priceBase(tot.total,m,S.lang)}</button>
   </div>`;
 }
@@ -3342,9 +3470,9 @@ function renderCheckout(){
         ${payBlockHTML(m)}
         ${(()=>{const mn=minOrderNow(); if(!(mn>0))return '';
           const short=Math.max(0,mn-tot.sub);
-          return `<div class="co-min ${short>0?'short':''}">${short>0
-            ? L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')
-            : L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang))}</div>`})()}
+          /* a rule the basket already meets is noise on every order: the line appears only while it bites */
+          if(!(short>0))return '';
+          return `<div class="co-min short">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
         <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
     </div></div>`;
@@ -3596,7 +3724,7 @@ function renderTrack(){
       <span class="b">${esc(payLine(o,m))}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
       return `<div class="track-items" style="margin-top:12px">
-        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="ti-note">${esc(modNames(l))}</div>`:''}${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+        ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${modsPriced(l,tmoney)?`<div class="ti-note">${esc(modsPriced(l,tmoney))}</div>`:''}${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
       </div>
       <div class="ti-row" style="margin-top:8px"><span class="ti-n muted">${t('subtotal')}</span><span class="ti-p">${esc(tmoney(o.subtotal))}</span></div>
       <div class="ti-row"><span class="ti-n muted">${t('deliveryFee')}</span><span class="ti-p">${esc(tmoney(o.fee))}</span></div>
@@ -4179,7 +4307,7 @@ function receiptInner(o){
   </div>
   <div class="r-hr"></div>
   <div class="r-lines">
-    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="r-lnote">${esc(modNames(l))}</div>`:''}`).join('')}
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modsPriced(l,rmoney)?`<div class="r-lnote">${esc(modsPriced(l,rmoney))}</div>`:''}`).join('')}
   </div>
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
@@ -4970,13 +5098,16 @@ function viewSettings(){
         <button class="btn btn-ghost btn-sm" data-act="clearrate">${L('رجّع للتلقائي','Back to automatic')}</button></div>`})()}
   </div>
   <div class="card" style="margin-top:12px">
-    <div class="card-head"><h2>${L('مناطق التوصيل','Delivery areas')}</h2></div>
-    <div class="tiny muted" style="margin-bottom:8px">${L('اكتب اسم المنطقة بالعربي أو بالإنجليزي أو التنين — المطلوب اسم واحد عالاقل. الزبون بيشوف الاسم حسب لغة الصفحة، وإذا ناقص اسم بينعرض الاسم التاني بداله.','Type an area name in Arabic, in English, or both — at least one is required. The customer sees the name for the page language, and if one is missing the other is shown instead.')}</div>
-    <div id="areasRows">${(m.areas||[]).map((a,i)=>{const ar=typeof a==='string'?a:(a.ar||'');const en=typeof a==='string'?'':(a.en||'');return `<div class="area-row" data-row="${i}" style="display:flex;gap:6px;margin-bottom:6px">
-        <input class="ar-in" value="${esc(ar)}" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}">
-        <input class="en-in" dir="ltr" value="${esc(en)}" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}">
-        <button class="btn btn-ghost btn-sm" data-act="delarea" data-val="${i}">${esc(L('احذف','Remove'))}</button></div>`}).join('')}</div>
+    <div class="card-head"><h2>${L('مناطق التوصيل والرسوم','Delivery areas and fees')}</h2></div>
+    <div class="tiny muted" style="margin-bottom:8px">${L('اكتب اسم المنطقة بالعربي أو بالإنجليزي أو التنين — المطلوب اسم واحد عالاقل. لكل منطقة بدل توصيل وحد أدنى إلها؛ إذا خلّيت الخانة فاضية، المنطقة بتاخد الرقم العام اللي تحت.','Type an area name in Arabic, in English, or both — at least one is required. Each area can carry its own delivery fee and minimum; leave a box empty and that area takes the global number below.')}</div>
+    <div class="tiny muted" style="display:flex;gap:6px;margin-bottom:4px;align-items:center">
+      <span style="flex:1 1 90px;min-width:0">${L('المنطقة','Area')}</span>
+      <span style="flex:0 0 74px">${L('البدل','Fee')}</span>
+      <span style="flex:0 0 74px">${L('الحد الأدنى','Minimum')}</span>
+      <span style="flex:0 0 62px"></span></div>
+    <div id="areasRows">${areaRowsHTML(m)}</div>
     <button class="btn btn-ghost btn-sm" data-act="addarea">${L('أضف منطقة','Add an area')}</button>
+    <div class="tiny muted" style="margin-top:10px">${L('الرقم العام: التوصيل','Global: delivery')} <b>${globalFeeText(m)}</b> · ${L('الحد الأدنى','minimum')} <b>${globalMinText(m)}</b> — ${L('بينطبقوا على كل منطقة بلا رقمها.','they apply to every area without its own number.')}</div>
     <div style="margin-top:8px"><button class="btn btn-primary btn-sm" data-act="saveareas">${t('save')}</button></div>
   </div>
   <div class="card" style="margin-top:12px">
@@ -4988,7 +5119,7 @@ function viewSettings(){
     <div class="card-head"><h2>${t('baseCurrency')}</h2></div>
     <div class="field-2">
       <div class="field"><label for="curCode">${t('baseCurrency')}</label><select id="curCode">${Object.keys(CUR).map(c=>`<option ${c===m.currency.code?'selected':''}>${c}</option>`).join('')}</select></div>
-      <div class="field"><label for="secCode">${t('secondary')}</label><select id="secCode">${['','LBP','USD','EUR','AED','SAR','QAR','KWD','EGP'].map(c=>`<option value="${c}" ${m.secondary&&m.secondary.code===c?'selected':''}>${c||'—'}</option>`).join('')}</select></div>
+      <div class="field"><label for="secCode">${t('secondary')}</label><select id="secCode">${['','LBP','USD','EUR','AED','SAR','QAR','KWD','EGP'].filter(c=>!c||c!==m.currency.code).map(c=>`<option value="${c}" ${m.secondary&&m.secondary.code===c?'selected':''}>${c||'—'}</option>`).join('')}</select><div class="tiny muted">${L('العملة التانية غير العملة الأساسية — بلا عملة تانية بيظهر سعر واحد بس.','The second currency must differ from the base one; with none, only one price is shown.')}</div></div>
     </div>
     ${(()=>{const base=m.currency.code, disp=m.secondary?m.secondary.code:''; if(!disp)return '';
       const rt=Number(m.secondary.rate)||0, inv=rt>0&&rt<1;
@@ -5001,7 +5132,8 @@ function viewSettings(){
     <div class="row"><span class="sm muted">${L('معاينة','Preview')}:</span><span class="b">100 ${strong} ≈ ${prev.toLocaleString('en-US')} ${weak}</span></div>`})()}
   </div>
   <div class="card">
-    <div class="card-head"><h2>${t('delivery')}</h2></div>
+    <div class="card-head"><h2>${t('delivery')} · ${L('الأرقام العامة','global numbers')}</h2></div>
+    <div class="tiny muted" style="margin-bottom:8px">${L('هيدول الأرقام اللي بتاخدها أي منطقة بلا رقمها فوق، وهنّي اللي بينطبقوا على منطقة الزبون إذا ما كان إلها صف.','These are the numbers every area without its own takes, and what applies to a customer area that has no row.')}</div>
     <div class="field-2">
       <div class="field"><label for="setFee">${t('deliveryFee')}</label><input id="setFee" type="number" step="0.25" placeholder="${L('فاضي = توصيل مجاني (٠)','empty = free delivery (0)')}" value="${m.delivery.fee==null?'':m.delivery.fee}"></div>
       <div class="field"><label for="setMin">${L('الحد الأدنى للطلب','Minimum order')}</label><input id="setMin" type="number" step="0.25" min="0" placeholder="${L('فاضي = بلا حد أدنى','empty = no minimum')}" value="${(m.delivery&&m.delivery.min)?m.delivery.min:''}"><div class="tiny muted" style="margin-top:4px">${L('الطلب تحت هالمبلغ بينرفض — بالسلّة وعند السيرفر.','An order under this is refused, in the cart and at the server.')}</div></div>
@@ -5066,12 +5198,20 @@ function viewSettings(){
 const API={
   can(role){return S.role===role},
   refuse(){toast(t('cantEdit'));return false},
-  async saveMenu(mutator){
+  async saveMenu(mutator,extra){
     if(!this.can('owner'))return this.refuse();
     const draft=clone(S.menu);
     mutator(draft); draft.at=now();
-    const r=await api('/menu',{method:'PUT',body:{menu:draft}});
+    const body={menu:draft};
+    if(extra&&Array.isArray(extra.fees))body.fees=extra.fees;
+    const r=await api('/menu',{method:'PUT',body});
     if(!r.ok){toast(r.status===403?L('بس صاحب المطعم بيعدّل المنيو','Only the owner can change the menu'):L('النشر فشل — ما تغيّر شي','Publish failed — nothing changed'));return false}
+    /* the fee table is written in the same save, so the page reads back what the server now charges */
+    if(extra&&Array.isArray(extra.fees)){
+      const F={};
+      extra.fees.forEach(f=>{ if(f&&f.area)F[f.area]={fee:(f.fee==null||f.fee==='')?null:Number(f.fee), min:(f.min==null||f.min==='')?null:Number(f.min)} });
+      S.fees=F;
+    }
     S.menu=draft; LS.set(keyOf('menu'),draft);
     toast(t('saved')); return true;
   },
@@ -5246,7 +5386,9 @@ function handleAct(act,val){
         if(old){ const oi=S.cart.indexOf(old); S.cart.splice(oi,1); }
       }
       /* a dish already in the cart is set to what the sheet shows, not added on top of it */
-      if(!note&&!(S.sheet.opts||[]).length&&S.sheet.hadQty>0){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note,S.sheet.opts) }
+      {const wantSig=modsSig(S.sheet.opts);
+       const same=S.sheet.hadQty>0&&!note&&S.cart.some(l=>l.id===it.id&&!(l.note||'')&&modsSig(l.mods)===wantSig);
+       if(same){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note,S.sheet.opts) }}
       const n=note?` (${note})`:'';
       pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
@@ -5289,10 +5431,13 @@ function handleAct(act,val){
     case 'saveareas': {
       const rows=[...document.querySelectorAll('#areasRows .area-row')];
       const cur=(S.menu.areas||[]).map(a=>typeof a==='string'?{ar:a,en:''}:{ar:a.ar||'',en:a.en||''});
-      const out=[]; let missing='';
+      const out=[], fees=[]; let missing='';
+      const num=v=>{const raw=String(v==null?'':v).replace(/[^0-9.]/g,''); if(raw==='')return null; const n=Number(raw); return isFinite(n)?Math.max(0,n):null};
       rows.forEach(r=>{
         const ar=((r.querySelector('.ar-in')||{}).value||'').trim();
         const en=((r.querySelector('.en-in')||{}).value||'').trim();
+        const fee=num((r.querySelector('.fee-in')||{}).value);
+        const min=num((r.querySelector('.min-in')||{}).value);
         if(!ar && !en) return;
         const p=cur.find(x=>(ar&&x.ar===ar)||(!ar&&en&&x.en===en));
         let useAr=ar, useEn=en;
@@ -5300,15 +5445,17 @@ function handleAct(act,val){
         if(!useEn&&p&&p.en) useEn=p.en;
         if(!useAr && !useEn){ if(!missing) missing=ar||en; return; }
         out.push({ar:useAr, en:useEn});
+        /* an area with both boxes empty has no row: it takes the global numbers */
+        if(fee!=null||min!=null)fees.push({area:useAr||useEn, fee:fee, min:min});
       });
       if(missing){ toast(L('كل منطقة بتحتاج اسم واحد عالاقل — ناقص: ','Every area needs at least one name — missing: ')+missing); return; }
-      API.saveMenu(d=>{ d.areas=out }).then(ok=>{ if(ok){ toast(L('انحفظت المناطق','Areas saved')); renderAdmin(); } }); return; }
+      API.saveMenu(d=>{ d.areas=out }, {fees:fees}).then(ok=>{ if(ok){ toast(L('انحفظت المناطق والرسوم','Areas and fees saved')); renderAdmin(); } }); return; }
     case 'addarea': {
       const box=$('#areasRows'); if(!box) return;
       const row=document.createElement('div'); row.className='area-row';
       row.dataset.row='n'+Date.now();
       row.style.cssText='display:flex;gap:6px;margin-bottom:6px';
-      row.innerHTML=`<input class="ar-in" placeholder="${esc(L('بالعربي','Arabic'))}" aria-label="${esc(L('اسم المنطقة بالعربي','Area name in Arabic'))}"><input class="en-in" dir="ltr" placeholder="${esc(L('بالإنجليزي','English'))}" aria-label="${esc(L('اسم المنطقة بالإنجليزي','Area name in English'))}"><button class="btn btn-ghost btn-sm" data-act="delarea" data-val="${row.dataset.row}">${esc(L('احذف','Remove'))}</button>`;
+      row.innerHTML=areaRowHTML('','','','',row.dataset.row).replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'');
       box.appendChild(row);
       const first=row.querySelector('.ar-in'); if(first) first.focus();
       return; }
@@ -5701,6 +5848,9 @@ function handleAct(act,val){
     }
     case 'saveSettings': {
       const code=($('#curCode')||{}).value, sec=($('#secCode')||{}).value;
+      /* a second currency equal to the base is a rate of 1 pretending to be a conversion: refuse it
+         instead of storing a number the customer would read as a real dollar price */
+      if(sec&&sec===code){toast(L('العملة التانية لازم تكون غير العملة الأساسية — ما حفظنا شي','The second currency must be different from the base currency — nothing was saved'));return}
       const _rEl=$('#secRate');
       const typedRate=Number(_rEl&&_rEl.value)||0;
       const rate=(_rEl&&_rEl.getAttribute('data-inverted')==='1'&&typedRate)?(1/typedRate):typedRate;
@@ -5930,6 +6080,13 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='itemNote'&&S.sheet)S.sheet.note=e.target.value;
   if(e.target.dataset&&e.target.dataset.price)markDirty();
+  /* the row says which of its two numbers is the restaurant's and which is the global fallback */
+  if(e.target.classList&&(e.target.classList.contains('fee-in')||e.target.classList.contains('min-in'))){
+    const row=e.target.closest('.area-row');
+    if(row){ const n=row.querySelector('.row-note');
+      if(n){ const f=(row.querySelector('.fee-in')||{}).value||'', mn=(row.querySelector('.min-in')||{}).value||'';
+        n.textContent=areaRowNote(f,mn); } }
+  }
 });
 window.addEventListener('beforeunload',e=>{
   if(S.view==='admin'&&dirtyCount()){e.preventDefault();e.returnValue=''}
