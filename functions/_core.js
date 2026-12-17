@@ -1037,6 +1037,8 @@ async function handle(req, env){
     /* a basket that drops under the minimum is refused here, not only in the cart:
        the customer may have edited it in another tab, or removed the last item after the page loaded */
     /* the minimum is the restaurant's basket rule either way; a pickup order just has no fee */
+    /* nothing is delivered on a pickup order: the area row cannot add a fee back on */
+    if (pickup) fee = 0;
     if (areaMin > 0 && sub < areaMin) return J({error:'min', min:areaMin, subtotal:sub}, 409, req);
     sub = money(sub, dp);
     /* the same function the checkout preview used, so both agree to the cent */
@@ -1134,7 +1136,9 @@ async function handle(req, env){
   if (om && m === 'GET'){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
-    const r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first();
+    let r;
+    try { r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
+    catch(e){ r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
     { const u=unpackLines(r.lines); r.lines=u.lines; r.snap=u.snap }
