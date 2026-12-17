@@ -2172,9 +2172,11 @@ function answerQuestion(raw){
   if(list.length===1){
     const it=list[0], d=desc(it);
     let tail='';
-    const askSpice=/حار|حر|سبايسي|spicy|heat/.test(asked);
+    /* the spice words have to be their own words: "بحريات" is an allergen question, not "حر" */
+    const askSpice=/(^| )(حار|حاره|حارة|حر|سبايسي|spicy|heat)( |$)/.test(' '+asked+' ');
     const askAlg=ALG_WORDS.find(w=>asked.includes(anorm(w[1]))||asked.includes(anorm(w[2]))||(w[6]||[]).some(x=>x&&asked.includes(anorm(x))));
-    if(askSpice&&it.spice){
+    /* a declared allergen is answered as an allergen, even if the dish is also described as hot */
+    if(askSpice&&it.spice&&!askAlg){
       tail=L(it.spice==='hot'?' — المطعم بيوصف هالطبق حار.':(it.spice==='mild'?' — المطعم بيوصفه حار شوي، مو كتير.':' — المطعم ما بيوصفه حار.'),
              it.spice==='hot'?' — the restaurant describes this dish as hot.':(it.spice==='mild'?' — the restaurant describes it as mildly hot.':' — the restaurant does not describe it as hot.'));
     }else if(askAlg){
