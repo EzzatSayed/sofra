@@ -1773,10 +1773,8 @@ function dishesIn(raw){
 /* what the customer asked about, answered from the menu's own words, never invented */
 function answerQuestion(raw){
   const m=S.menu, named=dishNamedIn(raw), list=named.length?named:dishesIn(raw);
-  if(!named.length){
-    const cands=matchDishes(raw);
-    if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return true}
-  }
+  { const cands=matchDishes(raw);
+    if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return true} }
   const desc=it=>String(S.lang==='ar'?(it.desc_ar||''):(it.desc_en||it.desc_fr||'')).trim();
   const sold=it=>it.available===false?L(' — خلص اليوم',' — sold out today'):'';
   const asked=anorm(raw);
@@ -2120,6 +2118,9 @@ const AI={
     /* ---- a single dish ---- */
     if(mayOrder&&dish){
       if(dish.available===false){say(L(`${esc(nameOf(dish))} خلص اليوم. بتحب تشوف الأقسام؟`,`${esc(nameOf(dish))} is sold out today. Want to see the categories?`),cats);return}
+      /* two dishes fit the words equally well: ask which, never guess */
+      { const cands=matchDishes(body);
+        if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return} }
       const qq=q||1, cn=cleanNote(note,dish);
       /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
       const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
