@@ -1966,8 +1966,10 @@ const AI={
       return n.includes(s);
     });
     const md=modsIn(raw), body=md.rest||raw, note=md.mods.join(' · ');
+    /* an address is not a dish: no dish matching on a street, a building or a flat number */
+    const addrish=has('شارع','بنايه','بناية','مبنى','عماره','عمارة','طابق','فيلا','شقه','شقة','رقم','street','building','floor','flat','apartment','villa');
     const q=qtyIn(body);
-    const dish=matchDish(body);
+    const dish=addrish?null:matchDish(body);
     const last=(S.aiLast&&byId(S.aiLast))||null;
     const target=dish||last;
     const cats=m.categories.map(c=>({label:catName(c),act:'cat:'+c.id}));
@@ -2044,7 +2046,7 @@ const AI={
       api('/orders/'+encodeURIComponent(lo.id)+'?tok='+encodeURIComponent(lo.tok||''),{auth:false}).then(r=>{
         const o=r&&r.data&&r.data.order;
         if(!o){say(L('ما لقيت هالطلب — جرّب رابط المتابعة.','I could not find that order — try the tracking link.'));return}
-        const link=location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+        const link=location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+'&t='+encodeURIComponent(lo.tok||'');
         pushBot(L(`طلبك #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">${L('تابع طلبك','Track your order')}</a></div>`,
                   `Order #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">Track your order</a></div>`),aiChips());
         renderChat();
@@ -2156,7 +2158,7 @@ const AI={
       if(!S.cart.length){say(L('سلتك فاضية. بتحب نبلش من المنيو؟','Your cart is empty. Shall we start from the menu?'),cats);return}
       say(L('هيدا طلبك:','This is your order:'),aiChips());return
     }
-    if(has('خلص','خلصنا','تم','كفى','بس هيك','checkout','اطلب','حط الطلب','place order','confirm','that is all','done')){
+    if(has('خلص','خلصنا','تم','كفى','بس هيك','checkout','اطلب','حط الطلب','place order','confirm','that is all','done','اتمم','كمل','خلص الطلب','بدي ادفع','كيف بطلب','بدي اطلب')){
       if(S.cart.length){ if(needWelcome()){startCollect();return} openCheckout();return}
       say(L('سلتك فاضية بعد. شو بتحب تطلب؟','Your cart is still empty. What would you like?'),cats);return
     }
@@ -3041,8 +3043,15 @@ async function placeOrder(){
 const DIAL={AE:'971',LB:'961',SA:'966',QA:'974',KW:'965',BH:'973',OM:'968',JO:'962',EG:'20',IQ:'964',TR:'90',FR:'33',GB:'44',US:'1',CA:'1'};
 const CNAME={AE:['إماراتي','UAE'],LB:['لبناني','Lebanese'],SA:['سعودي','Saudi'],QA:['قطري','Qatari'],KW:['كويتي','Kuwaiti'],BH:['بحريني','Bahraini'],OM:['عماني','Omani'],JO:['أردني','Jordanian'],EG:['مصري','Egyptian'],IQ:['عراقي','Iraqi'],TR:['تركي','Turkish'],FR:['فرنسي','French'],GB:['بريطاني','British'],US:['أميركي','US'],CA:['كندي','Canadian']};
 function M0country(){return String((S.menu&&S.menu.country)||'').toUpperCase()}
+function normPhone(v){
+  const AR='٠١٢٣٤٥٦٧٨٩', FA='۰۱۲۳۴۵۶۷۸۹';
+  let d=String(v||'').replace(/[٠-٩]/g,c=>String(AR.indexOf(c))).replace(/[۰-۹]/g,c=>String(FA.indexOf(c)));
+  d=d.replace(/[^0-9+]/g,'').replace(/^\+00/,'+').replace(/^00/,'+');
+  if(d.charAt(0)==='+')d=d.slice(1);
+  return d;
+}
 function phoneOkFor(phone,country){
-  const d=String(phone||'').replace(/\D/g,'');
+  const d=normPhone(phone);
   if(d.length<7)return false;
   const dial=DIAL[country];
   if(!dial)return d.length>=7;
@@ -3183,7 +3192,9 @@ function copyTrack(explicit){
   try{ navigator.clipboard.writeText(u).then(()=>toast(L('انسخ الرابط','Link copied')),fallback) }catch(e){ fallback() }
 }
 function trackUrl(o){
-  return location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+  let tok=(o&&o.tok)||'';
+  if(!tok){ const lo=LS.get(keyOf('lastorder'),null); if(lo&&lo.id===o.id)tok=lo.tok||'' }
+  return location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(tok?'&t='+encodeURIComponent(tok):'');
 }
 function renderTrack(){
   const host=$('#track'); if(!host)return;
