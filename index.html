@@ -804,6 +804,12 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .gate-home{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:999px;line-height:1}
 .gate-home:hover{color:var(--ink)}
 
+/* the plus adds in place: the card shows how many of this dish are in the cart */
+.dish{position:relative}
+.dish-qty{display:none;position:absolute;inset-inline-end:10px;top:10px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brand);color:#fff;font-size:12px;font-weight:800;align-items:center;justify-content:center;line-height:1}
+.dish-qty.on{display:inline-flex}
+.add-btn.added{background:var(--ok);color:#fff;border-color:var(--ok)}
+
 </style>
 </head>
 <body>
@@ -1319,6 +1325,7 @@ const nameOf=it=>S.lang==='ar'?it.ar:(it.en||it.fr||it.ar);
 const catName=c=>S.lang==='ar'?(c.ar||c.name_ar||c.en||c.name_en||''):(c.en||c.name_en||c.fr||c.ar||c.name_ar||'');
 const modsFor=it=>{const c=S.menu.categories.find(c=>c.id===it.cat)||{};
   return {ar:(it.mods_ar||c.mods_ar||[]),en:(it.mods_en||it.mods_fr||c.mods_en||c.mods_fr||[])};};
+const hasMods=it=>{const m=modsFor(it);return (m.ar&&m.ar.length)||(m.en&&m.en.length)};
 
 
 /* ---------- item modifications: one instruction per thing ---------- */
@@ -1910,7 +1917,7 @@ function dishCard(it){
       <div class="dish-desc">${esc(S.lang==='ar'?it.desc_ar:(it.desc_en||it.desc_fr||''))}</div>
       <div class="dish-foot">
         <div><div class="price">${priceBase(it.price,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
-        ${it.available?`<button class="add-btn" data-act="item" data-val="${it.id}" aria-label="${t('add')}">+</button>`
+        ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}">+</button>`
                       :`<span class="sm muted" style="margin-inline-start:auto">${t('unavailable')}</span>`}
       </div>
     </div>
@@ -1971,8 +1978,13 @@ function renderChat(){
   $$('.chat-chips').forEach(c=>{c.innerHTML=S.chips.map(x=>`<button class="chip chip-soft" data-act="${x.act}" data-val="${x.val||''}">${esc(x.label)}</button>`).join('')});
 }
 function pubUrl(){return (location.origin+location.pathname).replace(/index\.html$/,'')+'?r='+S.slug}
+function refreshCardQtys(){
+  const map={}; (S.cart||[]).forEach(l=>{map[l.id]=(map[l.id]||0)+l.qty});
+  $$('.dish').forEach(d=>{const b=d.querySelector('.dish-qty');if(!b)return;const q=map[d.dataset.val]||0;b.textContent=q?String(q):'';b.classList.toggle('on',q>0)});
+}
 function updateCartBar(){
   if(!S.menu)return;
+  refreshCardQtys();
   document.querySelectorAll('.cartbar').forEach(bar=>{
     bar.style.display=(cartCount()&&!S.track)?'':'none';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
@@ -3889,6 +3901,16 @@ function handleAct(act,val){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
     case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
+    case 'quickadd': {
+      const it=byId(val); if(!it)return;
+      if(it.available===false){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
+      addToCart(it.id,1,'');
+      updateCartBar();
+      const b=document.querySelector('.add-btn[data-val="'+it.id+'"]');
+      if(b){ if(!b.dataset.label)b.dataset.label=b.innerHTML; b.classList.add('added'); b.innerHTML='✓';
+        clearTimeout(S.qaT); S.qaT=setTimeout(()=>{const b2=document.querySelector('.add-btn[data-val="'+it.id+'"]');if(b2&&b2.dataset.label){b2.classList.remove('added');b2.innerHTML=b2.dataset.label}},900) }
+      return;
+    }
     case 'noop': toast(t('unavailable')); return;
     case 'mod': {
       if(!S.sheet)return;
