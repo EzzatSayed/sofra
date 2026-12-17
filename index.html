@@ -174,7 +174,7 @@ a{color:inherit;text-decoration:none}
   width:104px;height:104px;border-radius:16px;overflow:hidden;background:#eee5d8;
   background-image:var(--sprite);background-size:600% 700%;
   background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%);
-  flex:none;
+  flex:none;contain:paint;
 }
 .dish-body{display:flex;flex-direction:column;justify-content:center;min-width:0}
 .dish-name{font-weight:800;font-size:15px;letter-spacing:-.01em}
@@ -265,7 +265,7 @@ a{color:inherit;text-decoration:none}
 /* ---------- sheet ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
 @media (min-width:1024px){.sheet-wrap{align-items:center}}
-.sheet-veil{position:absolute;inset:0;background:rgba(24,17,12,.5);backdrop-filter:blur(3px);animation:fade .2s ease both}
+.sheet-veil{position:absolute;inset:0;background:rgba(24,17,12,.58);animation:fade .2s ease both}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .sheet{
   position:relative;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;
