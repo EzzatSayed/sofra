@@ -660,12 +660,43 @@ async function handle(req, env){
     let staff = null;
     try { staff = await authStaff(db, req); } catch(e){}
     if (!staff || staff.rest !== rest){ delete menu.coupons; }
+    let tapReady = false, tapMode = null;
+    try{ const pr = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
+      tapReady = !!(pr && pr.key_id && pr.secret); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
     let fees = {}, hours = [];
     try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
       (fr.results||[]).forEach(x=>{ fees[x.area]={fee:Number(x.fee)||0,min:Number(x.min)||0} }); }catch(e){}
     try{ const hr = await db.prepare('SELECT dow,open,close,closed FROM hours WHERE rest=? ORDER BY dow').bind(rest).all();
       hours = hr.results||[]; }catch(e){}
-    return J({menu, at: r.at, money, fees, hours}, 200, req);
+    return J({menu, at: r.at, money, fees, hours, provider:{tap:tapReady, tapMode}}, 200, req);
+  }
+  if (p === '/payprovider' && (m === 'PUT' || m === 'GET' || m === 'POST')){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    if (m === 'GET'){
+      const r = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+      return J({provider:'tap', mode:r?(r.mode||'test'):'test', keyId:r?(r.key_id||''):'', hasKey:!!(r&&r.key_id), hasSecret:!!(r&&r.secret)}, 200, req);
+    }
+    const b = await req.json().catch(()=>null) || {};
+    if (m === 'PUT'){
+      const mode = (b.mode === 'live') ? 'live' : 'test';
+      const keyId = String(b.keyId||'').trim().slice(0,120);
+      const secret = String(b.secretKey||'').trim().slice(0,200);
+      if (!keyId || !secret) return J({error:'keys'}, 400, req);
+      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,secret,at) VALUES(?, 'tap', ?, ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, secret=excluded.secret, at=excluded.at")
+        .bind(s.rest, mode, keyId, secret, Date.now()).run();
+      return J({ok:true, provider:'tap', mode, hasKey:true}, 200, req);
+    }
+    const r = await db.prepare("SELECT mode,key_id,secret FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+    if (!r || !r.key_id || !r.secret) return J({ok:false, why:'nokey'}, 200, req);
+    const url = (r.mode === 'live') ? 'https://api.tap.company/v2/business/' : 'https://api-sandbox.tap.company/v2/business/';
+    try{
+      const resp = await fetch(url, {method:'GET', headers:{authorization:'Bearer '+r.secret, accept:'application/json'}});
+      const txt = await resp.text();
+      return J({ok: resp.status >= 200 && resp.status < 300, status: resp.status, mode: r.mode, sample: String(txt).slice(0,200)}, 200, req);
+    }catch(e){
+      return J({ok:false, why:'network', mode:r.mode}, 200, req);
+    }
   }
   if (p === '/hours' && m === 'PUT'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
