@@ -1445,6 +1445,11 @@ async function publishOrder(order){
   }
   order.id=r.data.id; order.tok=r.data.tok; order.no=String(r.data.no);
   order.at=r.data.at; order.total=r.data.total; order.status='new';
+  /* the tracking page prints the fee the server charged, never the page's own stale one: a basket
+     priced before the owner changed an area fee would otherwise show lines that do not add up */
+  if(r.data.sub!=null)order.subtotal=Number(r.data.sub);
+  if(r.data.fee!=null)order.fee=Number(r.data.fee);
+  if(r.data.discount!=null)order.discount=Number(r.data.discount);
   order.pay=r.data.pay||order.pay||'cash'; order.paid=!!r.data.paid;
   return order;
 }
@@ -2364,7 +2369,7 @@ const AI={
     }
     if(has('توصيل','دليفري','delivery','deliver','رسوم','بتوصلو','توصلو','منوصل','بتوصل','reach','delivering')){
       const z=zoneAsk(raw);
-      if(z&&!z.ok){say(L(`للأسف ما منوصل لـ${esc(z.area)}. منوصل لـ: ${esc(zoneList().join('، '))}.`,'Sorry, we do not reach there. We deliver to: '+esc(zoneList().join(', '))+'.'));return}
+      if(z&&!z.ok){say(L(`للأسف ما منوصل ${liAr(esc(z.area))}. منوصل لـ: ${esc(zoneList().join('، '))}.`,'Sorry, we do not reach there. We deliver to: '+esc(zoneList().join(', '))+'.'));return}
       if(has('وين','بتوصلو','توصلو','مناطق','where','areas','which areas')){
         say(L(`منوصل لـ: ${esc(zoneList().join('، '))}. ${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
               `We deliver to: ${esc(zoneList().join(', '))}. ${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
@@ -2758,9 +2763,16 @@ function feeShort(){
   if(areaFeesExist())return L('حسب المنطقة','depends on the area');
   return feeText(S.menu);
 }
+/* Arabic: the preposition fuses with the article - ل + البرشاء = للبرشاء, and a name without the
+   article takes a plain ل. Writing "لـ" in front of the name reads wrong for most area names. */
+function liAr(name){
+  const s=String(name==null?'':name).trim();
+  if(!s)return '';
+  return s.slice(0,2)==='ال' ? 'لل'+s.slice(2) : 'ل'+s;
+}
 function feeAnswer(){
   const m=S.menu, a=custAreaNow();
-  if(a)return L('رسوم التوصيل لـ'+esc(a)+' '+feeTextFor(a,m)+'.','Delivery to '+esc(a)+' is '+feeTextFor(a,m)+'.');
+  if(a)return L('رسوم التوصيل '+liAr(esc(a))+' '+feeTextFor(a,m)+'.','Delivery to '+esc(a)+' is '+feeTextFor(a,m)+'.');
   if(areaFeesExist())return L('رسوم التوصيل بتختلف حسب المنطقة — اختار منطقتك بالشيك أوت وبقولك الرقم.','The delivery fee depends on your area — pick your area at checkout and I will tell you the number.');
   return L('رسوم التوصيل '+feeText(m)+'.','Delivery is '+feeText(m)+'.');
 }
@@ -6243,21 +6255,36 @@ async function applyMenuUpdate(){
   if(!r.ok||!r.data||!r.data.menu)return;
   const next=r.data.menu;
   if(r.data.at&&(!next.at||r.data.at>next.at))next.at=r.data.at;
-  if(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at)return;
-  S.menu=next;
-  if(S.menu.delivery&&S.menu.delivery.min==null)S.menu.delivery.min=0;   /* the owner's minimum, when he sets one */
-  const dropped=sanitizeCart();
+  /* the same reply carries the area fees, the hours and the provider flags, and none of them live
+     in the menu JSON: an open page has to charge what the owner just set, not what it read on load.
+     A fee-only change must not be skipped because the menu itself has not moved. */
+  const fees=r.data.fees||{};
+  const feesChanged=JSON.stringify(fees)!==JSON.stringify(S.fees||{});
+  const menuChanged=!(S.menu&&next.at&&S.menu.at&&next.at<=S.menu.at);
+  if(!menuChanged&&!feesChanged)return;
+  S.fees=fees;
+  if(Array.isArray(r.data.hours))S.hours=r.data.hours;
+  if(r.data.provider)S.provider=r.data.provider;
+  let dropped=[];
+  if(menuChanged){
+    S.menu=next;
+    if(S.menu.delivery&&S.menu.delivery.min==null)S.menu.delivery.min=0;   /* the owner's minimum, when he sets one */
+    dropped=sanitizeCart();
+    if(S.sheet&&(!byId(S.sheet.item)||byId(S.sheet.item).available===false)){
+      S.sheet=null; const h=$('#sheet'); if(h)h.innerHTML='';
+      toast(L('الصنف اللي كنت عم تشوفه تغيّر','The dish you were looking at changed'));
+    }
+  }
+  /* every surface that prints a number is rebuilt from the fresh fee: the checkout, the cart sheet,
+     the cart bar and the page's own delivery pill */
   if(S.checkout){
     if(!S.cart.length){closeCheckout()}
     else renderCheckout();
   }
-  if(S.sheet&&(!byId(S.sheet.item)||byId(S.sheet.item).available===false)){
-    S.sheet=null; const h=$('#sheet'); if(h)h.innerHTML='';
-    toast(L('الصنف اللي كنت عم تشوفه تغيّر','The dish you were looking at changed'));
-  }
   renderPublic();
+  if($('#sheet .cart-sheet'))renderCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
-  else toast(L('المنيو تحدّث','The menu was updated'));
+  else if(menuChanged)toast(L('المنيو تحدّث','The menu was updated'));
 }
 function subscribeMenuLive(){
   if(S.menuTimer)clearInterval(S.menuTimer);
