@@ -830,7 +830,7 @@ async function handle(req, env){
       }
       try{
         const cur = (menu.currency&&menu.currency.code)||'USD';
-        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
                 String(b.area||'').slice(0,80), String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
                 JSON.stringify(lines), total, cur, pay, 0, coupon, discount,
