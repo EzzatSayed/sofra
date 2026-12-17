@@ -1256,6 +1256,14 @@ function chunkBytes(str,max){
   for(const ch of str){const b=enc.encode(ch).length;if(len+b>max){out.push(cur);cur='';len=0}cur+=ch;len+=b}
   if(cur)out.push(cur);return out;
 }
+/* "12:52" means today at 12:52 in the restaurant's own clock */
+function slotStamp(hhmm){
+  try{
+    const p=String(hhmm||'').split(':'), d=new Date();
+    d.setHours(Number(p[0])||0,Number(p[1])||0,0,0);
+    return d.getTime();
+  }catch(e){return 0}
+}
 async function publishOrder(order){
   const r=await api('/orders',{method:'POST',auth:false,body:{
     rest:S.slug,
@@ -1263,6 +1271,8 @@ async function publishOrder(order){
     addr:[order.customer.building,order.customer.street].filter(Boolean).join('، '),
     notes:[(order.when&&order.when!=='asap')?('⏱ '+order.when):'⏱ ASAP', order.customer.note||''].filter(Boolean).join(' · '),
     pay:order.pay||'cash',
+    when_at:(order.when&&order.when!=='asap')?slotStamp(order.when):0,
+    when_asap:!(order.when&&order.when!=='asap'),
     coupon:order.coupon||'',
     lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
   }});
@@ -2376,10 +2386,17 @@ async function applyCoupon(){
   updateCartBar();
   renderCheckout();
 }
-function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=m.delivery&&m.delivery.fee;const fee=(sub>0&&f!=null)?f:0;
+function custAreaNow(){const c=S.checkout&&S.checkout.customer;return (c&&c.area)||((LS.get(keyOf('cust'),{})||{}).area)||''}
+function areaFee(){
+  const m=S.menu, a=custAreaNow();
+  const row=(S.fees&&S.fees[a])||null;
+  if(row)return row.fee;
+  return (m&&m.delivery)?m.delivery.fee:null;
+}
+function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();const fee=(sub>0&&f!=null)?f:0;
   const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
-function feeText(m){const f=m.delivery&&m.delivery.fee;return priceBase((f==null||f==='')?0:f,m,S.lang)}
+function feeText(m){const f=areaFee();return priceBase((f==null||f==='')?0:f,m,S.lang)}
 
 
 /* ---------- digits: the Arabic interface uses Arabic-Indic numerals everywhere ---------- */
@@ -5350,6 +5367,8 @@ async function loadMenuFor(entry){
   const local=LS.get(keyOf('menu'),null);
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
   if(r.ok&&r.data&&r.data.money)S.money=r.data.money;
+  /* the area fees and the hours come from the same reply the menu does, so the page cannot disagree */
+  if(r.ok&&r.data){ S.fees=r.data.fees||{}; S.hours=r.data.hours||[] }
   const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
   if(remote&&r.data.at&&(!remote.at||r.data.at>remote.at))remote.at=r.data.at;
   if(remote)LS.set(keyOf('menu'),remote);
