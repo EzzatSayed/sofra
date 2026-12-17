@@ -2457,7 +2457,7 @@ function chatHTML(){
     <div class="chat-head">
       ${document.body.classList.contains('sheet-on')?`<button class="chat-back" data-act="closesheet">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>`:''}
       <div class="avatar">${ICON("chat",17)}</div>
-      <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</div>
+      <div class="col"><div class="b sm">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar))}</div>
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" data-act="lang" title="AR/EN">${S.lang==='ar'?'EN':'ع'}</button>
@@ -2595,7 +2595,7 @@ function renderPublic(){
     <button class="topback" data-act="goback">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>
     ${brandMark(m)}
     <div class="col" style="min-width:0">
-      <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
+      <div class="brand-name">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
       <div class="brand-sub">${esc(S.lang==='ar'?m.area_ar:(m.area_en||m.area_fr))}</div>
     </div>
     <div class="spacer"></div>
@@ -2604,7 +2604,7 @@ function renderPublic(){
 
   <header class="hero"><div class="hero-img"></div><div class="hero-veil"></div>
     <div class="wrap hero-in">
-      <h1>${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</h1>
+      <h1>${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</h1>
       <p class="tag">${esc(S.lang==='ar'?m.tagline_ar:(m.tagline_en||m.tagline_fr))}</p>
       <div class="hero-meta">
         <span class="pill ${openNow?'pill-open':'pill-closed'}"><span class="dot"></span>${openNow?t('open'):t('closed')}</span>
@@ -2927,7 +2927,7 @@ function paySheetHTML(o){
       <h3>${L('حوّل المبلغ','Send the amount')}</h3>
       <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. حوّل المبلغ على رقم المحفظة تحت، والمطعم بيعلم الطلب مدفوع لما توصله الفلوس.','Your order is placed. Send the amount to the number below; the restaurant marks it paid when the money arrives.')}</div>
       <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
-        <div class="row-between"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</span></div>
+        <div class="row-between"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar))}</span></div>
         <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Amount')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
         <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('رقم المحفظة','Number')}</span><span class="b" dir="ltr" style="font-size:17px">${esc(num)}</span></div>
       </div>
@@ -2941,7 +2941,7 @@ function paySheetHTML(o){
       <div class="sm muted" style="margin-top:6px">${L('طلبك انسجل عند المطعم. اضغط لتكمّل الدفع على صفحة المطعم.','Your order is placed. Tap to pay on the restaurant page.')}</div>
       <div class="card" style="margin-top:12px;background:#fbf6ee;box-shadow:none">
         <div class="row-between"><span class="sm muted">${L('رقم الطلب','No.')}</span><span class="b">#${esc(String(o.no||''))}</span></div>
-        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))}</span></div>
+        <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المطعم','Restaurant')}</span><span class="b">${esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar))}</span></div>
         <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('المبلغ','Amount')}</span><span class="b">${priceBase(o.total,S.menu,S.lang)} (${esc((S.menu.currency&&S.menu.currency.code)||'')})</span></div>
         <div class="row-between" style="margin-top:6px"><span class="sm muted">${L('عبر','Via')}</span><span class="b">${esc(c.label||L('صفحة دفع المطعم','Restaurant page'))}</span></div>
       </div>
@@ -3301,7 +3301,7 @@ async function bootAdmin(){
 }
 function renderGate(){
   const mode=S.gateMode||'code';
-  const nm=esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr));
+  const nm=esc(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar));
   const tabs=[['code',L('رمز الدخول','Access code')],['ownerpw',L('كلمة السر','Password')],['user',L('اسم مستخدم','Username')]];
   const seg=`<div class="gate-seg" role="tablist" aria-label="${L('طريقة الدخول','Sign-in method')}">${tabs.map(t2=>`<button type="button" role="tab" aria-selected="${mode===t2[0]?'true':'false'}" class="gate-tab ${mode===t2[0]?'on':''}" data-act="gatemode" data-val="${t2[0]}">${t2[1]}</button>`).join('')}</div>`;
   const body = mode==='code'
@@ -3850,7 +3850,7 @@ function ticketHTML(o){
   const stamp=`${tzDate(o.at)} · ${tzClock(o.at)}`;
   return `<div class="ticket-wrap"><div class="ticket-veil" data-act="closeticket"></div>
     <div class="ticket-paper" role="document">
-      <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
+      <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
       <div class="tk-rule"></div>
       <div class="tk-row"><span class="tk-no">#${esc(dailyNo(o))}</span><span class="tk-time">${esc(stamp)}</span></div>
       <div class="tk-rule"></div>
@@ -3881,7 +3881,7 @@ function renderAdmin(){
   $('#app').innerHTML=`<div class="dash">
     <aside class="side">
       <div class="row">${brandMark(m)}
-        <div class="col" style="gap:0"><div class="b sm">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_fr))}</div>
+        <div class="col" style="gap:0"><div class="b sm">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
         <div class="tiny" style="color:#a9998a">${own?t('owner'):t('cashier')}</div></div></div>
       <nav class="side-nav">
         ${tabs.map(x=>`<button class="side-link ${S.tab===x[0]?'on':''}" data-act="tab" data-val="${x[0]}">${ICON(NIC[x[0]])} ${x[1]}${x[0]==='notifs'&&unread?`<span class="cnt">${unread}</span>`:''}</button>`).join('')}
@@ -5339,7 +5339,7 @@ function applySprite(){
   }catch(e){}
 }
 function renderShell(entry){
-  const name=(S.lang==='ar'?entry.name_ar:(entry.name_en||entry.name_fr))||'';
+  const name=(S.lang==='ar'?entry.name_ar:(entry.name_en||entry.name_ar))||'';
   document.querySelector('#app').innerHTML=`<div class="topbar"><div class="wrap topbar-in">
       <div class="brandmark sk-mark"></div>
       <div class="col" style="min-width:0;flex:1"><div class="sk-line w40"></div><div class="sk-line w25"></div></div>
@@ -5380,9 +5380,9 @@ async function boot(){
   S.orders=LS.get(keyOf('orders'),[]);
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
-  document.title=(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr))+' · Sofra';
+  document.title=(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar))+' · Sofra';
   const og=(p,v)=>{let e=document.querySelector('meta[property="'+p+'"]');if(!e){e=document.createElement('meta');e.setAttribute('property',p);document.head.appendChild(e)}e.setAttribute('content',v)};
-  og('og:title',(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_fr)));
+  og('og:title',(S.lang==='ar'?S.menu.name_ar:(S.menu.name_en||S.menu.name_ar)));
   og('og:description',(S.lang==='ar'?S.menu.tagline_ar:(S.menu.tagline_en||S.menu.tagline_fr)));
   og('og:type','website');
   let d=document.createElement('meta');d.name='description';d.content=(S.lang==='ar'?S.menu.tagline_ar:(S.menu.tagline_en||S.menu.tagline_fr));document.head.appendChild(d);
