@@ -858,24 +858,28 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .site-gate .gate-hint{margin-top:12px;margin-bottom:0}
 
 /* ---------- the assistant has its own room ----------
-   the site is warm cream and terracotta; the assistant is cool indigo. colours only:
-   same typography, same radii, same spacing. */
-:root{--pt:#1d2550;--pt-2:#2a3468;--pt-bub:#46519a;--pt-soft:#e7ebf8;--pt-line:#dde2ef;--pt-surface:#f2f4fb;--pt-ink:#1c2140}
-.chat{background:#fbfcff;border-color:var(--pt-line)}
-.chat-head{background:linear-gradient(180deg,#2a3468,#1d2550);border-bottom-color:#1a2148}
-.chat-head .b,.chat-head .sm,.chat-head .tiny,.chat-head h3,.chat-head strong{color:#eef1fb}
-.chat-head .muted{color:#a9b2d6}
-.avatar{background:linear-gradient(140deg,#46519a,#1d2550)}
+   the room is the restaurant's own colour, darkened: header and launcher at about 20%
+   lightness of its accent, the customer's bubble at about 35%, the surface a very light
+   tint of the same hue, bot bubbles near-white with a tinted edge. Same typography, same
+   radii, same spacing. The values are set per restaurant by assistantPalette(); these are
+   the fallback used before the menu arrives. */
+:root{--pt:#3a2a22;--pt-2:#4a362b;--pt-bub:#7a4a2f;--pt-soft:#f3ece6;--pt-line:#e7dcd2;--pt-surface:#faf6f2;--pt-ink:#241a14;--pt-rgb:58,42,34}
+.chat{background:var(--pt-surface);border-color:var(--pt-line)}
+.chat-head{background:linear-gradient(180deg,var(--pt-2),var(--pt));border-bottom-color:var(--pt)}
+.chat-head .b,.chat-head .sm,.chat-head .tiny,.chat-head h3,.chat-head strong{color:#fdfaf7}
+.chat-head .muted{color:rgba(255,255,255,.72)}
+.chat-head .chat-back{color:rgba(255,255,255,.88)}
+.avatar{background:linear-gradient(140deg,var(--pt-bub),var(--pt))}
 .chat-body{background:
-  radial-gradient(circle at 90% 0,rgba(42,52,104,.07),transparent 45%),
-  radial-gradient(circle at 0 100%,rgba(29,37,80,.05),transparent 40%),var(--pt-surface)}
-.bot .bubble{background:#eef1fb;border:1px solid var(--pt-line);color:var(--pt-ink)}
+  radial-gradient(circle at 90% 0,rgba(var(--pt-rgb),.07),transparent 45%),
+  radial-gradient(circle at 0 100%,rgba(var(--pt-rgb),.05),transparent 40%),var(--pt-surface)}
+.bot .bubble{background:#fff;border:1px solid var(--pt-line);color:var(--pt-ink)}
 .user .bubble{background:var(--pt-bub);color:#fff}
-.chat-input{background:#fbfcff;border-top-color:var(--pt-line)}
-.chat-input input{background:#eef1fb;border-color:var(--pt-line)}
-.chat-input input:focus{border-color:#a9b2d6;background:#fff}
+.chat-input{background:var(--pt-surface);border-top-color:var(--pt-line)}
+.chat-input input{background:#fff;border-color:var(--pt-line)}
+.chat-input input:focus{border-color:var(--pt-bub);background:#fff}
 .send,.chat-send,.fab{background:var(--pt)}
-.chip-soft{background:var(--pt-soft);color:#26305f;border-color:var(--pt-line)}
+.chip-soft{background:var(--pt-soft);color:var(--pt-ink);border-color:var(--pt-line)}
 .mini,.order-card-in-chat{border-color:var(--pt-line)}
 .oc-total{border-top-color:var(--pt-line)}
 
@@ -1603,6 +1607,58 @@ function say(html,chips){
   renderChat();
   if(typeof updateCartBar==='function')updateCartBar();
 }
+/* ---------- the assistant's palette comes from the restaurant's own accent ----------
+   darken the accent rather than pick a colour: header and launcher about 20% lightness of
+   its hue, the customer's bubble about 35%, the surface a very light tint of the same hue.
+   An accent too pale or too grey to darken reads muddy, so it falls back to one deep neutral. */
+const PT_NEUTRAL={pt:'#22262b',pt2:'#2b3037',bub:'#4a515c',soft:'#eceef1',line:'#dfe2e7',surface:'#f7f8f9',ink:'#1b1f24',rgb:'34,38,43'};
+function hexRgb(hex){
+  let s=String(hex||'').trim().replace('#','');
+  if(s.length===3)s=s.split('').map(c=>c+c).join('');
+  if(!/^[0-9a-f]{6}$/i.test(s))return null;
+  return [parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16)];
+}
+function rgbHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+  let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r)h=((g-b)/d+(g<b?6:0));else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60}
+  return {h,s,l};
+}
+function hslRgbStr(h,s,l){
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs(((h/60)%2)-1)), m=l-c/2;
+  let r=0,g=0,b=0;
+  if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}
+  else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
+  return [r,g,b].map(v=>Math.round((v+m)*255)).join(',');
+}
+function ptCss(h,s,l){return `hsl(${Math.round(h)} ${Math.round(s*100)}% ${Math.round(l*100)}%)`}
+function assistantPalette(accentOverride){
+  const css=getComputedStyle(document.documentElement);
+  const accent=accentOverride||(S.menu&&S.menu.accent)||css.getPropertyValue('--brand').trim()||'#b4472a';
+  const rgb=hexRgb(accent);
+  let p=PT_NEUTRAL;
+  if(rgb){
+    const c=rgbHsl(rgb[0],rgb[1],rgb[2]);
+    if(c.l<=0.72&&c.s>=0.10){
+      const sat=Math.max(0.20,Math.min(0.55,c.s));   /* keep some saturation: the brand, not brown */
+      p={pt:ptCss(c.h,sat,0.20),pt2:ptCss(c.h,sat,0.26),
+         bub:ptCss(c.h,Math.min(0.62,sat*1.1),0.35),
+         soft:ptCss(c.h,Math.min(0.45,sat*0.85),0.94),
+         line:ptCss(c.h,Math.min(0.40,sat*0.70),0.88),
+         surface:ptCss(c.h,Math.min(0.30,sat*0.50),0.975),
+         ink:ptCss(c.h,Math.min(0.40,sat*0.80),0.16),
+         rgb:hslRgbStr(c.h,sat,0.20)};
+    }
+  }
+  const root=document.documentElement.style;
+  root.setProperty('--pt',p.pt);root.setProperty('--pt-2',p.pt2);root.setProperty('--pt-bub',p.bub);
+  root.setProperty('--pt-soft',p.soft);root.setProperty('--pt-line',p.line);
+  root.setProperty('--pt-surface',p.surface);root.setProperty('--pt-ink',p.ink);
+  root.setProperty('--pt-rgb',p.rgb);
+  return p;
+}
 function money0(v){return priceBase((v==null||v==='')?0:v,S.menu,S.lang)}
 function zonePairs(){
   const d=S.menu.delivery||{};
@@ -2277,6 +2333,7 @@ function emptyMenuHTML(m){
   </div>`;
 }
 function renderPublic(){
+  try{assistantPalette()}catch(e){}
   const m=S.menu, alt=priceAlt;
   const _keepTrack=S.track;
   const openNow=isOpen(m);
