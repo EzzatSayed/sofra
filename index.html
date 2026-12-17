@@ -4365,9 +4365,50 @@ function openItemForm(id,catId){
   S.form={id:id||'', cat:it?it.cat:(catId||m.categories[0].id), photo:it&&it.photo?it.photo:'', img:it?it.img:null};
   renderItemForm(it);
 }
+/* ---------- option groups in the dish form ----------
+   the owner builds the same structure the order POST validates: a group, whether it is required,
+   and its options with their own prices */
+function syncGroups(){
+  const f=S.form; if(!f||!Array.isArray(f.groups))return;
+  [].slice.call(document.querySelectorAll('#groupsBox .grp')).forEach(function(el,i){
+    const g=f.groups[i]; if(!g)return;
+    const v=function(sel){const e=el.querySelector(sel);return e?String(e.value||''):''};
+    g.ar=v('.g-ar').trim(); g.en=v('.g-en').trim();
+    g.required=!!(el.querySelector('.g-req')&&el.querySelector('.g-req').checked);
+    g.multi=!!(el.querySelector('.g-multi')&&el.querySelector('.g-multi').checked);
+    [].slice.call(el.querySelectorAll('.opt')).forEach(function(oe,j){
+      const o=(g.opts||[])[j]; if(!o)return;
+      const vv=function(sel){const e=oe.querySelector(sel);return e?String(e.value||''):''};
+      o.ar=vv('.o-ar').trim(); o.en=vv('.o-en').trim(); o.price=Number(vv('.o-pr'))||0;
+    });
+  });
+}
+function groupsEditorHTML(groups){
+  if(!groups.length)return `<div class="tiny muted">${L('ما في خيارات بعد','No options yet')}</div>`;
+  return groups.map(function(g,i){ return `<div class="grp" data-gi="${i}" style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
+    <div class="field-2">
+      <div class="field"><label>${L('اسم المجموعة (عربي)','Group name (Arabic)')}</label><input class="g-ar" value="${esc(g.ar||'')}"></div>
+      <div class="field"><label>${L('اسم المجموعة (إنكليزي)','Group name (English)')}</label><input class="g-en" value="${esc(g.en||'')}" dir="ltr"></div>
+    </div>
+    <div class="row" style="gap:14px;align-items:center;flex-wrap:wrap">
+      <label class="sm"><input type="checkbox" class="g-req" ${g.required?'checked':''}> ${L('إلزامي','Required')}</label>
+      <label class="sm"><input type="checkbox" class="g-multi" ${g.multi?'checked':''}> ${L('أكتر من اختيار','More than one')}</label>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" data-act="delgroup" data-val="${i}">${L('شيل المجموعة','Remove group')}</button>
+    </div>
+    ${(g.opts||[]).map(function(o,j){ return `<div class="opt row" style="gap:6px;margin-top:6px">
+      <input class="o-ar" value="${esc(o.ar||'')}" placeholder="${L('عربي','Arabic')}" style="flex:1;min-width:90px">
+      <input class="o-en" value="${esc(o.en||'')}" placeholder="${L('English','English')}" dir="ltr" style="flex:1;min-width:90px">
+      <input class="o-pr" type="number" step="0.25" min="0" inputmode="decimal" value="${o.price!=null?o.price:0}" dir="ltr" style="width:92px">
+      <button class="icon-btn" data-act="delopt" data-val="${i}|${j}" aria-label="${esc(L('شيل','Remove'))}">${ICON('x',14)}</button>
+    </div>`}).join('')}
+    <button class="btn btn-ghost btn-sm" style="margin-top:6px" data-act="addopt" data-val="${i}">${L('أضف خيار','Add an option')}</button>
+  </div>`}).join('');
+}
 function renderItemForm(it){
   const m=S.menu, host=$('#sheet'); if(!host)return;
   const f=S.form, isNew=!it;
+  if(f&&!Array.isArray(f.groups)) f.groups=(it&&Array.isArray(it.groups))?JSON.parse(JSON.stringify(it.groups)):[];
   const lib=[]; for(let i=0;i<39;i++) lib.push(i);
   host.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closeform"></div>
     <div class="sheet" style="max-width:560px">
@@ -4395,6 +4436,11 @@ function renderItemForm(it){
           </div>
           <input id="fPhoto" name="photo_url" aria-label="${L('رابط الصورة','Image URL')}" placeholder="${L('أو رابط صورة (https://…)','or image URL')}" value="${esc(S.form&&S.form.photo!=null?S.form.photo:'')}" dir="ltr" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fbf6ee">
         </div>
+        <div class="field"><label>${L('الخيارات والإضافات','Options and extras')}</label>
+          <div id="groupsBox">${groupsEditorHTML((f&&f.groups)||[])}</div>
+          <button class="btn btn-ghost btn-sm" data-act="addgroup">${L('أضف مجموعة','Add a group')}</button>
+          <div class="tiny muted" style="margin-top:6px">${L('مجموعة إلزامية لازم الزبون يختار منها قبل ما يضيف الطبق.','A required group must be answered before the customer can add the dish.')}</div>
+        </div>
         <div class="row" style="gap:8px;margin-top:6px">
           <button class="btn btn-primary" data-act="saveitem">${t('save')}</button>
           ${isNew?'':`<button class="btn btn-ghost" data-act="delitem" data-val="${it.id}">${L('حذف الصنف','Delete')}</button>`}
@@ -4416,6 +4462,7 @@ function testPhoto(url,cb){
 }
 function saveItemForm(){
   const f=S.form; if(!f)return;
+  syncGroups();
   const ar=($('#fAr')||{}).value?.trim()||'';
   const en=($('#fFr')||{}).value?.trim()||'';
   let price=Number(($('#fPrice')||{}).value)||0;
@@ -4446,7 +4493,10 @@ function saveItemForm(){
       it={id:'x'+Date.now().toString(36), cat, ar:'', en:'', desc_ar:'', desc_en:'', price:0, available:true, tag:'', alias:[], img:null};
       m.items.push(it);
     }
-    Object.assign(it,{cat,ar,en,desc_ar,desc_en,price,tag,photo:photo||'',img:f.img});
+    const gs=(f.groups||[]).map(g=>({id:g.id,ar:(g.ar||'').trim(),en:(g.en||'').trim(),required:!!g.required,min:g.required?1:0,max:g.multi?99:1,
+      opts:(g.opts||[]).filter(o=>(o.ar||o.en)).map(o=>({id:o.id,ar:(o.ar||'').trim(),en:(o.en||'').trim(),price:Number(o.price)||0}))}))
+      .filter(g=>(g.ar||g.en)&&g.opts.length);
+    Object.assign(it,{cat,ar,en,desc_ar,desc_en,price,tag,photo:photo||'',img:f.img,groups:gs});
   }).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
   if(!photo){commit();return}
   toast(L('عم نتأكد من الصورة…','Checking the image…'));
@@ -5336,6 +5386,28 @@ function handleAct(act,val){
       Object.keys(snap).forEach(k=>{if(snap[k]!==undefined)S.form[k]=snap[k]});
       if(val==='none'){S.form.img=null;S.form.photo=''}
       else {S.form.img=Number(val);S.form.photo=''}
+      renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'addgroup': {
+      if(!S.form)return; syncGroups();
+      S.form.groups=(S.form.groups||[]).concat([{id:'g'+Date.now().toString(36),ar:'',en:'',required:false,multi:false,opts:[]}]);
+      renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'delgroup': {
+      if(!S.form)return; syncGroups();
+      S.form.groups=(S.form.groups||[]).filter((g,i)=>i!==Number(val));
+      renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'addopt': {
+      if(!S.form)return; syncGroups();
+      const g=(S.form.groups||[])[Number(val)]; if(!g)return;
+      g.opts=(g.opts||[]).concat([{id:'o'+Date.now().toString(36),ar:'',en:'',price:0}]);
+      renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
+    }
+    case 'delopt': {
+      if(!S.form)return; syncGroups();
+      const p=String(val).split('|'), g=(S.form.groups||[])[Number(p[0])]; if(!g)return;
+      g.opts=(g.opts||[]).filter((o,i)=>i!==Number(p[1]));
       renderItemForm(S.form.id?S.menu.items.find(x=>x.id===S.form.id):null); return;
     }
     case 'saveitem': saveItemForm(); return;
