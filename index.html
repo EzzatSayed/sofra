@@ -4440,7 +4440,7 @@ function orderCard(o){
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span>
         <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>${modNames(l)?`<div class="line-note">${esc(modNames(l))}</div>`:''}`).join('')}
     </div>
-    <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)} · ${t('deliveryFee')} ${priceBase(o.fee,m,S.lang)}${Number(o.discount)>0?` · ${L('خصم','Discount')} − ${priceBase(o.discount,m,S.lang)}`:''}</span>
+    <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)}${o.fulfil==='pickup'?' · '+L('استلام','Pickup'):' · '+t('deliveryFee')+' '+priceBase(o.fee,m,S.lang)}${Number(o.discount)>0?` · ${L('خصم','Discount')} − ${priceBase(o.discount,m,S.lang)}`:''}</span>
       <div class="acts">${paidChip}${primary}${more.length?`<button class="btn btn-ghost btn-sm ord-more" data-act="ordmenu" data-val="${o.id}" aria-label="${esc(L('خيارات تانية','More actions'))}" aria-expanded="false">⋯</button>`:''}</div>
       <div class="acts-more">${more.join('')}</div>
     </div>
