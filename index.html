@@ -2017,7 +2017,35 @@ function paintCart(){
   if(sh.querySelector('[data-act="placeorder"]'))return;   /* never rebuild the checkout under a tap */
   if(sh.querySelector('.cart-line')||sh.querySelector('.cart-empty'))renderCart();
 }
-function cartTouch(){LS.set(keyOf('cart'),S.cart);updateCartBar();recheckCoupon()}
+/* a change inside the cart sheet repaints the row it touched and the pinned footer, never the list */
+function cartTouch(line){
+  LS.set(keyOf('cart'),S.cart);
+  updateCartBar();
+  const host=$('#sheet');
+  if(host&&line&&host.querySelector('.cs-lines')&&cartRowRefresh(line))cartFootRefresh();
+  else paintCart();
+  recheckCoupon();
+}
+function cartRowRefresh(line){
+  const host=$('#sheet'); if(!host)return false;
+  const k=cartKey(line);
+  const row=[...host.querySelectorAll('.cart-line')].find(r=>r.dataset.line===k);
+  if(!row)return false;
+  const it=byId(line.id)||{price:0};
+  const q=row.querySelector('.stepper span'); if(q)q.textContent=String(line.qty);
+  const lt=row.querySelector('.cl-total'); if(lt)lt.textContent=priceBase((it.price||0)*line.qty,S.menu,S.lang);
+  return true;
+}
+function cartFootRefresh(){
+  const host=$('#sheet'); if(!host)return false;
+  const foot=host.querySelector('.cs-foot'); if(!foot)return false;
+  const typed=(host.querySelector('#csCoupon')||{}).value;
+  const wasIn=document.activeElement&&document.activeElement.id==='csCoupon';
+  foot.outerHTML=cartFootHTML();
+  const inp=host.querySelector('#csCoupon');
+  if(inp&&S.cartCoupon&&typed){inp.value=typed;if(wasIn){inp.focus();try{inp.setSelectionRange(typed.length,typed.length)}catch(e){}}}
+  return true;
+}
 async function applyCoupon(){
   const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
   S.couponInput=v; S.couponMsg=''; S.couponOk=false; S.couponCheck=null;
@@ -2486,13 +2514,13 @@ function cartRemove(line){
   S.cartUndo={line:Object.assign({},line), i, name:it?nameOf(it):'', at:Date.now()};
   clearTimeout(S.cartUndoT);
   S.cartUndoT=setTimeout(()=>{ if(S.cartUndo&&Date.now()-S.cartUndo.at>8000){S.cartUndo=null; if($('#sheet .cart-sheet'))renderCart()} },8400);
-  cartTouch();
+  paintCart();
 }
 function cartUndo(){
   const u=S.cartUndo; if(!u)return;
   const i=Math.max(0,Math.min(u.i,S.cart.length));
   S.cart.splice(i,0,u.line);
-  S.cartUndo=null; cartTouch();
+  S.cartUndo=null; paintCart();
 }
 function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart();recheckCoupon()}
 function openCheckout(fromCart){
@@ -4592,7 +4620,7 @@ function handleAct(act,val){
       const q=Math.max(0,Math.min(20,line.qty+Number(o[1]||0)));
       if(q===line.qty)return;
       if(q===0){ cartRemove(line); return }
-      line.qty=q; S.cartUndo=null; cartTouch(); return;
+      line.qty=q; S.cartUndo=null; cartTouch(line); return;
     }
     case 'cartdel': {
       let k=String(val); try{k=String(JSON.parse(val))}catch(e){}
