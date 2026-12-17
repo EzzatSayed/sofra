@@ -1713,6 +1713,37 @@ function hasOrderVerb(raw){
   return /(^| )(بدي|بدنا|بدها|بدهم|بغيت|بغي|عطني|اعطني|عطيني|هات|زيد|زيدلي|زيدولي|خلي|خليها|خليلي|اضف|ضيف|ضيفلي|حط|حطلي|اطلب|جيب|جيبلي|بديلي)( |$)/.test(n)
       || /(^| )(want|add|give|order|get|take)( |$)/.test(n);
 }
+function matchDishes(text){
+  const tq=squash(text).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w));
+  if(!tq.length)return [];
+  const rows=[];
+  for(const row of aiIndex().items){
+    let sc=0; for(const tk of tq){const h=wordHit(tk,row.words); if(h)sc+=h}
+    if(sc>=1.5)rows.push({it:row.it,s:sc});
+  }
+  rows.sort((a,b)=>b.s-a.s);
+  return rows;
+}
+/* two dishes fit the words equally well: ask, do not guess */
+function askWhich(list){
+  const m=S.menu;
+  pushBot(L('عندنا أكتر من واحد — أي واحد بدك؟','There is more than one — which one do you mean?'),
+    list.slice(0,4).map(it=>({label:nameOf(it)+' · '+priceBase(it.price,m,S.lang),act:'item:'+it.id})));
+  renderChat();
+}
+function startCollect(){
+  const c=custOf();
+  S.collect={step:(!c.name?'name':(!c.phone?'phone':(!c.area?'area':'street'))),draft:{name:c.name||'',phone:c.phone||'',area:c.area||'',street:c.street||''}};
+  askCollect();
+}
+function askCollect(){
+  const st=S.collect.step;
+  const q=st==='name'?L('شو اسمك؟','What is your name?')
+    :st==='phone'?L('رقم تلفونك؟','Your phone number?')
+    :st==='area'?L('من أي منطقة؟ '+areaPairs().map(areaLabel).join('، '),'Which area? '+areaPairs().map(areaLabel).join(', '))
+    :L('اكتب الشارع والمبنى.','Street and building, please.');
+  pushBot(q,null); S.chips=[]; renderChat();
+}
 function dishNamedIn(raw){
   const n=' '+squash(raw)+' ';
   return S.menu.items.filter(it=>{
@@ -1742,6 +1773,10 @@ function dishesIn(raw){
 /* what the customer asked about, answered from the menu's own words, never invented */
 function answerQuestion(raw){
   const m=S.menu, named=dishNamedIn(raw), list=named.length?named:dishesIn(raw);
+  if(!named.length){
+    const cands=matchDishes(raw);
+    if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return true}
+  }
   const desc=it=>String(S.lang==='ar'?(it.desc_ar||''):(it.desc_en||it.desc_fr||'')).trim();
   const sold=it=>it.available===false?L(' — خلص اليوم',' — sold out today'):'';
   const asked=anorm(raw);
@@ -1813,7 +1848,7 @@ const AI={
         [{label:L(' المنيو',' Menu'),act:'menu'}]);return}
       pushBot(this.cartText(),[{label:L(' إتمام الطلب',' Checkout'),act:'checkout'},{label:L(' زيد أصناف',' Add'),act:'menu'}]);
     }
-    else if(act==='checkout'){ openCheckout(); }
+    else if(act==='checkout'){ if(S.cart.length&&needWelcome()){startCollect();return} openCheckout(); }
     renderChat();
   },
   info(k){
@@ -1828,6 +1863,31 @@ const AI={
       address:L(`عنواننا ${m.area_ar}، ورقمنا ${m.phone}.`,`Address: ${m.area_en}. Tel: ${m.phone}.`)
     };
     pushBot(map[k]||map.delivery,[{label:L(' المنيو',' Menu'),act:'menu'},{label:L(' سلتي',' Cart'),act:'cart'}]);
+  },
+  collect(raw){
+    const st=S.collect.step, v=String(raw||'').trim();
+    if(st==='name'){
+      if(v.length<2){pushBot(L('اكتب اسمك من فضلك.','Please write your name.'));renderChat();return}
+      S.collect.draft.name=v.slice(0,80);
+    }else if(st==='phone'){
+      if(!phoneOkFor(v,M0country())){pushBot(phoneWhyMsg());renderChat();return}
+      S.collect.draft.phone=v.replace(/\s+/g,'').slice(0,40);
+    }else if(st==='area'){
+      const p=areaPairs().find(x=>anorm(areaLabel(x))===anorm(v)||anorm(x.ar)===anorm(v)||anorm(x.en)===anorm(v));
+      if(!p){pushBot(L('ما عرفت المنطقة. منوصل لـ: '+areaPairs().map(areaLabel).join('، '),'I did not catch the area. We deliver to: '+areaPairs().map(areaLabel).join(', ')));renderChat();return}
+      S.collect.draft.area=p.ar;
+    }else{
+      if(v.length<3){pushBot(L('اكتب الشارع والمبنى.','Street and building, please.'));renderChat();return}
+      S.collect.draft.street=v.slice(0,240);
+    }
+    const steps=['name','phone','area','street'];
+    const next=steps[steps.indexOf(st)+1];
+    if(next){S.collect.step=next;askCollect();return}
+    LS.set(keyOf('cust'),{name:S.collect.draft.name,phone:S.collect.draft.phone,area:S.collect.draft.area,street:S.collect.draft.street,note:''});
+    S.collect=null;
+    pushBot(L('تمام، حفظت معلوماتك — هيدا الطلب:','Got it, details saved — here is the order:'),aiChips());
+    renderChat();
+    openCheckout();
   },
   cartText(){
     const m=S.menu;
@@ -1850,6 +1910,7 @@ const AI={
     catch(e){ say(L('صار في خطأ عندي — جرّب تكتبها بطريقة تانية، أو اختار من الأقسام.','Something went wrong on my side — try rephrasing, or pick a category.'),[{label:L('الأقسام','Categories'),act:'menu'}]) }
   },
   route(raw){
+    if(S.collect){this.collect(raw);return}
     const m=S.menu, n=squash(raw);
     /* a short Latin word has to stand alone: "hi" inside "chicken" is not a greeting.
        Arabic keeps substring matching, because prefixes and suffixes ride on the word. */
@@ -1871,7 +1932,11 @@ const AI={
     const isQ=isQuestionText(raw), ord=hasOrderVerb(raw), mayOrder=!isQ||ord;
 
     /* ---- greeting / thanks ---- */
-    if(has('مرحبا','اهلا','هلا','هاي','صباح الخير','مسا الخير','عسلامه','hello','hi','hey','good morning','good evening')){this.greet();renderChat();return}
+    if(has('مرحبا','اهلا','هلا','هاي','صباح الخير','مسا الخير','عسلامه','hello','hi','hey','good morning','good evening')){
+      if((S.msgs||[]).some(x=>x.who==='user'||x.kind==='confirm')){ say(L('أهلاً فيك! شو بتحب تطلب اليوم؟','Hi again! What would you like today?')); }
+      else { this.greet(); renderChat() }
+      return
+    }
     if(has('شكرا','يسلمو','مشكور','thanks','thank you')){say(L('العفو، صحتين! إذا بدك شي تاني أنا هون.','You are welcome, enjoy! I am here if you need anything.'));return}
 
     /* ---- empty the cart: this is an instruction about the order, not a note on a dish ---- */
@@ -2003,13 +2068,27 @@ const AI={
             `${esc(nameOf(dish))}: ${priceBase(dish.price,m,S.lang)}`+(alt?` (${alt})`:'')),
         [{label:L('أضيفه','Add it'),act:'item:'+dish.id},{label:L('المنيو','Menu'),act:'menu'}]);return
     }
+    /* ---- the order that was just placed ---- */
+    if(has('وين طلبي','طلبي وين','حالة طلبي','شو حالة','حالة الطلب','وين وصل','order status','where is my order','track my order','my order status')){
+      const lo=LS.get(keyOf('lastorder'),null);
+      if(!lo||!lo.id){say(L('ما في طلب محفوظ على هالمتصفح. إذا طلبت من شوي، ابعتلي رقم الطلب أو افتح رابط المتابعة.','No order saved in this browser. If you ordered a moment ago, send the order number or open the tracking link.'));return}
+      api('/orders/'+encodeURIComponent(lo.id)+'?tok='+encodeURIComponent(lo.tok||''),{auth:false}).then(r=>{
+        const o=r&&r.data&&r.data.order;
+        if(!o){say(L('ما لقيت هالطلب — جرّب رابط المتابعة.','I could not find that order — try the tracking link.'));return}
+        const link=location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+        pushBot(L(`طلبك #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">${L('تابع طلبك','Track your order')}</a></div>`,
+                  `Order #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">Track your order</a></div>`),aiChips());
+        renderChat();
+      });
+      return;
+    }
     /* ---- the cart and the checkout ---- */
     if(has('سلتي','سلتك','السله','السلة','cart','basket','my order','شو طلبت')){
       if(!S.cart.length){say(L('سلتك فاضية. بتحب نبلش من المنيو؟','Your cart is empty. Shall we start from the menu?'),cats);return}
       say(L('هيدا طلبك:','This is your order:'),aiChips());return
     }
     if(has('خلص','خلصنا','تم','كفى','بس هيك','checkout','اطلب','حط الطلب','place order','confirm','that is all','done')){
-      if(S.cart.length){openCheckout();return}
+      if(S.cart.length){ if(needWelcome()){startCollect();return} openCheckout();return}
       say(L('سلتك فاضية بعد. شو بتحب تطلب؟','Your cart is still empty. What would you like?'),cats);return
     }
 
