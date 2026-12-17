@@ -693,8 +693,8 @@ body.sheet-on .fab{display:none}
 .pw-wrap input{flex:1;min-width:0}
 .pw-btn{flex:0 0 auto;width:38px;height:38px;border-radius:var(--r-1);border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink-2)}
 .pw-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#newOrderBanner{position:fixed;top:12px;left:50%;transform:translate(-50%,-140%);z-index:9999;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r-3);box-shadow:0 12px 30px rgba(60,30,10,.18);padding:12px 14px;min-width:250px;max-width:92vw;transition:transform .25s ease;cursor:pointer}
-#newOrderBanner.on{transform:translate(-50%,0)}
+#newOrderBanner{position:fixed;top:calc(72px + env(safe-area-inset-top));inset-inline-end:14px;inset-inline-start:auto;transform:translateY(-160%);z-index:9999;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r-3);box-shadow:0 12px 30px rgba(60,30,10,.18);padding:12px 14px;min-width:250px;max-width:92vw;transition:transform .25s ease;cursor:pointer}
+#newOrderBanner.on{transform:translateY(0)}
 #newOrderBanner .nb-dot{width:10px;height:10px;border-radius:var(--r-round);background:var(--brand);flex:0 0 auto;animation:nbpulse 1.2s infinite}
 #newOrderBanner .nb-x{opacity:.5;display:grid;place-items:center}
 #newOrderBanner .nb-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
@@ -716,7 +716,7 @@ body.sheet-on .fab{display:none}
 @media (min-width:760px){.mcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}.mcard-actions{margin-top:0}}
 
 /* alert banner: persistent, full width on phones */
-#newOrderBanner{min-width:0;width:min(420px,calc(100vw - 24px));border:2px solid var(--brand);background:#fff7f1}
+#newOrderBanner{min-width:0;width:min(380px,calc(100vw - 24px));border:2px solid var(--brand);background:#fff7f1}
 #newOrderBanner .nb-x{border:0;background:transparent;width:36px;height:36px;border-radius:var(--r-round);flex:0 0 auto}
 #newOrderBanner .nb-sub{font-weight:700;color:var(--ink)}
 #newOrderBanner .nb-tap{opacity:.65}
@@ -1440,7 +1440,9 @@ function orderBanner(o,count){
       el.classList.remove('on'); const id=S.nbLast; S.nbPending=0;
       S.tab='orders'; S.ofilter='all'; S.focusOrder=id; renderAdmin(); focusOrderCard();
     };
-    /* no auto-hide: it stays until he taps it or dismisses it */
+    /* top-right under the header, and it goes away on its own after a few seconds */
+    clearTimeout(S.nbT);
+    S.nbT=setTimeout(()=>{ try{ el.classList.remove('on'); S.nbPending=0; }catch(e){} },6000);
   }catch(e){}
 }
 function focusOrderCard(){
@@ -2793,10 +2795,12 @@ function renderPublic(){
   syncCatChips();
 }
 function initials(m){
-  const ar=(m.name_ar||'').split(' ').filter(Boolean);
+  /* one real letter, never a definite article: "مطبخ الخليج التجريبي" is "م", not "ال" */
+  const strip=w=>w.replace(/^ال/,'');
+  const ar=(m.name_ar||'').split(' ').map(strip).filter(Boolean);
   const en=((m.name_en||'').replace(/[^A-Za-z ]/g,' ').split(' ').filter(Boolean));
-  if(S.lang==='ar')return (ar[1]||ar[0]||'S').slice(0,2);
-  return (((en[0]||'S')[0])+((en[1]||'')[0]||'')).toUpperCase().slice(0,2);
+  if(S.lang==='ar')return (ar[0]||'س').slice(0,1);
+  return ((en[0]||'S').slice(0,1)).toUpperCase();
 }
 /* open/closed must be read on the restaurant's own clock, not the visitor's */
 function restHour(m){
