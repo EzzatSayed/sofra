@@ -347,6 +347,36 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 }
 .field input:focus,.field select:focus{border-color:#d8bfa5;background:#fff}
 .field-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* ---------- the app's own controls, never the browser's ---------- */
+select{
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  padding-inline-end:34px !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5l5-5' fill='none' stroke='%23756657' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px;
+  border:1px solid var(--line);border-radius:var(--r-2);background-color:#fbf6ee;
+  font-weight:700;cursor:pointer;
+}
+html[dir="rtl"] select{background-position:left 12px center;padding-inline-start:34px !important;padding-inline-end:14px !important}
+select:focus{outline:none;border-color:#d8bfa5;background-color:#fff}
+input[type="checkbox"]{
+  appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:0 0 auto;margin:0;vertical-align:-4px;
+  border:1.5px solid #d9c8b6;border-radius:6px;background:#fff;display:inline-grid;place-items:center;cursor:pointer;
+  transition:background .12s ease,border-color .12s ease;
+}
+input[type="checkbox"]:checked{background:var(--ink);border-color:var(--ink)}
+input[type="checkbox"]:checked::after{content:"";width:10px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+input[type="checkbox"]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+input[type="checkbox"]:disabled{opacity:.45;cursor:default}
+/* time fields keep the hh:mm value but lose the browser's clock widget */
+input[type="time"]{
+  appearance:none;-webkit-appearance:none;
+  padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-2);background:#fbf6ee;
+  font-weight:800;font-size:var(--fs-3);text-align:center;letter-spacing:.02em;
+}
+input[type="time"]::-webkit-calendar-picker-indicator{display:none !important;opacity:0;width:0;height:0}
+input[type="time"]::-webkit-inner-spin-button,input[type="time"]::-webkit-clear-button{display:none}
+input[type="time"]:disabled{opacity:.45}
+label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 
 /* ---------- admin ---------- */
 .dash{display:grid;grid-template-columns:1fr;min-height:100dvh}
