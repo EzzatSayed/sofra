@@ -2166,17 +2166,18 @@ function answerQuestion(raw){
          when it is left out */
       const crossSent=S.crossTold?'':L('المطبخ واحد، فالتلامس وارد.','One kitchen, so cross-contact is possible.');
       if(!S.crossTold)S.crossTold=true;
-      const crossTail=crossSent?(' — '+crossSent):'';
+      /* each caveat is its own sentence: the base sentence closes with a full stop */
+      const crossTail=crossSent?(' '+crossSent):'';
       if(has){
         tail=L(' — المطعم بيقول فيه '+ar+'.',' — the restaurant says it contains '+en+'.')+(crossSent?' '+crossSent:'');
       }else{
         const src=(ALG_SRC[key]||[]).find(w=>squash(d).includes(squash(w)));
         if(src){
-          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، والوصف بيقول فيه '+src+'. اسأل المطعم قبل ما تطلب'+crossTail+' بضيف ملاحظة عالطلب بس الملاحظة مش ضمانة.',
-                 ' — the restaurant '+askAlg[5]+' for this dish, and the description says it has '+src+'. Ask the restaurant before you order'+crossTail+' I can add a note to the order, but a note is not a guarantee.');
+          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، والوصف بيقول فيه '+src+'. اسأل المطعم قبل ما تطلب.'+crossTail+' بضيف ملاحظة عالطلب بس الملاحظة مش ضمانة.',
+                 ' — the restaurant '+askAlg[5]+' for this dish, and the description says it has '+src+'. Ask the restaurant before you order.'+crossTail+' I can add a note to the order, but a note is not a guarantee.');
         }else{
-          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، بس ما منقدر نأكد إنه خالي '+(fem?'منها':'منه')+'. اسأل المطعم قبل ما تطلب'+crossTail,
-                 ' — the restaurant '+askAlg[5]+' for this dish, and we cannot confirm it is free of it. Ask the restaurant before you order'+crossTail);
+          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، بس ما منقدر نأكد إنه خالي '+(fem?'منها':'منه')+'. اسأل المطعم قبل ما تطلب.'+crossTail,
+                 ' — the restaurant '+askAlg[5]+' for this dish, and we cannot confirm it is free of it. Ask the restaurant before you order.'+crossTail);
         }
       }
       /* a note on the line is a request to the kitchen, not a change to the dish */
@@ -2582,9 +2583,12 @@ const AI={
       { const forced=forcedPicks(dish.id,[]);
         const miss=missingGroups(dish.id,forced);
         if(miss.length){
-          const gn=esc(gname(miss[0]));
-          openItem(dish.id);
-          say(L(`${esc(nameOf(dish))} — اختار ${gn} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${gn} and I will add it.`),[{label:L('افتح الطبق','Open the dish'),act:'item:'+dish.id}]);
+          const g=miss[0], gn=esc(gname(g));
+          /* the sizes are the answer: offer them here, so the customer does not have to open the dish */
+          const picks=(g.opts||[]).map(o=>({label:oname(o)+(Number(o.price)?' · '+priceBase(Number(o.price),m,S.lang):''),
+            act:'pickdish:'+dish.id+'|'+g.id+'|'+o.id}));
+          picks.push({label:L('افتح الطبق','Open the dish'),act:'item:'+dish.id});
+          say(L(`${esc(nameOf(dish))} — اختار ${gn} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${gn} and I will add it.`),picks);
           return;
         }
       }
@@ -5503,12 +5507,23 @@ function refreshDemos(){
 function handleAct(act,val){
   if(act&&act.indexOf(':')>0){
     const i=act.indexOf(':'), head=act.slice(0,i), tail=act.slice(i+1);
-    if(head==='cat'||head==='info'||head==='item'){act=head;val=tail}
+    if(head==='cat'||head==='info'||head==='item'||head==='pickdish'){act=head;val=tail}
   }
   switch(act){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
     case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
+    case 'pickdish': {
+      const seg=String(val).split('|'), id=seg[0], gid=seg[1], oid=seg[2];
+      const it=byId(id); if(!it)return;
+      const g=groupsFor(it).find(x=>String(x.id)===String(gid));
+      const o=g?optOf(g,oid):null;
+      if(!addOrAsk(id,1,'',[{gid:String(gid),oid:String(oid)}]))return;
+      const nowQ=qtyOfDish(it);
+      say(L(`زدتلك 1 × ${esc(nameOf(it))}${o?' '+esc(oname(o)):''} — صار عندك ${nowQ}. بتحب تزيد شي؟`,
+            `Added 1 × ${esc(nameOf(it))}${o?' '+esc(oname(o)):''} — you now have ${nowQ}. Anything else?`));
+      return;
+    }
     case 'quickadd': {
       if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
       const it=byId(val); if(!it)return;
