@@ -180,6 +180,7 @@ a{color:inherit;text-decoration:none}
 .dot{width:7px;height:7px;border-radius:var(--r-round);background:currentColor;display:inline-block}
 
 /* ---------- public: layout ---------- */
+.chat-launch{display:none}
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:20px 0 180px}
 /* a wide screen is a menu screen: the assistant waits as a launcher and opens a 380px panel */
 @media (min-width:1024px){
@@ -195,11 +196,10 @@ a{color:inherit;text-decoration:none}
     padding:12px 18px;border-radius:var(--r-pill);border:0;background:var(--brand);color:#fff;
     font:inherit;font-weight:800;font-size:var(--fs-3);box-shadow:var(--shadow);cursor:pointer;
   }
-  body.chat-open .chat-launch{display:none}
+  body.chat-open 
   body.chat-open .cartbar{padding-inline-end:0}
 }
-@media (min-width:1024px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1360px){.menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 .chat-launch{display:none}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
 .section-head h2{font-size:var(--fs-5)}
@@ -1089,6 +1089,10 @@ html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-
 .mod-scroll .mod{flex:0 0 auto;scroll-snap-align:start}
 .mod-fill{display:flex;flex-wrap:wrap;gap:7px}
 .mod-fill .mod{flex:1 1 auto;justify-content:center}
+
+/* ---------- a wide screen is a menu screen ---------- */
+@media (min-width:1024px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1360px){.menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -3137,7 +3141,7 @@ function chatHTML(){
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${S.lang==='ar'?'EN':'AR'}</button>
-      <button class="icon-btn" data-act="${S.chatPanel?'chatpanelclose':'closesheet'}" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
+      <button class="icon-btn" data-act="chatx" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
     </div>
     <div class="chat-body">${chatMsgsHTML()}</div>
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
@@ -3651,13 +3655,14 @@ function cartRemove(line){
   S.cartUndo={line:Object.assign({},line), i, name:it?nameOf(it):'', at:Date.now()};
   clearTimeout(S.cartUndoT);
   S.cartUndoT=setTimeout(()=>{ if(S.cartUndo&&Date.now()-S.cartUndo.at>8000){S.cartUndo=null; if($('#sheet .cart-sheet'))renderCart()} },8400);
-  paintCart();
+  /* storage holds exactly what the screen shows: a removed line never comes back on the next load */
+  afterCartChange();
 }
 function cartUndo(){
   const u=S.cartUndo; if(!u)return;
   const i=Math.max(0,Math.min(u.i,S.cart.length));
   S.cart.splice(i,0,u.line);
-  S.cartUndo=null; paintCart();
+  S.cartUndo=null; afterCartChange();
 }
 function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart();recheckCoupon()}
 function openCheckout(fromCart){
@@ -6038,6 +6043,10 @@ function handleAct(act,val){
     }
     case 'goback': { location.href=location.pathname; return; }
     case 'chatsheet': if(window.matchMedia('(min-width:1024px)').matches){document.body.classList.add('chat-open');S.chatPanel=true;renderChat();return} openChatSheet(); return;
+    case 'chatx': {
+      if(document.body.classList.contains('chat-open')){document.body.classList.remove('chat-open');S.chatPanel=false;return}
+      closeSheet(); return
+    }
     case 'chatpanel': { document.body.classList.add('chat-open'); S.chatPanel=true; renderChat(); const b=document.querySelector('.chat-body'); if(b)b.scrollTop=b.scrollHeight; return }
     case 'chatpanelclose': { document.body.classList.remove('chat-open'); S.chatPanel=false; return }
     case 'wnext': {
