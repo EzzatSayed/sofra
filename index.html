@@ -3395,6 +3395,8 @@ function renderPublic(){
   `;
   renderChat(); applyDigits(); applyHero();
   syncCatChips();
+  /* a cart restored from storage must hide the floating assistant on the first paint */
+  updateCartBar();
 }
 function initials(m){
   /* one real letter, never a definite article: "مطبخ الخليج التجريبي" is "م", not "ال" */
