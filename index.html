@@ -580,6 +580,8 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 @media (max-width:1023px){.fab{display:inline-flex}}
 /* the bar is 88px and the assistant sits just above it: the list ends clear of both */
 @media (max-width:1023px){.layout{padding-bottom:236px}}
+/* wide screens: the same clearance, because the bar and its launcher cover the last row there too */
+@media (min-width:1024px){.layout{padding-bottom:236px}}
 
 /* ---------- kitchen ticket: a paper surface, not a modal ---------- */
 .ticket-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
