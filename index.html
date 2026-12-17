@@ -2519,6 +2519,7 @@ const AI={
     }
     /* ---- change the quantity of what we were just talking about ---- */
     if(target&&q&&has('بدل','خلي','خلى','غير','صير','صار','صارت','make it','change it','instead','set it')){
+      if(!isOpen(S.menu)){ say(closedMsg(S.menu)); return }
       if(qtyOfDish(target)===0){addOrAsk(target.id,q,cleanNote(note,target));S.aiLast=target.id;
         say(L(`حطيتلك ${q} × ${esc(nameOf(target))}.`,'Added '+q+' × '+esc(nameOf(target))+'.'));return}
       setDishQty(target,q);S.aiLast=target.id;
@@ -2526,6 +2527,7 @@ const AI={
     }
     /* ---- a bare quantity after a dish was mentioned ---- */
     if(mayOrder&&!dish&&last&&q&&q<=20&&(has('بدي','بدنا','خليها','بدلها','want','add')||n.split(' ').filter(Boolean).length<=3)){
+      if(!isOpen(S.menu)){ say(closedMsg(S.menu)); return }
       setDishQty(last,q);S.aiLast=last.id;
       say(L(`صارت ${q} × ${esc(nameOf(last))}.`,'Now '+q+' × '+esc(nameOf(last))+'.'));return
     }
@@ -2752,6 +2754,8 @@ const AI={
           return;
         }
       }
+      /* a closed shop takes no order line from the assistant either: say why, never "0 ×" */
+      if(!isOpen(S.menu)){ say(closedMsg(S.menu)); return }
       if(explicitAdd||cn){ addOrAsk(dish.id,qq,cn) } else { setDishQty(dish,qq) }
       S.aiLast=dish.id;
       const nowQ=qtyOfDish(dish);
