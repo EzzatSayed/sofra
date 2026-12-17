@@ -414,7 +414,10 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 .line-price{margin-inline-start:auto;font-weight:700;white-space:nowrap}
 .order-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
 .total{font-weight:800;font-size:var(--fs-4)}
-.acts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.acts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acts-more{display:none;flex-wrap:wrap;gap:6px;width:100%;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+article.order.menu-open .acts-more{display:flex}
+.ord-more{min-width:40px;justify-content:center;font-size:var(--fs-4);font-weight:800;line-height:1;letter-spacing:.08em}
 .seg{display:inline-flex;background:#f2eade;border-radius:var(--r-2);padding:3px;gap:2px}
 .seg button{padding:7px 12px;border-radius:var(--r-1);font-size:var(--fs-2);font-weight:700;color:var(--ink-2)}
 .seg button.on{background:#fff;box-shadow:var(--shadow-sm);color:var(--ink)}
@@ -693,11 +696,16 @@ body.sheet-on .fab{display:none}
 .pw-wrap input{flex:1;min-width:0}
 .pw-btn{flex:0 0 auto;width:38px;height:38px;border-radius:var(--r-1);border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink-2)}
 .pw-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#newOrderBanner{position:fixed;top:calc(72px + env(safe-area-inset-top));inset-inline-end:14px;inset-inline-start:auto;transform:translateY(-160%);z-index:9999;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r-3);box-shadow:0 12px 30px rgba(60,30,10,.18);padding:12px 14px;min-width:250px;max-width:92vw;transition:transform .25s ease;cursor:pointer}
-#newOrderBanner.on{transform:translateY(0)}
-#newOrderBanner .nb-dot{width:10px;height:10px;border-radius:var(--r-round);background:var(--brand);flex:0 0 auto;animation:nbpulse 1.2s infinite}
-#newOrderBanner .nb-x{opacity:.5;display:grid;place-items:center}
-#newOrderBanner .nb-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+/* new-order bar: sits in the content column and takes its own height, so it never covers a control */
+.nb-bar{max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .2s ease,margin-bottom .3s ease;margin-bottom:0}
+.nb-bar.on{max-height:240px;opacity:1;margin-bottom:12px}
+.nb-bar .nb-in{display:flex;align-items:center;gap:10px;background:#fff7f1;border:2px solid var(--brand);border-radius:var(--r-3);padding:10px 12px}
+.nb-bar .nb-dot{width:10px;height:10px;border-radius:var(--r-round);background:var(--brand);flex:0 0 auto;animation:nbpulse 1.2s infinite}
+.nb-bar .nb-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.nb-bar .nb-amt{font-weight:800;font-size:var(--fs-3)}
+.nb-bar .nb-nm{font-size:var(--fs-2);color:var(--muted);font-weight:600}
+.nb-bar .nb-x{border:0;background:transparent;color:var(--ink-2);opacity:.6;width:34px;height:34px;border-radius:var(--r-round);display:grid;place-items:center;flex:0 0 auto}
+.nb-bar .nb-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
 @keyframes nbpulse{0%{box-shadow:0 0 0 0 rgba(180,71,42,.5)}70%{box-shadow:0 0 0 10px rgba(180,71,42,0)}100%{box-shadow:0 0 0 0 rgba(180,71,42,0)}}
 .snd-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:var(--r-pill);padding:6px 10px;font-size:var(--fs-2);font-weight:700}
 .snd-chip.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
@@ -715,11 +723,6 @@ body.sheet-on .fab{display:none}
 .mcard-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
 @media (min-width:760px){.mcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}.mcard-actions{margin-top:0}}
 
-/* alert banner: persistent, full width on phones */
-#newOrderBanner{min-width:0;width:min(380px,calc(100vw - 24px));border:2px solid var(--brand);background:#fff7f1}
-#newOrderBanner .nb-x{border:0;background:transparent;width:36px;height:36px;border-radius:var(--r-round);flex:0 0 auto}
-#newOrderBanner .nb-sub{font-weight:700;color:var(--ink)}
-#newOrderBanner .nb-tap{opacity:.65}
 article.order.flash{animation:ordflash 2.4s ease}
 @keyframes ordflash{0%,60%{box-shadow:0 0 0 4px rgba(180,71,42,.55)}100%{box-shadow:0 0 0 0 rgba(180,71,42,0)}}
 /* sales tiles: amount, then the dollar part smaller beneath on the same tile, never splitting the bracket */
@@ -1426,24 +1429,31 @@ function beep(){
 }
 function orderBanner(o,count){
   try{
-    let el=document.getElementById('newOrderBanner');
-    if(!el){ el=document.createElement('div'); el.id='newOrderBanner'; el.setAttribute('role','alert'); document.body.appendChild(el); }
     S.nbPending=(S.nbPending||0)+(count||1); S.nbLast=o.id;
     const nm=(o.customer&&o.customer.name)||'';
-    const many=S.nbPending>1;
-    const head=many?(S.nbPending+' '+L('طلبات جديدة','new orders')):(L('طلب جديد','New order')+' #'+String(o.no||''));
-    const sub=many?(L('آخر طلب','Latest')+' #'+String(o.no||'')+' · '+priceDual(o.total,S.menu,S.lang)):((nm?nm+' · ':'')+priceDual(o.total,S.menu,S.lang));
-    el.innerHTML=`<span class="nb-dot"></span><div class="col" style="gap:0;min-width:0;flex:1"><div class="b sm">${esc(head)}</div><div class="tiny nb-sub">${esc(sub)}</div><div class="tiny nb-tap">${esc(L('اضغط لفتح الطلب','Tap to open the order'))}</div></div><button type="button" class="nb-x" aria-label="${esc(L('سكّر','Dismiss'))}">${ICON('x',14)}</button>`;
-    el.classList.add('on');
-    el.onclick=(ev)=>{
-      if(ev.target.closest('.nb-x')){ el.classList.remove('on'); S.nbPending=0; return }
-      el.classList.remove('on'); const id=S.nbLast; S.nbPending=0;
-      S.tab='orders'; S.ofilter='all'; S.focusOrder=id; renderAdmin(); focusOrderCard();
-    };
-    /* top-right under the header, and it goes away on its own after a few seconds */
+    S.nbInfo={no:o.no,nm:nm,amt:priceDual(o.total,S.menu,S.lang),n:S.nbPending,many:S.nbPending>1};
+    S.nbShow=true;
+    paintBanner();
     clearTimeout(S.nbT);
-    S.nbT=setTimeout(()=>{ try{ el.classList.remove('on'); S.nbPending=0; }catch(e){} },6000);
+    S.nbT=setTimeout(()=>{ try{ S.nbShow=false; S.nbPending=0; const el=document.getElementById('newOrderBanner'); if(el)el.classList.remove('on'); }catch(e){} },6000);
   }catch(e){}
+}
+/* the bar takes its own space at the top of the content column: it never covers a control */
+function bannerHTML(){
+  return `<div id="newOrderBanner" class="nb-bar${S.nbShow?' on':''}" role="alert"></div>`;
+}
+function paintBanner(){
+  const el=document.getElementById('newOrderBanner'); if(!el)return;
+  const i=S.nbInfo; if(!i)return;
+  const head=i.many?(i.n+' '+L('طلبات جديدة','new orders')):(L('طلب جديد','New order')+' #'+String(i.no||''));
+  el.innerHTML=`<div class="nb-in"><span class="nb-dot"></span>
+    <button type="button" class="nb-main" data-act="nbopen">
+      <span class="b sm">${esc(head)}</span>
+      <span class="nb-amt">${i.amt}</span>
+      ${i.nm?`<span class="nb-nm">${esc(i.nm)}</span>`:''}
+    </button>
+    <button type="button" class="nb-x" data-act="nbclose" aria-label="${esc(L('سكّر','Dismiss'))}">${ICON('x',14)}</button></div>`;
+  if(S.nbShow)el.classList.add('on');
 }
 function focusOrderCard(){
   setTimeout(()=>{
@@ -3809,24 +3819,28 @@ function statusPill(st){
 }
 function orderCard(o){
   const m=S.menu, canWork=S.role==='owner'||S.role==='cashier';
-  const acts=[`<button class="btn btn-ghost btn-sm" data-act="printrcpt" data-val="${o.id}">${ICON('print',14)} ${L('طباعة الفاتورة','Print receipt')}</button>`];
+  /* one primary action for the state the order is in; everything else lives in the menu */
+  let primary='';
+  const more=[];
+  more.push(`<button class="btn btn-ghost btn-sm" data-act="printrcpt" data-val="${o.id}">${ICON('print',14)} ${L('طباعة الفاتورة','Print receipt')}</button>`);
   if(canWork){
-    if(o.status==='new')acts.push(`<button class="btn btn-primary btn-sm" data-act="accept" data-val="${o.id}">▶ ${t('accept')}</button>`);
-    if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
-    if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`);
-    if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
+    if(o.status==='new')primary=`<button class="btn btn-primary btn-sm" data-act="accept" data-val="${o.id}">▶ ${t('accept')}</button>`;
+    if(o.status==='preparing')primary=`<button class="btn btn-primary btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`;
+    if(o.status==='ready')primary=`<button class="btn btn-primary btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`;
+    if(o.status==='onway')primary=`<button class="btn btn-primary btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`;
     /* an online payment is money the owner confirms; a cashier may only confirm cash he took himself */
     const canMarkPaid=o.pay==='cash'?(S.role==='owner'||S.role==='cashier'):S.role==='owner';
     if(o.status!=='canceled'&&canMarkPaid){
-      if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
-      else acts.push(`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span><button class="btn btn-ghost btn-sm" data-act="markunpaid" data-val="${o.id}">${L('رجّع لغير مدفوع','Undo paid')}</button>`);
+      if(!o.paid)more.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
+      else more.push(`<button class="btn btn-ghost btn-sm" data-act="markunpaid" data-val="${o.id}">${L('رجّع لغير مدفوع','Undo paid')}</button>`);
     }else if(o.status!=='canceled'&&o.pay!=='cash'){
-      acts.push(`<span class="tiny muted">${L('الدفع بيتأكد من صاحب المطعم','The owner confirms this payment')}</span>`);
+      more.push(`<span class="tiny muted">${L('الدفع بيتأكد من صاحب المطعم','The owner confirms this payment')}</span>`);
     }
-    if(o.status!=='canceled'&&o.status!=='delivered')acts.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
-    if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))acts.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
-    if(o.status!=='canceled')acts.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
+    if(o.status!=='canceled')more.push(`<button class="btn btn-ghost btn-sm" data-act="ticket" data-val="${o.id}">${ICON('ticket',14)} ${t('ticket')}</button>`);
+    if(o.status!=='canceled'&&o.status!=='delivered')more.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
+    if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))more.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
   }
+  const paidChip=o.paid?`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span>`:'';
   return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''}">
     <div class="order-top"><span class="order-no">#${esc(dailyNo(o))}</span>
       <span class="order-time" style="font-weight:700">${esc(tzDate(o.at))}</span>${statusPill(o.status)}
@@ -3848,7 +3862,9 @@ function orderCard(o){
         <span class="line-price">${priceBase(l.price*l.qty,m,S.lang)}</span></div>${modNames(l)?`<div class="line-note">${esc(modNames(l))}</div>`:''}`).join('')}
     </div>
     <div class="order-foot"><span class="sm muted">${t('subtotal')} ${priceBase(o.subtotal,m,S.lang)} · ${t('deliveryFee')} ${priceBase(o.fee,m,S.lang)}${Number(o.discount)>0?` · ${L('خصم','Discount')} − ${priceBase(o.discount,m,S.lang)}`:''}</span>
-      <div class="acts">${acts.join('')}</div></div>
+      <div class="acts">${paidChip}${primary}${more.length?`<button class="btn btn-ghost btn-sm ord-more" data-act="ordmenu" data-val="${o.id}" aria-label="${esc(L('خيارات تانية','More actions'))}" aria-expanded="false">⋯</button>`:''}</div>
+      <div class="acts-more">${more.join('')}</div>
+    </div>
   </article>`;
 }
 function timeAgo(ts){
@@ -4143,6 +4159,7 @@ function renderAdmin(){
       <button class="side-link" data-act="logout">${ICON('x')} ${t('logout')}</button>
     </aside>
     <main class="dash-main">
+      ${bannerHTML()}
       <div class="dash-head">
         <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):S.tab==='reports'?L('التقارير','Reports'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
@@ -4168,6 +4185,7 @@ function renderAdmin(){
       ${tabs.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="tab" data-val="${x[0]}"><span class="ic">${ICON(NIC[x[0]],20)}</span>${x[1]}${x[0]==='notifs'&&unread?`<span class="cnt">${unread}</span>`:''}</button>`).join('')}
     </div>
   </div>`;
+  if(S.nbInfo)paintBanner();
   applyDigits();
 }
 function skelCards(n,kind){
@@ -4196,8 +4214,7 @@ function setupStrip(m){
   if(done===list.length)return '';
   const pct=Math.round(done/list.length*100);
   return `<div class="card setup-strip">
-    <div class="row-between"><div class="b sm">${L('جهّز مطعمك ('+done+'/'+list.length+')','Set up your restaurant ('+done+'/'+list.length+')')}</div>
-      <span class="tiny muted">${pct}%</span></div>
+    <div class="b sm">${L('جهّز مطعمك ('+done+'/'+list.length+')','Set up your restaurant ('+done+'/'+list.length+')')} · ${pct}%</div>
     <div class="setup-bar"><span style="width:${pct}%"></span></div>
     <div class="setup-chips">${list.map(x=>`<button class="setup-chip ${x.done?'on':''}" data-act="tab" data-val="${x.go}">
       <span class="sc-ic">${x.done?ICON('check',13):ICON('plus',13)}</span>${esc(L(x.ar,x.en))}</button>`).join('')}</div>
@@ -5435,6 +5452,12 @@ function handleAct(act,val){
     case 'markunpaid': {const o=findOrder(val); if(o)API.setPaid(o,false); return}
     case 'copytrack': { copyTrack(val); return }
     case 'trackback': { S.track=null; try{history.replaceState({},'','?r='+encodeURIComponent(S.slug))}catch(e){} renderTrack(); renderPublic(); return }
+    case 'ordmenu': { const c=document.getElementById('ord-'+val); if(!c)return; const open=c.classList.contains('menu-open');
+      document.querySelectorAll('article.order.menu-open').forEach(x=>x.classList.remove('menu-open'));
+      if(!open){ c.classList.add('menu-open'); const b=c.querySelector('.ord-more'); if(b)b.setAttribute('aria-expanded','true'); } return }
+    case 'nbopen': { const id=S.nbLast; const el=document.getElementById('newOrderBanner'); if(el)el.classList.remove('on'); S.nbShow=false; S.nbPending=0;
+      S.tab='orders'; S.ofilter='all'; S.focusOrder=id; renderAdmin(); focusOrderCard(); return }
+    case 'nbclose': { const el=document.getElementById('newOrderBanner'); if(el)el.classList.remove('on'); S.nbShow=false; S.nbPending=0; return }
     case 'askcancel': {const o=findOrder(val); if(!o)return; S.cancelFor=o.id; const hs=$('#sheet'); if(hs){sheetPush();hs.innerHTML=cancelSheetHTML(o)} return}
     case 'docancel': {
       const o=findOrder(S.cancelFor); if(!o)return;
