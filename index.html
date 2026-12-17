@@ -2408,6 +2408,9 @@ function openCart(){
 }
 function renderCart(){
   const host=$('#sheet'); if(!host)return;
+  /* the sheet slides in on its first paint only. Re-rendering after a quantity change used to
+     replay that slide, which is the 30px hop the customer felt as the screen jumping. */
+  const reopening=!!host.querySelector('.sheet');
   const m=S.menu, tot=orderTotal(), n=cartCount();
   const body=S.cart.length?`<div class="card" style="margin-top:12px;box-shadow:none;background:#fbf6ee">${S.cart.map(cartLineHTML).join('')}</div>
       <div class="card" style="margin-top:10px;box-shadow:none">
@@ -2431,6 +2434,7 @@ function renderCart(){
         ${body}
       </div>
     </div></div>`;
+  if(reopening){ const sh=host.querySelector('.sheet'); if(sh){ sh.style.animation='none'; } }
 }
 function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart();recheckCoupon()}
 function openCheckout(fromCart){
