@@ -578,6 +578,8 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 
 .fab:active{transform:scale(.97)}
 @media (max-width:1023px){.fab{display:inline-flex}}
+/* the bar is 88px and the assistant sits just above it: the list ends clear of both */
+@media (max-width:1023px){.layout{padding-bottom:236px}}
 
 /* ---------- kitchen ticket: a paper surface, not a modal ---------- */
 .ticket-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
@@ -670,7 +672,8 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 
 /* dashboard filter counts, chips not clipped, no floating button over a sheet */
 .fcount{font-size:var(--fs-1);font-weight:800;opacity:.65;margin-inline-start:4px}
-.catbar .chips-scroll{padding-inline:2px 14px}
+.catbar .chips-scroll{padding-inline:2px 14px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.catbar .chip{flex:0 0 auto;white-space:nowrap}
 body.sheet-on .fab{display:none}
 
 /* ---------- phone-first dashboard (menu editor, orders, settings) ---------- */
@@ -710,7 +713,6 @@ body.sheet-on .fab{display:none}
 
 /* narrow phones: nothing half-cut at the edges */
 @media (max-width:430px){
-  .catbar .chips-scroll{flex-wrap:wrap;overflow:visible;padding-inline:0}
   .catbar .chip{font-size:var(--fs-2);padding:8px 12px}
   .cartbar-in{gap:8px;padding-inline:12px}
   .cartbar .btn{padding:9px 12px;font-size:var(--fs-3);max-width:52%}
@@ -1937,6 +1939,8 @@ function matchDish(text){
 }
 function qtyOfDish(it){return S.cart.filter(l=>l.id===it.id).reduce((s,l)=>s+l.qty,0)}
 function setDishQty(it,q){
+  /* the same door as addToCart: a closed restaurant takes no new quantity either */
+  if(!isOpen(S.menu)){const msg=closedMsg(S.menu);toast(msg);pushOrderConfirm(msg);return}
   /* a quantity change must never throw away a line's kitchen note: the noted lines stay,
      and only the plain line is topped up so the dish's total lands on q */
   const target=Math.max(0,Math.min(20,Number(q)||0));
@@ -2794,6 +2798,9 @@ function cleanNote(note,it){
 }
 function addToCart(id,qty,note,mods){
   const it=byId(id); if(!it)return false;
+  /* a closed restaurant takes nothing into the cart, whichever door the line came through:
+     the dish card, the sheet, a chip, or the assistant reading a typed order */
+  if(!isOpen(S.menu)){const msg=closedMsg(S.menu);toast(msg);pushOrderConfirm(msg);return false}
   if(!it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out today'));return false}
   const sig=modsSig(mods);
   const line=S.cart.find(l=>l.id===id&&(l.note||'')===(note||'')&&modsSig(l.mods)===sig);
@@ -3329,7 +3336,7 @@ function renderPublic(){
           const items=m.items.filter(i=>i.cat===c.id);
           if(!items.length)return '';
           return `<section id="cat-${c.id}">
-          <div class="section-head"><h2>${esc(catName(c))}</h2><span class="sm muted">${items.length}</span></div>
+          <div class="section-head"><h2>${esc(catName(c))}</h2><span class="sm muted">${countLabel(items.length)}</span></div>
           <div class="menu-grid">${items.map(dishCard).join('')}</div></section>`;
         }).join(''); })()}
     </div>
@@ -3429,6 +3436,18 @@ function closedMsg(m){
   return nx?L('المطعم مسكّر حالياً — بيفتح '+nx,'Closed now — we open '+nx):L('المطعم مسكّر حالياً','The restaurant is closed now');
 }
 
+/* a section counter says what it counts: "9" alone is a mystery, "9 أطباق" is a menu */
+function countLabel(n){
+  const c=Number(n)||0;
+  if(S.lang==='ar'){
+    if(c===1)return 'طبق واحد';
+    if(c===2)return 'طبقين';
+    if(c>=3&&c<=10)return c+' أطباق';
+    return c+' طبق';
+  }
+  return c===1?'1 dish':c+' dishes';
+}
+
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
   if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
@@ -3458,7 +3477,6 @@ function renderSheet(){
     <div class="sheet-veil" data-act="closesheet"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-hero"><div class="pic" ${imgAttrs(it)}></div><div class="fade-out"></div>
-        <button class="sheet-back" data-act="closesheet">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button>
         <button class="sheet-close" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',18)}</button></div>
       <div class="sheet-body">
         <h3>${esc(nameOf(it))}</h3>
@@ -3793,7 +3811,7 @@ function renderCheckout(){
     <div class="sheet-veil" data-act="closecheckout" data-val="all"></div>
     <div class="sheet" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
-        <div class="row-between"><button class="btn btn-ghost btn-sm" data-act="closecheckout">${S.lang==='ar'?'→':'←'} ${L('رجوع','Back')}</button><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
+        <div class="row-between"><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="mod-label">${L('توصيل ولا استلام؟','Delivery or pickup?')}</div>
         <div class="mod-grid" id="fulfilChips">
           <button type="button" class="mod ${!isPickup()?'on':''}" data-act="fulfil" data-val="delivery">${L('توصيل','Delivery')}</button>
