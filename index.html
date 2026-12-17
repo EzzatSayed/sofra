@@ -1683,16 +1683,30 @@ function sheetPrice(it,picks){
   return {lo:Math.round(lo*100)/100, from:from};
 }
 function fromLabel(){return L('من','from')}
-function modNames(l){const arr=Array.isArray(l&&l.mods)?l.mods:[];return arr.map(m=>S.lang==='ar'?(m.ar||m.en||''):(m.en||m.ar||'')).filter(Boolean).join(' · ')}
+/* a line that came back from the server can carry only the picked ids, not the names and the
+   prices: the name and the extra are read from the menu, and the stored copy wins when it exists */
+function modResolve(l,x){
+  let nm=S.lang==='ar'?(x.ar||x.en||''):(x.en||x.ar||'');
+  let p=Number(x.price)||0;
+  if(!nm){
+    const it=byId(l&&l.id);
+    if(it){
+      const g=groupsFor(it).find(gg=>String(gg.id)===String(x.gid));
+      const o=g?optOf(g,x.oid):null;
+      if(o){ nm=oname(o); p=Number(o.price)||0 }
+    }
+  }
+  return {nm:nm,p:p};
+}
+function modNames(l){const arr=Array.isArray(l&&l.mods)?l.mods:[];return arr.map(x=>modResolve(l,x).nm).filter(Boolean).join(' · ')}
 /* the chosen option with what it added to the line, on every screen that prints a line */
 function modsPriced(l,fmt){
   const arr=Array.isArray(l&&l.mods)?l.mods:[];
   if(!arr.length)return '';
   return arr.map(x=>{
-    const nm=S.lang==='ar'?(x.ar||x.en||''):(x.en||x.ar||'');
-    const p=Number(x.price)||0;
-    if(!nm)return '';
-    return p>0?(nm+' +'+fmt(p)):nm;
+    const r=modResolve(l,x);
+    if(!r.nm)return '';
+    return r.p>0?(r.nm+' +'+fmt(r.p)):r.nm;
   }).filter(Boolean).join(' · ');
 }
 function optNames(l){const it=byId(l.id); if(!it||!Array.isArray(l.mods))return '';
