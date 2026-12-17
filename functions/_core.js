@@ -14,6 +14,14 @@ async function ensureThrottle(db){
   await db.prepare('CREATE TABLE IF NOT EXISTS auth_throttle(k TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_ts INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0)').run();
   THROTTLE_READY = true;
 }
+/* an order says whether it is a delivery or a pickup. The column is added once per cold start;
+   an older database answers with an error and keeps working */
+let FULFIL_READY = false;
+async function ensureFulfil(db){
+  if (FULFIL_READY) return;
+  try { await db.prepare('ALTER TABLE orders ADD COLUMN fulfil TEXT').run(); } catch(e){}
+  FULFIL_READY = true;
+}
 async function pbkdf2(code, saltHex, iters){
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
   return bufToHex(await crypto.subtle.deriveBits({name:'PBKDF2', salt:hexToBuf(saltHex), iterations:iters, hash:'SHA-256'}, k, 256));
@@ -712,7 +720,17 @@ async function handle(req, env){
     /* coupon codes are not public: a stranger reading the menu JSON must not get the list */
     let staff = null;
     try { staff = await authStaff(db, req); } catch(e){}
-    if (!staff || staff.rest !== rest){ delete menu.coupons; }
+    if (!staff || staff.rest !== rest){
+      /* one offer is shown publicly - the code and what it does - never the list */
+      let promo = null;
+      try{
+        const list = Array.isArray(menu.coupons) ? menu.coupons : [];
+        const c = list.find(x=>x && x.active !== false && String(x.code||'').trim());
+        if (c) promo = { code: String(c.code||'').trim().slice(0,24), kind: (c.kind==='percent'?'percent':'amount'), value: Number(c.value)||0, min: Number(c.min)||0 };
+      }catch(e){}
+      delete menu.coupons;
+      if (promo) menu.promo = promo;
+    }
     let tapReady = false, tapMode = null;
     try{ const pr = await db.prepare("SELECT mode,key_id,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
       tapReady = !!(pr && pr.key_id && pr.cipher); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
@@ -916,12 +934,16 @@ async function handle(req, env){
   }
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
-    const rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all();
+    let rows;
+    try { rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
+    catch(e){ rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
     return J({orders:(rows.results||[]).map(o=>{ const u=unpackLines(o.lines); return {...o, lines:u.lines, snap:u.snap} })}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
     const b = await req.json().catch(()=>null);
     if (!b || !b.rest || !Array.isArray(b.lines) || !b.lines.length) return J({error:'bad'}, 400, req);
+    try { await ensureFulfil(db); } catch(e){}
+    const pickup = String(b.fulfil||'') === 'pickup';
     const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(b.rest).first();
     if (!mr) return J({error:'nomenu'}, 409, req);
     const menu = JSON.parse(mr.json), byId = {};
@@ -986,7 +1008,8 @@ async function handle(req, env){
       sub += unit*qty;
     }
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
-    let fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
+    /* nothing is delivered on a pickup order, so nothing is charged for delivery */
+    let fee = pickup ? 0 : ((feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp));
     /* the area's own fee and minimum win when the restaurant has set them */
     /* the restaurant's own minimum always applies; an area can only raise it */
     let areaMin = Number((menu.delivery&&menu.delivery.min)||0);
@@ -1013,6 +1036,7 @@ async function handle(req, env){
     }catch(e){}
     /* a basket that drops under the minimum is refused here, not only in the cart:
        the customer may have edited it in another tab, or removed the last item after the page loaded */
+    /* the minimum is the restaurant's basket rule either way; a pickup order just has no fee */
     if (areaMin > 0 && sub < areaMin) return J({error:'min', min:areaMin, subtotal:sub}, 409, req);
     sub = money(sub, dp);
     /* the same function the checkout preview used, so both agree to the cent */
@@ -1055,12 +1079,12 @@ async function handle(req, env){
       }
       try{
         const cur = (menu.currency&&menu.currency.code)||'USD';
-        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
-                String(b.area||'').slice(0,80), String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
+                pickup?'':String(b.area||'').slice(0,80), pickup?'':String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
                 JSON.stringify({ v:2, lines: lines, snap: snap }), total, cur, pay, 0, coupon, discount,
                 Number(b.when_at)||0, b.when_asap===false?0:1, String(pay||'cash'),
-                'unpaid', total, cur, money(fee, dp)).run();
+                'unpaid', total, cur, money(fee, dp), pickup?'pickup':'delivery').run();
         inserted = true;
       }catch(e){ lastErr = e; }
     }
