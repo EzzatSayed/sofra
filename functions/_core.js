@@ -708,7 +708,9 @@ async function handle(req, env){
       tapReady = !!(pr && pr.key_id && pr.cipher); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
     let fees = {}, hours = [];
     try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
-      (fr.results||[]).forEach(x=>{ fees[x.area]={fee:(x.fee==null?null:Number(x.fee)),min:(x.min==null?null:Number(x.min))} }); }catch(e){}
+      /* -1 is the stored "use the global number": the columns are NOT NULL, so an empty box on the
+         owner's screen is written as -1 and read back as null here */
+      (fr.results||[]).forEach(x=>{ fees[x.area]={fee:(x.fee==null||Number(x.fee)<0?null:Number(x.fee)),min:(x.min==null||Number(x.min)<0?null:Number(x.min))} }); }catch(e){}
     try{ const hr = await db.prepare('SELECT dow,open,close,closed FROM hours WHERE rest=? ORDER BY dow').bind(rest).all();
       hours = hr.results||[]; }catch(e){}
     return J({menu, at: r.at, money, fees, hours, provider:{tap:tapReady, tapMode}}, 200, req);
@@ -813,7 +815,9 @@ async function handle(req, env){
       const fdp = dpOf(clean);
       const seen = {};
       feeRows = [];
-      const num = v => (v === null || v === undefined || v === '') ? null : money(Math.max(0, Number(v)||0), fdp);
+      /* the table's columns are NOT NULL: an empty box is stored as -1, which both readers treat
+         as "this area takes the restaurant's global number" */
+      const num = v => (v === null || v === undefined || v === '') ? -1 : money(Math.max(0, Number(v)||0), fdp);
       b.fees.slice(0,120).forEach(f=>{
         if (!f || typeof f !== 'object') return;
         const area = String(f.area||'').trim().slice(0,80);
@@ -985,7 +989,10 @@ async function handle(req, env){
         if (alt && alt !== wantArea) fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, alt).first();
       }
       /* a row can carry only a fee, only a minimum, or both: the empty half is the global number */
-      if (fr){ if (fr.fee != null) fee = money(Number(fr.fee)||0, dp); if (fr.min != null) areaMin = Math.max(areaMin, Number(fr.min)||0) }
+      if (fr){
+        if (fr.fee != null && Number(fr.fee) >= 0) fee = money(Number(fr.fee)||0, dp);
+        if (fr.min != null && Number(fr.min) >= 0) areaMin = Math.max(areaMin, Number(fr.min)||0);
+      }
     }catch(e){}
     /* a basket that drops under the minimum is refused here, not only in the cart:
        the customer may have edited it in another tab, or removed the last item after the page loaded */
