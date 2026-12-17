@@ -1108,7 +1108,10 @@ html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-
 (function(){
   function stuck(){
     var a=document.getElementById('app');
-    if(!a||a.getAttribute('data-boot')==='1')return;
+    if(!a)return;
+    if(a.getAttribute('data-boot')==='1')return;
+    /* anything painted means the page is up: never cover a working page with the failure message */
+    try{ if(a.children.length>0 && a.innerText.replace(/\s+/g,'').length>0) return; }catch(e){}
     var off=false;
     try{ off=(typeof navigator!=='undefined'&&navigator.onLine===false); }catch(e){}
     a.innerHTML='<div style="font:16px/1.6 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:40px 22px;text-align:center;color:#3d2f22;background:#f7f1e8;min-height:70vh">'
