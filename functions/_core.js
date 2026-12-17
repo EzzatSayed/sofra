@@ -819,7 +819,7 @@ async function handle(req, env){
       try{
         await db.prepare('INSERT INTO orders(id,rest,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,coupon,discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .bind(id, b.rest, no, day, at, 'new', tok, String(b.name||'').slice(0,80), String(b.phone||'').slice(0,40),
-                String(b.area||'').slice(0,80), String(b.addr||'').slice(0,200), String(b.notes||'').slice(0,200),
+                String(b.area||'').slice(0,80), String(b.addr||'').slice(0,300), String(b.notes||'').slice(0,200),
                 JSON.stringify(lines), total, (menu.currency&&menu.currency.code)||'USD', pay, 0, coupon, discount).run();
         inserted = true;
       }catch(e){ lastErr = e; }
@@ -874,6 +874,18 @@ async function handle(req, env){
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
     try{ r.lines = JSON.parse(r.lines) }catch(e){ r.lines = [] }
+    /* the tracking page prints the same three numbers the receipt does: the lines added up,
+       the menu's delivery fee, and the discount stored with the order */
+    let sub = 0, fee = 0;
+    try{
+      const mrow = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(r.rest).first();
+      const menu = mrow ? JSON.parse(mrow.json) : {};
+      const dp = dpOf(menu);
+      const fr = menu.delivery ? menu.delivery.fee : null;
+      fee = money((fr == null || fr === '') ? 0 : Number(fr), dp);
+      sub = money((r.lines||[]).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0), dp);
+    }catch(e){}
+    r.sub = sub; r.fee = fee; r.discount = Number(r.discount)||0;
     return J({order:r}, 200, req);
   }
   return J({error:'notfound'}, 404, req);
