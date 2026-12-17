@@ -1649,7 +1649,26 @@ function optAddFor(id,mods){
   mods.forEach(p=>{const g=groupsFor(it).find(x=>String(x.id)===String(p.gid)); if(!g)return; const o=optOf(g,p.oid); if(o)add+=Number(o.price)||0});
   return Math.round(add*100)/100;
 }
-function lineUnit(l){const it=byId(l.id);const base=it?(Number(it.price)||0):(Number(l.price)||0);return Math.round((base+optAddFor(l.id,l.mods))*100)/100}
+/* a required group with one option is part of the dish, not a question: every line carries that
+   pick, so the card, the sheet, the cart line and the total cannot price the same dish differently */
+function forcedPicks(id,picks){
+  const it=byId(id); if(!it)return [];
+  const out=Array.isArray(picks)?picks.slice():[];
+  groupsFor(it).forEach(g=>{
+    if(!g.required)return;
+    if((g.opts||[]).length!==1)return;
+    if(out.some(p=>String(p.gid)===String(g.id)))return;
+    out.push({gid:String(g.id),oid:String(g.opts[0].id)});
+  });
+  return out;
+}
+function lineUnit(l){
+  const it=byId(l.id);
+  const base=it?(Number(it.price)||0):(Number(l.price)||0);
+  /* an old line saved before the dish had its option is still priced at what it will cost */
+  const picks=it?forcedPicks(l.id,l.mods):(l.mods||[]);
+  return Math.round((base+optAddFor(l.id,picks))*100)/100;
+}
 function missingGroups(id,mods){
   const it=byId(id); if(!it)return [];
   return groupsFor(it).filter(g=>{
@@ -1868,8 +1887,8 @@ function setDishQty(it,q){
   const plain=Math.max(0,target-notedQty);
   const pi=S.cart.findIndex(l=>l.id===it.id&&!(l.note||''));
   if(plain>0){
-    if(pi>=0)S.cart[pi].qty=plain;                 /* edit in place: the row keeps its position */
-    else S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
+    if(pi>=0){ S.cart[pi].qty=plain; S.cart[pi].mods=forcedPicks(it.id,S.cart[pi].mods) }
+    else S.cart.push({id:it.id,qty:plain,note:'',mods:forcedPicks(it.id,[]),ar:it.ar,en:(it.en||it.fr),fr:it.fr});
   }else if(pi>=0){
     S.cart.splice(pi,1);
   }
@@ -2037,7 +2056,24 @@ const SPICE_AR={none:'مو حار',mild:'حار شوي',hot:'حار'};
 const SPICE_EN={none:'not spicy',mild:'mildly spicy',hot:'hot'};
 const ALG_AR={nuts:'مكسرات',sesame:'سمسم',gluten:'جلوتين',milk:'حليب',egg:'بيض',seafood:'بحريات',soy:'صويا'};
 const ALG_EN={nuts:'nuts',sesame:'sesame',gluten:'gluten',milk:'milk',egg:'egg',seafood:'seafood',soy:'soy'};
-const ALG_WORDS=[['nuts','مكسرات','nuts'],['sesame','سمسم','sesame'],['gluten','جلوتين','gluten'],['milk','حليب','milk'],['egg','بيض','egg'],['seafood','بحريات','seafood'],['soy','صويا','soy']];
+/* key, what the customer called it in each language, whether it takes a feminine pronoun, and how
+   to say "the restaurant did not declare it". An empty declaration means "not declared", never
+   "does not contain": nothing here is ours to assert. */
+const ALG_WORDS=[
+  ['nuts','مكسرات','nuts',1,'ما ذكر مكسرات','has not declared nuts'],
+  ['sesame','سمسم','sesame',0,'ما ذكر سمسم','has not declared sesame'],
+  ['gluten','جلوتين','gluten',0,'ما ذكر جلوتين','has not declared gluten'],
+  ['milk','حليب','milk',0,'ما ذكر حليب','has not declared milk'],
+  ['egg','بيض','egg',0,'ما ذكر بيض','has not declared egg'],
+  ['seafood','بحريات','seafood',1,'ما ذكر بحريات','has not declared seafood'],
+  ['soy','صويا','soy',1,'ما ذكر صويا','has not declared soy'],
+  ['lactose','لاكتوز','lactose',0,'ما صرّح عن اللاكتوز','has not declared lactose']
+];
+/* the words in a dish description that name a source of the thing being asked about */
+const ALG_SRC={nuts:['فستق','لوز','جوز','كاجو','بندق','مكسرات','صنوبر'],sesame:['سمسم','طحينة','طحينه'],
+  gluten:['طحين','خبز','برغل','معكرونة','قمح'],milk:['حليب','لبن','جبن','قشطة','قشده','كريمة','كريمه','زبدة','زبده','لبنة','لبنه'],
+  egg:['بيض','مايونيز'],seafood:['سمك','ربيان','جمبري','هامور','تونة'],soy:['صويا','توفو'],
+  lactose:['حليب','لبن','جبن','قشطة','كريمة','زبدة','لبنة']};
 function spiceLabel(v){return (S.lang==='ar'?SPICE_AR:SPICE_EN)[v]||''}
 function algLabel(list){return (list||[]).map(k=>(S.lang==='ar'?ALG_AR:ALG_EN)[k]||k).join(S.lang==='ar'?'، ':', ')}
 function dishFactsHTML(it){
@@ -2104,15 +2140,38 @@ function answerQuestion(raw){
     const askSpice=/حار|حر|سبايسي|spicy|heat/.test(asked);
     const askAlg=ALG_WORDS.find(w=>asked.includes(anorm(w[1]))||asked.includes(w[2]));
     if(askSpice&&it.spice){
-      tail=L(it.spice==='hot'?' — هالطبق حار.':(it.spice==='mild'?' — حار شوي، مو كتير.':' — مو حار.'),
-             it.spice==='hot'?' — this dish is hot.':(it.spice==='mild'?' — mildly spicy, not much.':' — not spicy.'));
-    }else if(askAlg&&Array.isArray(it.allergens)){
-      const has=it.allergens.includes(askAlg[0]);
-      tail=L(has?(' — فيه '+askAlg[1]+'.'):(' — ما فيه '+askAlg[1]+' بحسب المنيو.'),
-             has?(' — it contains '+askAlg[2]+'.'):(' — no '+askAlg[2]+' according to the menu.'));
-    }else if(ing&&!squash(d).includes(squash(ing[0]))){
-      tail=L(' المنيو ما بيذكر '+ing[0]+' بهالطبق — بسجّل ملاحظة عالطلب إذا بدك.',
-             ' The menu does not mention '+ing[1]+' in this dish — I can put a note on the order if you want.');
+      tail=L(it.spice==='hot'?' — المطعم بيوصف هالطبق حار.':(it.spice==='mild'?' — المطعم بيوصفه حار شوي، مو كتير.':' — المطعم ما بيوصفه حار.'),
+             it.spice==='hot'?' — the restaurant describes this dish as hot.':(it.spice==='mild'?' — the restaurant describes it as mildly hot.':' — the restaurant does not describe it as hot.'));
+    }else if(askAlg){
+      /* whose answer it is, what was actually declared, and what to do next: never "it does not
+         contain X", because an empty declaration is silence, not a fact */
+      const key=askAlg[0], ar=askAlg[1], en=askAlg[2], fem=!!askAlg[3];
+      const has=Array.isArray(it.allergens)&&it.allergens.includes(key);
+      /* cross-contact is said once in a conversation, and the sentence still closes properly
+         when it is left out */
+      const crossSent=S.crossTold?'':L('المطبخ واحد، فالتلامس وارد.','One kitchen, so cross-contact is possible.');
+      if(!S.crossTold)S.crossTold=true;
+      const crossTail=crossSent?(' — '+crossSent):'';
+      if(has){
+        tail=L(' — المطعم بيقول فيه '+ar+'.',' — the restaurant says it contains '+en+'.')+(crossSent?' '+crossSent:'');
+      }else{
+        const src=(ALG_SRC[key]||[]).find(w=>squash(d).includes(squash(w)));
+        if(src){
+          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، والوصف بيقول فيه '+src+'. اسأل المطعم قبل ما تطلب'+crossTail+' بضيف ملاحظة عالطلب بس الملاحظة مش ضمانة.',
+                 ' — the restaurant '+askAlg[5]+' for this dish, and the description says it has '+src+'. Ask the restaurant before you order'+crossTail+' I can add a note to the order, but a note is not a guarantee.');
+        }else{
+          tail=L(' — المطعم '+askAlg[4]+' بهالطبق، بس ما منقدر نأكد إنه خالي '+(fem?'منها':'منه')+'. اسأل المطعم قبل ما تطلب'+crossTail,
+                 ' — the restaurant '+askAlg[5]+' for this dish, and we cannot confirm it is free of it. Ask the restaurant before you order'+crossTail);
+        }
+      }
+      /* a note on the line is a request to the kitchen, not a change to the dish */
+      const noted=(S.cart||[]).some(l=>l.id===it.id&&l.note&&(squash(l.note).includes(squash(ar))||squash(l.note).includes('بدون')||squash(l.note).includes('no ')));
+      if(noted)tail+=L(' طلبت '+ar+' — الملاحظة بتوصل للمطعم، بس المطعم لازم يأكد إنه الطبق صار خالي '+(fem?'منها':'منه')+'.',
+                       ' You asked for no '+en+' — the note reaches the restaurant, but the restaurant has to confirm the dish is free of it.');
+    }else if(ing){
+      /* halal and vegetarian are declarations the restaurant makes, never ours to infer */
+      tail=L(' — المنيو ما بيذكر '+ing[0]+' بهالطبق، وما منقدر نأكدها من عندنا. اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
+             ' — the menu does not state '+ing[1]+' for this dish and we cannot confirm it ourselves. Call the restaurant: '+S.menu.phone);
     }
     say(`${esc(nameOf(it))} — ${priceBase(it.price,m,S.lang)}${sold(it)}. ${esc(d)}${tail}`,
       [{label:L('أضيفه','Add it'),act:'item:'+it.id},{label:L('الأقسام','Categories'),act:'menu'}]);
@@ -2128,7 +2187,7 @@ function answerQuestion(raw){
 }
 const AI={
   greet(){
-    S.msgs=[];S.chips=[];S.aiLast=null;
+    S.msgs=[];S.chips=[];S.aiLast=null;S.crossTold=false;
     pushBot(L(`أهلاً وسهلاً  أنا مساعد ${S.menu.name_ar}. بتحب تشوف المنيو، ولا نبلّش طلبك؟`,
               `Hello  I'm the assistant at ${S.menu.name_en}. Would you like to see the menu, or start an order?`),
       [{label:L(' تصفح المنيو',' See the menu'),act:'menu'},
@@ -2498,12 +2557,14 @@ const AI={
       { const cands=matchDishes(body);
         if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return} }
       const qq=q||1, cn=cleanNote(note,dish);
+      /* a note said in the same breath as the dish belongs on the line: the quantity path cannot
+         carry one, so a dish with a note always goes through the line-creating path */
       /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
       const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
-      if(explicitAdd){ addOrAsk(dish.id,qq,cn) } else { setDishQty(dish,qq) }
+      if(explicitAdd||cn){ addOrAsk(dish.id,qq,cn) } else { setDishQty(dish,qq) }
       S.aiLast=dish.id;
       const nowQ=qtyOfDish(dish);
-      say(explicitAdd
+      say((explicitAdd||cn)
           ?L(`زدتلك ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`,
              `Added ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`)
           :L(`صارت ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
@@ -2598,6 +2659,9 @@ function setQty(id,note,qty){
 function sanitizeCart(){
   const before=S.cart.slice();
   S.cart=S.cart.filter(l=>{const it=byId(l.id);return !!it&&it.available!==false});
+  /* a line saved before its dish gained a required option still has to be priced as it will be
+     charged, and it must be orderable without sending the customer back to the dish sheet */
+  S.cart.forEach(l=>{ const fp=forcedPicks(l.id,l.mods); if(fp.length!==(l.mods||[]).length)l.mods=fp });
   const removed=before.filter(l=>!S.cart.some(x=>x.id===l.id));
   if(removed.length)cartTouch();
   return removed;
