@@ -972,6 +972,18 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 html[dir="rtl"] *{letter-spacing:normal!important}
 html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-spacing:normal!important}
 
+/* ---------- kitchen ticket: who it is for and when it is due ---------- */
+.tk-cust{margin:10px 0 4px}
+.tk-cname{font-size:var(--fs-5);font-weight:800;color:#111;line-height:1.2}
+.tk-cphone{font-size:var(--fs-4);font-weight:700;color:#111;margin-top:2px}
+.tk-caddr{font-size:var(--fs-3);color:#333;margin-top:2px;line-height:1.35}
+.tk-when{margin:8px 0 2px;font-size:var(--fs-4);color:#111}
+@media print{
+  .tk-cname{font-size:22px}
+  .tk-cphone,.tk-when{font-size:var(--fs-5)}
+  .tk-caddr{font-size:var(--fs-4)}
+}
+
 </style>
 </head>
 <body>
@@ -4023,11 +4035,11 @@ function receiptInner(o){
     <div class="r-b">${esc(o.customer.name||'')}</div>
     <div dir="ltr" class="r-phone">${esc(o.customer.phone||'')}</div>
     <div>${esc(areaDisp(o.customer.area))}${o.customer.street?' — '+esc(o.customer.street):''}</div>
-    ${o.customer.note?`<div class="r-note">${esc(o.customer.note)}</div>`:''}
+
   </div>
   <div class="r-hr"></div>
   <div class="r-lines">
-    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="r-lnote">${esc(modNames(l))}</div>`:''}${l.note?`<div class="r-lnote">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
+    ${(o.lines||[]).map(l=>`<div class="r-line"><span class="r-q">${l.qty}×</span><span class="r-nm">${esc(ar?(l.ar||l.en):(l.en||l.ar))}</span><span class="r-pr">${esc(rmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="r-lnote">${esc(modNames(l))}</div>`:''}`).join('')}
   </div>
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'المجموع الفرعي':'Subtotal'}</span><span>${esc(rmoney(o.subtotal))}</span></div>
@@ -4064,6 +4076,13 @@ function printReceipt(id){
   setTimeout(function(){ try{ window.print() }catch(e){ done() } },80);
 }
 
+function whenTxt(o){
+  if(!o)return '';
+  if(o.when_asap===0||o.when_asap===false||Number(o.when_asap)===0){
+    if(o.when_at)return tzClock(o.when_at);
+  }
+  return L('بأسرع وقت','As soon as possible');
+}
 function ticketHTML(o){
   const m=S.menu;
   const stamp=`${tzDate(o.at)} · ${tzClock(o.at)}`;
@@ -4072,6 +4091,13 @@ function ticketHTML(o){
       <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
       <div class="tk-rule"></div>
       <div class="tk-row"><span class="tk-no">#${esc(dailyNo(o))}</span><span class="tk-time">${esc(stamp)}</span></div>
+      <div class="tk-rule"></div>
+      <div class="tk-cust">
+        <div class="tk-cname">${esc(o.customer&&o.customer.name||'')}</div>
+        <div class="tk-cphone" dir="ltr">${esc(o.customer&&o.customer.phone||'')}</div>
+        <div class="tk-caddr">${esc(areaDisp(o.customer&&o.customer.area))}${o.customer&&o.customer.street?' — '+esc(o.customer.street):''}${o.customer&&o.customer.building?' · '+esc(o.customer.building):''}</div>
+      </div>
+      <div class="tk-when">${L('وقت التوصيل','Delivery time')}: <b>${esc(whenTxt(o))}</b></div>
       <div class="tk-rule"></div>
       <div class="tk-items">
         ${o.lines.map(l=>`<div class="tk-item">
