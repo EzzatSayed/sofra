@@ -1002,7 +1002,9 @@ function fmtWhish(v){
 function payCfg(m){
   const p=(m&&m.pay&&typeof m.pay==='object')?m.pay:{};
   const link=(typeof p.link==='string'&&/^https:\/\//i.test(p.link.trim()))?p.link.trim():'';
-  return {cash:p.cash!==false, card_delivery:p.card_delivery!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card, apple:!!p.apple};
+  const prov=(S.provider&&typeof S.provider==='object')?S.provider:{};
+  /* an online method the restaurant cannot complete must never appear to a customer */
+  return {cash:p.cash!==false, card_delivery:p.card_delivery!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card&&!!prov.tap, apple:!!p.apple&&!!prov.tap, tap:!!prov.tap, tapMode:prov.tapMode||null};
 }
 function payMethods(m){
   const c=payCfg(m), list=[];
@@ -4803,11 +4805,32 @@ function viewSettings(){
     <button class="btn btn-primary" data-act="saveSettings">${t('save')}</button>
   </div>
   <div class="card">
+    <div class="card-head"><h2>${L('بوابة الدفع — Tap','Payment provider — Tap')}</h2></div>
+    <div class="sm muted">${L('المفاتيح بتنحفظ على السيرفر وما بترجع للصفحة أبداً. بلا مفاتيح، البطاقة و Apple Pay ما بيظهروا للزبون.','The keys are stored on the server and never sent back to the page. Without keys, card and Apple Pay do not appear to the customer.')}</div>
+    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+      <span class="sm ${payCfg(m).tap?'b':''}">${payCfg(m).tap?L('مفاتيح محفوظة · '+(payCfg(m).tapMode||'test'),'Keys stored · '+(payCfg(m).tapMode||'test')):L('ما في مفاتيح بعد','No keys yet')}</span>
+    </div>
+    <div class="field-2" style="margin-top:10px">
+      <div class="field"><label for="tapMode">${L('الوضع','Mode')}</label><select id="tapMode"><option value="test" ${payCfg(m).tapMode!=='live'?'selected':''}>${L('تجريبي','Test')}</option><option value="live" ${payCfg(m).tapMode==='live'?'selected':''}>${L('حيّ','Live')}</option></select></div>
+      <div class="field"><label for="tapKey">${L('مفتاح عام (pk_)','Public key (pk_)')}</label><input id="tapKey" dir="ltr" placeholder="pk_test_…" autocomplete="off"></div>
+    </div>
+    <div class="field"><label for="tapSecret">${L('مفتاح سري (sk_) — ما بينعرض بعد الحفظ','Secret key (sk_) — never shown again')}</label><input id="tapSecret" type="password" dir="ltr" placeholder="sk_test_…" autocomplete="new-password"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" data-act="savetap">${t('save')}</button>
+      <button class="btn btn-ghost btn-sm" data-act="testtap">${L('جرّب الاتصال','Test connection')}</button>
+    </div>
+    <div class="tiny muted" style="margin-top:8px">${L('ما في بوابة مربوطة بعد: الحفظ والتجربة بس، ولا مبلغ بينسحب.','No gateway is wired yet: save and test only, nothing is charged.')}</div>
+  </div>
+  <div class="card">
     <div class="card-head"><h2>${L('الدفع','Payment')}</h2></div>
     <div class="row-between" style="padding:2px 0 12px"><div class="col" style="gap:2px">
       <div class="b">${L('الدفع عند التسليم','Cash on delivery')}</div>
       <div class="tiny muted">${L('الزبون بيدفع كاش للمندوب','The customer pays the driver in cash')}</div></div>
       <button class="sw ${payCfg(m).cash?'on':''}" data-act="togglecash" aria-label="${esc(L('الدفع عند التسليم','Cash on delivery'))}"></button></div>
+    <div class="row-between" style="padding:12px 0;border-top:1px solid var(--line)"><div class="col" style="gap:2px">
+      <div class="b">${L('بطاقة عند التسليم','Card on delivery')}</div>
+      <div class="tiny muted">${L('الزبون بيدفع بالبطاقة للمندوب — بلا إنترنت وبلا بوابة دفع','The customer pays the driver by card — no gateway, no internet needed')}</div></div>
+      <button class="sw ${payCfg(m).card_delivery?'on':''}" data-act="togglecarddel" aria-label="${esc(L('بطاقة عند التسليم','Card on delivery'))}"></button></div>
     <div class="field"><label>${L('رابط الدفع (اختياري)','Payment link (optional)')}</label>
       <input id="payLink" dir="ltr" placeholder="https://…" value="${esc(payCfg(m).link)}"></div>
     <div class="field"><label>${L('اسم طريقة الدفع','Payment method name')}</label>
@@ -5370,6 +5393,35 @@ function handleAct(act,val){
       API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{cash:!cur})}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
+    case 'savetap': {
+      const mode=($('#tapMode')||{}).value||'test';
+      const keyId=(($('#tapKey')||{}).value||'').trim();
+      const secret=(($('#tapSecret')||{}).value||'').trim();
+      if(!keyId||!secret){toast(L('لازم المفتاح العام والسري','Both keys are needed'));return}
+      const _b=document.querySelector('[data-act="savetap"]'); setBusy(_b,true);
+      api('/payprovider',{method:'PUT',body:{provider:'tap',mode,keyId,secretKey:secret}}).then(function(r){
+        setBusy(_b,false);
+        if(r.ok){ toast(L('انحفظوا المفاتيح','Keys saved')); S.provider={tap:true,tapMode:mode}; refreshMenu(); renderAdmin(); }
+        else toast(L('ما زبط','That did not work'));
+      });
+      return;
+    }
+    case 'testtap': {
+      const _t=document.querySelector('[data-act="testtap"]'); setBusy(_t,true);
+      api('/payprovider',{method:'POST',body:{}}).then(function(r){
+        setBusy(_t,false);
+        const d=r.data||{};
+        if(d.ok) toast(L('الاتصال زبط · '+d.status,'Connection works · '+d.status));
+        else if(d.why==='nokey') toast(L('ما في مفاتيح بعد','No keys stored yet'));
+        else toast(L('ما زبط · '+(d.status||d.why||''),'Did not work · '+(d.status||d.why||'')));
+      });
+      return;
+    }
+    case 'togglecarddel': {
+      const cur=payCfg(S.menu).card_delivery;
+      API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{card_delivery:!cur})}).then(ok=>{if(ok)renderAdmin()});
+      return;
+    }
     case 'placeorder': {
       const b=document.querySelector('[data-act="placeorder"]');
       setBusy(b,true);
@@ -5447,6 +5499,7 @@ function handleAct(act,val){
         m.secondary={enabled:!!sec,code:sec||'',rate,dp:sec?(CUR[sec]||{dp:2}).dp:0};
         m.delivery.fee=fee;delete m.delivery.min;m.phone=phone;m.country=country;m.tz=tz;
         m.pay=Object.assign({cash:true,card:false,apple:false},m.pay||{},{link:payLink,linkLabel:payLabelTxt,whish:payWhish});
+        if(m.pay.card_delivery===undefined)m.pay.card_delivery=true;
         if(noteAr)m.payment_ar=noteAr; if(noteFr)m.payment_fr=noteFr}).then(ok=>{if(ok)renderAdmin()});
       return;
     }
@@ -5667,7 +5720,7 @@ async function loadMenuFor(entry){
   const r=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
   if(r.ok&&r.data&&r.data.money)S.money=r.data.money;
   /* the area fees and the hours come from the same reply the menu does, so the page cannot disagree */
-  if(r.ok&&r.data){ S.fees=r.data.fees||{}; S.hours=r.data.hours||[] }
+  if(r.ok&&r.data){ S.fees=r.data.fees||{}; S.hours=r.data.hours||[]; S.provider=r.data.provider||{} }
   const remote=(r.ok&&r.data&&r.data.menu)?r.data.menu:null;
   if(remote&&r.data.at&&(!remote.at||r.data.at>remote.at))remote.at=r.data.at;
   if(remote)LS.set(keyOf('menu'),remote);
