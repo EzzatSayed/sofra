@@ -570,7 +570,7 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 
 /* floating assistant button (mobile) */
 .fab{
-  position:fixed;bottom:88px;inset-inline-end:16px;z-index:44;display:none;
+  position:fixed;bottom:88px;inset-inline-start:16px;z-index:44;display:none;
   align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:var(--r-pill);
   padding:12px 18px;font-weight:800;font-size:var(--fs-3);box-shadow:0 14px 30px -14px rgba(29,24,21,.8);
 }
@@ -579,6 +579,8 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 
 .fab:active{transform:scale(.97)}
 @media (max-width:1023px){.fab{display:inline-flex}}
+/* the cart bar already carries its own chat button, so the floating one steps aside */
+body.cart-on .fab{display:none}
 /* the bar is 88px and the assistant sits just above it: the list ends clear of both */
 @media (max-width:1023px){.layout{padding-bottom:236px}}
 /* wide screens: the same clearance, because the bar and its launcher cover the last row there too */
@@ -3267,6 +3269,8 @@ function refreshCardQtys(){
 }
 function updateCartBar(){
   if(!S.menu)return;
+  /* the cart bar has its own chat button: the floating one steps aside when it is on screen */
+  document.body.classList.toggle('cart-on', !!(cartCount()&&!S.track));
   const shut=!isOpen(S.menu);
   refreshCardQtys();
   document.querySelectorAll('.cartbar').forEach(bar=>{
@@ -5843,6 +5847,8 @@ function handleAct(act,val){
       S.sheet.note=($('#itemNote')||{}).value||''; renderSheet(); return}
     case 'additem': {
       if(!S.sheet)return;
+      /* the sheet stays open on purpose, so a fast double tap must not add twice */
+      {const _now=Date.now(); if(S.lastAddAt&&_now-S.lastAddAt<600)return; S.lastAddAt=_now}
       {const _it=byId(S.sheet.item); if(_it&&!_it.available){toast(L('هالصنف غير متوفر اليوم','This dish is sold out'));return}
        const miss=missingGroups(S.sheet.item,S.sheet.opts);
        if(miss.length){toast(L('اختار '+gname(miss[0]),'Choose '+gname(miss[0])));return}}
@@ -5859,6 +5865,14 @@ function handleAct(act,val){
        if(same){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note,S.sheet.opts) }}
       const n=note?` (${note})`:'';
       pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
+      /* the sheet stays, so it has to say it worked; and the line it shows is the cart's now,
+         so a second deliberate tap sets the quantity instead of stacking another one */
+      S.sheet.hadQty=qtyOfDish(it);
+      {const _b=document.querySelector('#sheet [data-act=additem]');
+       if(_b){ if(!_b.dataset.label)_b.dataset.label=_b.innerHTML;
+         _b.innerHTML=L('انضاف ✓','Added ✓');
+         clearTimeout(S.addFlashT);
+         S.addFlashT=setTimeout(function(){ if(_b&&_b.dataset.label)_b.innerHTML=_b.dataset.label },1100); }}
       /* adding never moves the screen: the sheet stays, only the cart badge changes */
       updateCartBar();
       const addBtn=document.querySelector('[data-act="additem"]');
