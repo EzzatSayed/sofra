@@ -916,6 +916,9 @@ input.bad{border-color:#c2452b !important;box-shadow:0 0 0 2px rgba(194,69,43,.1
 .cs-cp{display:flex;align-items:center;gap:8px;margin-top:7px}
 .cs-cp input{flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#fbf6ee;font-size:13px}
 .cs-cpx{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
+.req{color:#b4472a;font-weight:800}
+.field input.bad,.field textarea.bad,#areaChips.bad{border-color:#b4472a!important;background:#fdf1ec!important}
+#areaChips.bad{outline:2px solid #b4472a;border-radius:12px}
 
 </style>
 </head>
@@ -2975,11 +2978,11 @@ function renderCheckout(){
           ${S.couponMsg?`<div class="tiny" style="margin-top:6px;color:${S.couponOk?'#3f6b25':'#8e2e1c'}">${esc(S.couponMsg)}</div>`:''}
         </div>
         <div style="margin-top:14px">
-          <div class="field"><label for="fName">${t('name')}</label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name"></div>
-          <div class="field"><label for="fPhone">${t('phone')}</label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456"></div>
-          <div class="field"><label for="fArea">${t('area')}</label>${areas.length?`<div class="mod-grid" id="areaChips">
+          <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
+          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456" required></div>
+          <div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid" id="areaChips">
             ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
-          <div class="field"><label for="fStreet">${t('street')}</label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="street-address"></div>
+          <div class="field"><label for="fStreet">${t('street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="street-address" required></div>
           <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
         </div>
         ${payBlockHTML(m)}
@@ -2991,7 +2994,7 @@ function closeCheckout(){S.checkout=null;const h=$('#sheet');if(h)h.innerHTML=''
 /* a missing field on the last step must be visible where the person is looking, not only in a toast behind the sheet */
 function coError(miss){
   const host=$('#sheet'); if(!host)return;
-  const nameOfMiss=k=>k==='area'?L('منطقة التوصيل','delivery area'):k==='street'?L('الشارع','street'):L('رقم التلفون','phone');
+  const nameOfMiss=k=>k==='area'?L('منطقة التوصيل','delivery area'):k==='street'?L('الشارع','street'):k==='name'?L('الاسم','name'):L('رقم التلفون','phone');
   const msg=L('ناقص: '+miss.map(nameOfMiss).join('، '),'Missing: '+miss.map(nameOfMiss).join(', '));
   let e=$('#coErr');
   if(!e){
@@ -3001,9 +3004,10 @@ function coError(miss){
   }
   e.textContent=msg;
   const mark=sel=>{const el=host.querySelector(sel); if(el){el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'),3000)}};
-  if(miss.indexOf('area')>=0)mark('#areaChips');
+  if(miss.indexOf('area')>=0){mark('#areaChips');mark('#fArea')}
   if(miss.indexOf('street')>=0)mark('#fStreet');
   if(miss.indexOf('phone')>=0)mark('#fPhone');
+  if(miss.indexOf('name')>=0)mark('#fName');
   try{ e.scrollIntoView({block:'center',behavior:'smooth'}) }catch(_){}
   toast(msg);
 }
@@ -3057,17 +3061,24 @@ async function placeOrderInner(){
     return;
   }
   const c=S.checkout.customer;
-  c.name=($('#fName')||{}).value?.trim()||c.name;
-  c.phone=($('#fPhone')||{}).value?.trim()||c.phone;
-  { const fa=$('#fArea'); if(fa&&fa.value.trim())c.area=fa.value.trim(); }
-  c.street=($('#fStreet')||{}).value?.trim()||c.street;
-  c.note=($('#fNote')||{}).value?.trim()||c.note;
+  /* what is in the form is the truth: a field the customer emptied is empty, not the remembered one */
+  { const n=$('#fName');   if(n)c.name=n.value.trim(); }
+  { const ph=$('#fPhone'); if(ph)c.phone=ph.value.trim(); }
+  { const st=$('#fStreet');if(st)c.street=st.value.trim(); }
+  { const fa=$('#fArea');  if(fa)c.area=fa.value.trim(); }
+  { const nt=$('#fNote');  if(nt)c.note=nt.value.trim(); }
+  /* the area has to be one we actually deliver to, not a remembered string */
+  { const pairs=areaPairs();
+    if(pairs.length){
+      const hit=pairs.find(pp=>pp.ar===c.area||areaLabel(pp)===c.area||pp.en===c.area);
+      c.area=hit?hit.ar:'';
+    } }
   if(String(c.street||'').length>240){
     const msg=L('العنوان طويل كتير ('+String(c.street).length+' حرف) — اختصره لـ240 حرف','That address is too long ('+String(c.street).length+' characters) — shorten it to 240');
     coErrText(msg); toast(msg); return;
   }
   if(!c.name)c.name=c.phone;   /* the name is optional: the phone is enough to call the customer */
-  { const miss=[]; if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
+  { const miss=[]; if(!c.name)miss.push('name'); if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
   if(!phoneOkFor(c.phone,M0country())){ const pm=phoneWhyMsg(); coErrText(pm); toast(pm); return }
   const M=S.menu;
