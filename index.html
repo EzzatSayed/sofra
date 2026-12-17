@@ -1707,6 +1707,11 @@ function sheetPrice(it,picks){
   return {lo:Math.round(lo*100)/100, from:from};
 }
 function fromLabel(){return L('من','from')}
+/* what the assistant quotes for a dish: the reachable price, with "from" where a choice moves it */
+function dishPriceText(it,m){
+  const pf=priceFloor(it);
+  return (pf.from?fromLabel()+' ':'')+priceBase(pf.lo,m||S.menu,S.lang);
+}
 /* a line that came back from the server can carry only the picked ids, not the names and the
    prices: the name and the extra are read from the menu, and the stored copy wins when it exists */
 function modResolve(l,x){
@@ -1906,7 +1911,8 @@ function setDishQty(it,q){
 function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.id);cartTouch();return had}
 function cartLine(){
   if(!S.cart.length)return L('سلتك فاضية.','Your cart is empty.');
-  const rows=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en};return l.qty+'× '+nameOf(it)+(l.note?' ('+l.note+')':'')}).join(' · ');
+  const rows=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en};const op=optNames(l);
+    return l.qty+'× '+nameOf(it)+(op?' '+op:'')+(l.note?' ('+l.note+')':'')}).join(' · ');
   const t=orderTotal();
   return L(`سلتك: ${rows} — المجموع ${priceDual(t.total,S.menu,S.lang)}`,
            `Your cart: ${rows} — total ${priceDual(t.total,S.menu,S.lang)}`);
@@ -2044,7 +2050,7 @@ function matchDishes(text){
 function askWhich(list){
   const m=S.menu;
   pushBot(L('عندنا أكتر من واحد — أي واحد بدك؟','There is more than one — which one do you mean?'),
-    list.slice(0,4).map(it=>({label:nameOf(it)+' · '+priceBase(it.price,m,S.lang),act:'item:'+it.id})));
+    list.slice(0,4).map(it=>({label:nameOf(it)+' · '+dishPriceText(it,m),act:'item:'+it.id})));
   renderChat();
 }
 function startCollect(){
@@ -2181,12 +2187,12 @@ function answerQuestion(raw){
       tail=L(' — المنيو ما بيذكر '+ing[0]+' بهالطبق، وما منقدر نأكدها من عندنا. اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
              ' — the menu does not state '+ing[1]+' for this dish and we cannot confirm it ourselves. Call the restaurant: '+S.menu.phone);
     }
-    say(`${esc(nameOf(it))} — ${priceBase(it.price,m,S.lang)}${sold(it)}. ${esc(d)}${tail}`,
+    say(`${esc(nameOf(it))} — ${dishPriceText(it,m)}${sold(it)}. ${esc(d)}${tail}`,
       [{label:L('أضيفه','Add it'),act:'item:'+it.id},{label:L('الأقسام','Categories'),act:'menu'}]);
     return true;
   }
   if(list.length>1){
-    const body=list.map(it=>`<div style="margin-top:8px"><strong>${esc(nameOf(it))}</strong> — ${priceBase(it.price,m,S.lang)}${sold(it)}<div class="tiny muted">${esc(desc(it))}</div></div>`).join('');
+    const body=list.map(it=>`<div style="margin-top:8px"><strong>${esc(nameOf(it))}</strong> — ${dishPriceText(it,m)}${sold(it)}<div class="tiny muted">${esc(desc(it))}</div></div>`).join('');
     pushBot(L('هيدول الفرق بيناتن:','Here is the difference:')+body,
       list.map(it=>({label:nameOf(it),act:'item:'+it.id})).concat([{label:L('الأقسام','Categories'),act:'menu'}]));
     renderChat();return true;
@@ -2569,14 +2575,26 @@ const AI={
          carry one, so a dish with a note always goes through the line-creating path */
       /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
       const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
+      /* a required group is part of the dish. One option: apply it and say which. More than one:
+         ask, because the customer has to choose and the price moves with the choice. */
+      { const forced=forcedPicks(dish.id,[]);
+        const miss=missingGroups(dish.id,forced);
+        if(miss.length){
+          openItem(dish.id);
+          say(L(`${esc(nameOf(dish))} — اختار ${esc(gname(miss[0]))} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${esc(gname(miss[0]))} and I will add it.`),null);
+          return;
+        }
+      }
       if(explicitAdd||cn){ addOrAsk(dish.id,qq,cn) } else { setDishQty(dish,qq) }
       S.aiLast=dish.id;
       const nowQ=qtyOfDish(dish);
+      const pickTxt=forcedPicks(dish.id,[]).map(p=>{const g=groupsFor(dish).find(x=>String(x.id)===String(p.gid));const o=g?optOf(g,p.oid):null;return o?oname(o):''}).filter(Boolean).join(' · ');
+      const dishTxt=esc(nameOf(dish))+(pickTxt?' '+esc(pickTxt):'');
       say((explicitAdd||cn)
-          ?L(`زدتلك ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`,
-             `Added ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`)
-          :L(`صارت ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
-             `Set to ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
+          ?L(`زدتلك ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`,
+             `Added ${qq} × ${dishTxt}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`)
+          :L(`صارت ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
+             `Set to ${nowQ} × ${dishTxt}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
     }
     /* ---- category by name ---- */
     const cs=findCats(raw,m);
