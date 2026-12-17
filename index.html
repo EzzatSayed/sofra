@@ -3143,7 +3143,8 @@ async function placeOrderInner(){
     id:'', no:'', tok:'', slug:S.slug, at:now(), status:'new', lang:S.lang,
     pay:(S.checkout.pay||'cash'), paid:false,
     currency:m.currency.code, secondary:m.secondary&&m.secondary.enabled?m.secondary.code:'',
-    customer:{name:c.name,phone:c.phone,area:c.area,street:c.street,note:c.note},
+    when:(S.checkout.when||'asap'),
+    customer:{name:c.name,phone:c.phone,area:c.area,building:c.building||'',street:c.street,note:c.note},
     lines:S.cart.filter(l=>byId(l.id)).map(l=>{const it=byId(l.id);return{id:l.id,ar:it.ar,en:(it.en||it.fr||''),fr:it.fr,qty:l.qty,price:it.price,note:l.note||''}}),
     coupon:tot.coupon||'', discount:tot.discount||0,
     subtotal:tot.sub, fee:tot.fee, total:tot.total
