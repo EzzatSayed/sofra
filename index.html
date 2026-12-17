@@ -1012,7 +1012,7 @@ function edPrice(v,m){
 }
 function syncCust(){
   const c=S.checkout&&S.checkout.customer; if(!c)return;
-  [['name','fName'],['phone','fPhone'],['street','fStreet'],['note','fNote']].forEach(([k,id])=>{const el=$('#'+id);if(el)c[k]=el.value});
+  [['name','fName'],['phone','fPhone'],['building','fBuilding'],['street','fStreet'],['note','fNote']].forEach(([k,id])=>{const el=$('#'+id);if(el)c[k]=el.value});
 }
 const REG=__REG__;
 
@@ -1260,7 +1260,8 @@ async function publishOrder(order){
   const r=await api('/orders',{method:'POST',auth:false,body:{
     rest:S.slug,
     name:order.customer.name, phone:order.customer.phone, area:order.customer.area,
-    addr:order.customer.street, notes:order.customer.note||'',
+    addr:[order.customer.building,order.customer.street].filter(Boolean).join('، '),
+    notes:[(order.when&&order.when!=='asap')?('⏱ '+order.when):'⏱ ASAP', order.customer.note||''].filter(Boolean).join(' · '),
     pay:order.pay||'cash',
     coupon:order.coupon||'',
     lines:order.lines.map(l=>({id:l.id,qty:l.qty,note:l.note||''}))
@@ -2901,8 +2902,28 @@ function openCheckout(fromCart){
   if(!S.cart.length){toast(t('emptyCart'));return}
   const pc=payCfg(S.menu);
   sheetPush();
-  S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),fromCart:!!fromCart,customer:Object.assign({name:'',phone:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
+  S.checkout={pay:(pc.cash?'cash':(pc.link?'link':'')),when:'asap',fromCart:!!fromCart,customer:Object.assign({name:'',phone:'',building:'',area:'',street:'',note:''},LS.get(keyOf('cust'),{}))};
   renderCheckout();
+}
+function whenSlots(){
+  const m=S.menu, now=new Date();
+  const open=Number(m.openHour||0), close=Number(m.closeHour||24);
+  const out=[];
+  for(let k=1;k<=4;k++){
+    const t=new Date(now.getTime()+k*30*60000);
+    const h=t.getHours()+t.getMinutes()/60;
+    if(h>=open&&h<close)out.push(String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'));
+  }
+  return out;
+}
+function whenBlockHTML(){
+  const cur=(S.checkout&&S.checkout.when)||'asap';
+  const slots=whenSlots();
+  return `<div class="mod-label">${L('وقت التوصيل','Delivery time')}</div>
+    <div class="mod-grid">
+      <button type="button" class="mod ${cur==='asap'?'on':''}" data-act="when" data-val="asap">${L('بأسرع وقت','As soon as possible')}</button>
+      ${slots.map(t=>`<button type="button" class="mod ${cur===t?'on':''}" data-act="when" data-val="${t}">${t}</button>`).join('')}
+    </div>`;
 }
 function payBlockHTML(m){
   const c=payCfg(m), sel=(S.checkout&&S.checkout.pay)||(c.cash?'cash':(c.link?'link':''));
@@ -2995,9 +3016,11 @@ function renderCheckout(){
           <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456" required></div>
           <div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid" id="areaChips">
             ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
-          <div class="field"><label for="fStreet">${t('street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="street-address" required></div>
+          <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
+          <div class="field"><label for="fStreet">${t('street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="address-line1" placeholder="${L('اسم الشارع','Street name')}" required></div>
           <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
         </div>
+        ${whenBlockHTML()}
         ${payBlockHTML(m)}
         <button class="btn btn-primary btn-block" data-act="placeorder" ${!payReady(m)?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
       </div>
@@ -3007,7 +3030,7 @@ function closeCheckout(){S.checkout=null;const h=$('#sheet');if(h)h.innerHTML=''
 /* a missing field on the last step must be visible where the person is looking, not only in a toast behind the sheet */
 function coError(miss){
   const host=$('#sheet'); if(!host)return;
-  const nameOfMiss=k=>k==='area'?L('منطقة التوصيل','delivery area'):k==='street'?L('الشارع','street'):k==='name'?L('الاسم','name'):L('رقم التلفون','phone');
+  const nameOfMiss=k=>k==='area'?L('منطقة التوصيل','delivery area'):k==='street'?L('الشارع','street'):k==='building'?L('المبنى','building'):k==='name'?L('الاسم','name'):L('رقم التلفون','phone');
   const msg=L('ناقص: '+miss.map(nameOfMiss).join('، '),'Missing: '+miss.map(nameOfMiss).join(', '));
   let e=$('#coErr');
   if(!e){
@@ -3018,6 +3041,7 @@ function coError(miss){
   e.textContent=msg;
   const mark=sel=>{const el=host.querySelector(sel); if(el){el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'),3000)}};
   if(miss.indexOf('area')>=0){mark('#areaChips');mark('#fArea')}
+  if(miss.indexOf('building')>=0)mark('#fBuilding');
   if(miss.indexOf('street')>=0)mark('#fStreet');
   if(miss.indexOf('phone')>=0)mark('#fPhone');
   if(miss.indexOf('name')>=0)mark('#fName');
@@ -3084,6 +3108,7 @@ async function placeOrderInner(){
   /* what is in the form is the truth: a field the customer emptied is empty, not the remembered one */
   { const n=$('#fName');   if(n)c.name=n.value.trim(); }
   { const ph=$('#fPhone'); if(ph)c.phone=ph.value.trim(); }
+  { const bd=$('#fBuilding'); if(bd)c.building=bd.value.trim(); }
   { const st=$('#fStreet');if(st)c.street=st.value.trim(); }
   { const fa=$('#fArea');  if(fa)c.area=fa.value.trim(); }
   { const nt=$('#fNote');  if(nt)c.note=nt.value.trim(); }
@@ -3098,7 +3123,7 @@ async function placeOrderInner(){
     coErrText(msg); toast(msg); return;
   }
   /* the name is required: an order with no name is one the kitchen cannot call out */
-  { const miss=[]; if(!c.name)miss.push('name'); if(!c.area)miss.push('area'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
+  { const miss=[]; if(!c.name)miss.push('name'); if(!c.area)miss.push('area'); if(!c.building)miss.push('building'); if(!c.street)miss.push('street'); if(!c.phone)miss.push('phone');
     if(miss.length){ coError(miss); return } }
   if(!phoneOkFor(c.phone,M0country())){ const pm=phoneWhyMsg(); coErrText(pm); toast(pm); return }
   const M=S.menu;
@@ -5042,6 +5067,7 @@ function handleAct(act,val){
     case 'cartcheckout': { if(!S.cart.length)return; openCheckout(true); return }
     case 'checkout': openCheckout(); return;
     case 'closecheckout': if(val==='all'){closeTopSheet();return} if(S.checkout&&S.checkout.fromCart){renderCart();return} closeTopSheet(); return;
+    case 'when': { if(!S.checkout)return; syncCust(); S.checkout.when=val; renderCheckout(); return }
     case 'area': {
       if(!S.checkout)return;
       syncCust();
