@@ -5890,7 +5890,8 @@ function handleAct(act,val){
       const val=Number((($('#cpVal')||{}).value||'').replace(',','.'));
       const mn=Number((($('#cpMin')||{}).value||'').replace(',','.'))||0;
       const mx=Math.max(0,Math.round(Number((($('#cpMax')||{}).value||'').replace(',','.'))||0));
-      if(!/^[A-Z0-9_-]{3,24}$/.test(code)){toast(L('الرمز 3 خانات عالاقل، حروف وأرقام بس','The code needs 3+ letters or digits, no spaces'));return}
+      /* an Arabic-first shop may name a code in Arabic: letters of either script, digits, dash, underscore */
+      if(!/^[A-Z0-9_\-\u0600-\u06FF]{3,24}$/.test(code)){toast(L('الرمز 3 خانات عالاقل، حروف عربي أو إنكليزي وأرقام بس','The code needs 3+ letters (Arabic or Latin) or digits, no spaces'));return}
       if(!(val>0)){toast(L('حط قيمة للخصم','Give the coupon a value'));return}
       if(kind==='percent'&&val>100){toast(L('النسبة ما بتزيد عن 100','A percent cannot pass 100'));return}
       API.saveMenu(d=>{ d.coupons=Array.isArray(d.coupons)?d.coupons:[];
