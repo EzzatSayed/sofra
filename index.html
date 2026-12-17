@@ -1302,7 +1302,7 @@ async function loadOrders(){
   const menuFee=Number((S.menu.delivery&&S.menu.delivery.fee)||0);
   /* the subtotal is the lines added up; total-minus-fee breaks the moment a discount exists */
   const sumLines=o=>Math.round((o.lines||[]).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)*100)/100;
-  S.orders=list.map(o=>Object.assign(normOrder(o),{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:sumLines(o),fee:menuFee,discount:Number(o.discount)||0,currency:o.cur}));
+  S.orders=list.map(o=>Object.assign(normOrder(o),{slug:S.slug,lang:S.lang,customer:o.customer||{name:o.name,phone:o.phone,area:o.area,street:o.addr,note:o.notes},subtotal:sumLines(o),fee:(o.fee!=null?Number(o.fee):menuFee),discount:Number(o.discount)||0,currency:o.cur}));
   if(fresh.length&&S.ordersSeen){alertNewOrder(fresh[0],fresh.length)}
   S.ordersSeen=true;
   /* never rebuild the screen under an open sheet: a tap would land on a dead button */
