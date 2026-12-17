@@ -4302,7 +4302,8 @@ function handleAct(act,val){
       setQty(line.id,line.note,q); afterCartChange(); return;
     }
     case 'cartdel': {
-      const line=S.cart.find(l=>cartKey(l)===String(val)); if(!line)return;
+      let k=String(val); try{k=String(JSON.parse(val))}catch(e){}
+      const line=S.cart.find(l=>cartKey(l)===k); if(!line)return;
       setQty(line.id,line.note,0); afterCartChange(); return;
     }
     case 'cartclear': { S.cart=[]; afterCartChange(); return }
