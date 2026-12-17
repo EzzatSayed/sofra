@@ -821,6 +821,7 @@ async function handle(req, env){
     const whishNum = (typeof pc.whish === 'string' && /^\+961\d{7}$/.test(pc.whish.trim())) ? pc.whish.trim() : '';
     const wantPay = String(b.pay || 'cash');
     const pay = (wantPay === 'cash' && pc.cash !== false) ? 'cash'
+              : (wantPay === 'card_delivery' && pc.card_delivery !== false) ? 'card_delivery'
               : (wantPay === 'link' && linkUrl) ? 'link'
               : (wantPay === 'whish' && whishNum) ? 'whish' : '';
     if (!pay) return J({error:'pay'}, 409, req);
