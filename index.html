@@ -1914,7 +1914,7 @@ function dropDish(it){const had=qtyOfDish(it);S.cart=S.cart.filter(l=>l.id!==it.
 function cartLine(){
   if(!S.cart.length)return L('سلتك فاضية.','Your cart is empty.');
   const rows=S.cart.map(l=>{const it=byId(l.id)||{ar:l.ar,en:l.en};const op=optNames(l);
-    return l.qty+'× '+nameOf(it)+(op?' '+op:'')+(l.note?' ('+l.note+')':'')}).join(' · ');
+    return l.qty+'× '+nameOf(it)+(op||'')+(l.note?' ('+l.note+')':'')}).join(' · ');
   const t=orderTotal();
   return L(`سلتك: ${rows} — المجموع ${priceDual(t.total,S.menu,S.lang)}`,
            `Your cart: ${rows} — total ${priceDual(t.total,S.menu,S.lang)}`);
@@ -2073,6 +2073,12 @@ function matchDishes(text){
   return rows;
 }
 /* two dishes fit the words equally well: ask, do not guess */
+/* a candidate list is the dishes that fit as well as the best fit, never a weak neighbour */
+function topCands(list){
+  if(!list||!list.length)return [];
+  const best=list[0].s;
+  return list.filter(c=>c.s>=best-0.01);
+}
 function askWhich(list){
   const m=S.menu;
   pushBot(L('عندنا أكتر من واحد — أي واحد بدك؟','There is more than one — which one do you mean?'),
@@ -2394,6 +2400,8 @@ const AI={
       const zz=zoneAsk(raw);
       if(zz&&zz.ok&&zz.area&&zz.area!==custAreaNow()){
         saveArea(zz.area); cartTouch();
+        S.areaJustSaved=zz.area;
+        setTimeout(()=>{S.areaJustSaved=null},0);
         toast(L('حفظنا منطقة التوصيل: '+areaDisp(zz.area),'Delivery area saved: '+areaDisp(zz.area)));
       }
     }
@@ -2509,6 +2517,10 @@ const AI={
     }
     if(has('توصيل','دليفري','delivery','deliver','رسوم','بتوصلو','توصلو','منوصل','بتوصل','reach','delivering')){
       const z=zoneAsk(raw), own=custAreaNow();
+      /* the area was just saved from this very message: the customer has to hear it here */
+      const justSaved=S.areaJustSaved; S.areaJustSaved=null;
+      const savedTail=(justSaved&&z&&z.ok&&z.area===justSaved)
+        ? L(' وحفظت منطقة التوصيل: '+esc(areaDisp(justSaved))+'.',' Saved your delivery area: '+esc(areaDisp(justSaved))+'.') : '';
       const cover=(zoneList().length?zoneList():areaPairs().map(areaLabel)).filter(Boolean);
       /* a question that names an area is answered for that area, and an area we cannot match is said
          out loud: the stored area is named, never substituted for the one that was asked about */
@@ -2529,8 +2541,8 @@ const AI={
               'Delivery to '+esc(areaDisp(z.area))+' is '+feeTextFor(z.area,m)+'. It takes '+m.delivery.time_en+'.'));
         return
       }
-      say(L(`${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`,
-            `${feeAnswer()} Delivery takes ${m.delivery.time_en}.`));return
+      say(L(`${feeAnswer()} التوصيل بياخد ${m.delivery.time_ar}.`+savedTail,
+            `${feeAnswer()} Delivery takes ${m.delivery.time_en}.`+savedTail));return
     }
     if(has('ساعات','فتحين','فتحتو','مفتوحين','مسكرين','وقت الفتح','بتفتحو','open','opening','hours','closed','what time')){
       const op=isOpenNow(m);
@@ -2547,7 +2559,7 @@ const AI={
       say(L(`عنواننا ${esc(m.area_ar)} — تلفون ${esc(phIso(m.phone))}.`,`We are in ${esc(m.area_en||m.area_ar)} — phone ${esc(phIso(m.phone))}.`));return
     }
     /* ---- the menu itself ---- */
-    if(has('منيو','عندكن','شو في','شو عنكن','الاقسام','menu','what do you have','what have you got','categories','food')){
+    if(!dish&&has('منيو','عندكن','شو في','شو عنكن','الاقسام','menu','what do you have','what have you got','categories','food')){
       say(L('هيدا منيونا — اختار القسم:','Here is our menu — pick a category:'),cats);return
     }
     /* ---- advice ---- */
@@ -2654,14 +2666,16 @@ const AI={
       if(dish.available===false){say(L(`${esc(nameOf(dish))} خلص اليوم. بتحب تشوف الأقسام؟`,`${esc(nameOf(dish))} is sold out today. Want to see the categories?`),cats);return}
       /* two dishes fit the words equally well: ask which, never guess */
       { const cands=matchDishes(body);
-        if(cands.length>1&&cands[0].s===cands[1].s){askWhich(cands.map(c=>c.it));return}
+        { const top=topCands(cands);
+          if(top.length>1&&top[0].s===top[1].s){askWhich(top.map(c=>c.it));return} }
         /* the customer named part of the name ("بدي دجاج", "بدي كرك"): offer what fits and add nothing */
         const nmWords=anorm(nameOf(dish)).split(' ').filter(Boolean);
         const saidWords=squash(body).split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w));
         const covered=nmWords.every(w=>saidWords.some(x=>x===w||w.indexOf(x)===0||x.indexOf(w)===0));
         /* a generic food word names a category, not a dish, even when one dish matches it */
         const generic=saidWords.some(x=>GENERIC_FOOD.has(x));
-        if(!covered&&(generic||cands.length>1)){ askWhich(cands.length?cands.map(c=>c.it):[dish]); return }
+        { const top=topCands(cands);
+          if(!covered&&(generic||top.length>1)){ askWhich(top.length?top.map(c=>c.it):[dish]); return } }
         /* a distinctive fragment of exactly one dish is that dish: add it and name it in the reply */ }
       const qq=q||1, cn=cleanNote(note,dish);
       /* a note said in the same breath as the dish belongs on the line: the quantity path cannot
