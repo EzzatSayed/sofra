@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سفرة — عرض المطعم</title>
+<meta name="description" content="سفرة: منيو رقمي وطلبات أونلاين لمطعمك. 49 دولار بالشهر، بلا عمولة على الطلبات، والدفع عند التسليم.">
+<meta property="og:title" content="سفرة — مطعمك أونلاين بلا تطبيق">
+<meta property="og:description" content="49 دولار بالشهر، بلا عمولة على الطلبات، الدفع عند التسليم.">
+<meta property="og:image" content="/sofra-demo-poster.jpg">
+<meta property="og:video" content="/sofra-demo.mp4">
+<link rel="preload" as="image" href="/sofra-demo-poster.jpg">
+<style>
+  :root{
+    --brand:#b8452a; --brand-dark:#8e2e1c; --ink:#2a211c; --muted:#7b6a5e;
+    --cream:#fbf6ee; --line:#e8dccd; --card:#fffdfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(180deg,#fdf8f1,#f6ece0 60%,#f3e6d7);
+    color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:18px 18px 34px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.2px}
+  .mark{width:34px;height:34px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:800}
+  .lang{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  h1{font-size:23px;line-height:1.35;margin:4px 0 8px;font-weight:800}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 16px}
+  .player{position:relative;background:#1b1512;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px rgba(58,36,22,.18);border:1px solid #2a201a}
+  video{display:block;width:100%;height:auto;aspect-ratio:1080/1920;max-height:min(72vh,640px);object-fit:contain;background:#1b1512}
+  .price{margin:16px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .price .line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px;line-height:1.7}
+  .price .big{font-size:19px;font-weight:800;color:var(--brand-dark)}
+  .price .dot{color:#cbb8a5}
+  .cta{display:block;text-align:center;text-decoration:none;margin-top:16px;background:var(--brand);color:#fff;font-weight:800;font-size:16px;padding:15px 18px;border-radius:14px;box-shadow:0 10px 24px rgba(184,69,42,.28)}
+  .cta:active{transform:translateY(1px)}
+  .note{margin-top:12px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+  .foot{margin-top:22px;text-align:center;color:#a08b7b;font-size:12px}
+  @media (max-width:390px){
+    .wrap{padding:14px 14px 28px}
+    h1{font-size:21px}
+    .price .line{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="mark">س</span><span data-ar="سفرة" data-en="Sofra">سفرة</span></div>
+    <button class="lang" id="lang" type="button" aria-label="English">EN</button>
+  </div>
+
+  <h1 data-ar="هاي صفحة مطعمك على سفرة" data-en="This is your restaurant on Sofra">هاي صفحة مطعمك على سفرة</h1>
+  <p class="sub" data-ar="منيو رقمي بالعربي والإنجليزي، والزبون بيطلب بكبسات — بلا تطبيق ينزّله." data-en="A menu in Arabic and English, and the customer orders in taps — nothing to download.">منيو رقمي بالعربي والإنجليزي، والزبون بيطلب بكبسات — بلا تطبيق ينزّله.</p>
+
+  <div class="player">
+    <video id="v" poster="/sofra-demo-poster.jpg" controls playsinline preload="metadata" width="1080" height="1920">
+      <source src="/sofra-demo.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="price">
+    <div class="line">
+      <span class="big" data-ar="49 دولار بالشهر" data-en="$49 a month">49 دولار بالشهر</span>
+      <span class="dot">·</span>
+      <span data-ar="بلا عمولة على الطلبات" data-en="no commission on orders">بلا عمولة على الطلبات</span>
+      <span class="dot">·</span>
+      <span data-ar="الدفع عند التسليم" data-en="cash on delivery">الدفع عند التسليم</span>
+    </div>
+  </div>
+
+  <a class="cta" href="/?r=gulf-demo" data-ar="جرّب مطعم تجريبي" data-en="Try a demo restaurant">جرّب مطعم تجريبي</a>
+  <div class="note" data-ar="بيفتح على مطعم تجريبي — اطلب وشوف الطلب كيف بيوصل عاللوحة." data-en="It opens a demo restaurant — order and watch it land on the dashboard.">بيفتح على مطعم تجريبي — اطلب وشوف الطلب كيف بيوصل عاللوحة.</div>
+
+  <div class="foot">Sofra · سفرة</div>
+</div>
+<script>
+(function(){
+  var html=document.documentElement, btn=document.getElementById('lang');
+  function apply(lang){
+    var ar=lang!=='en';
+    html.lang=ar?'ar':'en'; html.dir=ar?'rtl':'ltr';
+    document.querySelectorAll('[data-ar]').forEach(function(el){
+      el.textContent=ar?el.getAttribute('data-ar'):el.getAttribute('data-en');
+    });
+    btn.textContent=ar?'EN':'ع';
+    btn.setAttribute('aria-label',ar?'Switch to English':'التبديل للعربي');
+    try{localStorage.setItem('sofra:demo:lang',lang)}catch(e){}
+  }
+  var saved='ar';
+  try{saved=localStorage.getItem('sofra:demo:lang')||'ar'}catch(e){}
+  apply(saved);
+  btn.addEventListener('click',function(){apply(html.lang==='ar'?'en':'ar')});
+})();
+</script>
+</body>
+</html>
