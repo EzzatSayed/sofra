@@ -2620,7 +2620,9 @@ const AI={
             [{label:L('نعم، أضيفه','Yes, add it'),act:'item:'+near.id},{label:L('لا، الأقسام','No, the sections'),act:'menu'}]);
           renderChat();return;
         }
-        say(L(`ما عندنا ${esc(unk)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(unk)} on the menu. Here is what we do have:`),cats);return
+        /* a word we could not place is our miss: say that, never "we do not have <word>" */
+        say(L('ما فهمت عليك تماماً — ما لقيت «'+esc(unk)+'» عالمنيو. هيدا اللي عندنا:',
+              'I did not catch that — I could not find "'+esc(unk)+'" on the menu. Here is what we have:'),cats);return
       } }
     /* ---- one sentence, several dishes ---- */
     const segs=segments(raw);
