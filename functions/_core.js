@@ -939,6 +939,7 @@ async function handle(req, env){
     const feeRaw = menu.delivery ? menu.delivery.fee : null;
     let fee = (feeRaw == null || feeRaw === '') ? 0 : money(Number(feeRaw), dp);
     /* the area's own fee and minimum win when the restaurant has set them */
+    /* the restaurant's own minimum always applies; an area can only raise it */
     let areaMin = Number((menu.delivery&&menu.delivery.min)||0);
     try{
       const wantArea = String(b.area||'');
@@ -955,9 +956,11 @@ async function handle(req, env){
         const alt = hit ? ((typeof hit === 'string') ? hit : (hit.ar||'')) : '';
         if (alt && alt !== wantArea) fr = await db.prepare('SELECT fee,min FROM delivery_fees WHERE rest=? AND area=?').bind(b.rest, alt).first();
       }
-      if (fr){ fee = money(Number(fr.fee)||0, dp); areaMin = Number(fr.min)||0 }
+      if (fr){ fee = money(Number(fr.fee)||0, dp); areaMin = Math.max(areaMin, Number(fr.min)||0) }
     }catch(e){}
-    if (sub < areaMin) return J({error:'min', min:areaMin}, 409, req);
+    /* a basket that drops under the minimum is refused here, not only in the cart:
+       the customer may have edited it in another tab, or removed the last item after the page loaded */
+    if (areaMin > 0 && sub < areaMin) return J({error:'min', min:areaMin, subtotal:sub}, 409, req);
     sub = money(sub, dp);
     /* the same function the checkout preview used, so both agree to the cent */
     let discount = 0, coupon = '';
