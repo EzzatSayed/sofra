@@ -1,0 +1,7 @@
+/index.html
+  Cache-Control: no-store
+  Pragma: no-cache
+
+/
+  Cache-Control: no-store
+  Pragma: no-cache
