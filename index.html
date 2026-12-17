@@ -181,9 +181,26 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- public: layout ---------- */
 .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:20px 0 180px}
+/* a wide screen is a menu screen: the assistant waits as a launcher and opens a 380px panel */
 @media (min-width:1024px){
-  .layout{grid-template-columns:minmax(0,1fr) 400px;align-items:start;padding-bottom:40px}
+  .layout{grid-template-columns:minmax(0,1fr);align-items:start;padding-bottom:40px}
+  .layout>aside{
+    position:fixed;top:76px;bottom:20px;inset-inline-end:20px;width:380px;z-index:70;
+    display:none;max-width:none;
+  }
+  body.chat-open .layout>aside{display:flex}
+  .layout>aside .chat{height:100%;max-height:100%;box-shadow:var(--shadow)}
+  .chat-launch{
+    display:inline-flex;align-items:center;gap:8px;position:fixed;bottom:24px;inset-inline-end:24px;z-index:65;
+    padding:12px 18px;border-radius:var(--r-pill);border:0;background:var(--brand);color:#fff;
+    font:inherit;font-weight:800;font-size:var(--fs-3);box-shadow:var(--shadow);cursor:pointer;
+  }
+  body.chat-open .chat-launch{display:none}
+  body.chat-open .cartbar{padding-inline-end:0}
 }
+@media (min-width:1024px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1360px){.menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.chat-launch{display:none}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
 .section-head h2{font-size:var(--fs-5)}
 .catbar{position:sticky;top:62px;z-index:30;background:linear-gradient(180deg,var(--bg) 60%,rgba(247,241,232,0));padding:10px 0 8px;margin-bottom:2px}
@@ -1132,6 +1149,22 @@ function payCfg(m){
 }
 function payMethods(m){
   const c=payCfg(m), list=[];
+  /* a pickup customer is not paying a driver: the words follow the mode */
+  if(isPickup()){
+    if(c.cash)list.push({id:'cash',icon:'cash',on:true,
+      ar:'الدفع عند الاستلام',fr:'Cash on pickup',
+      sub_ar:'كاش لما تستلم طلبك من المطعم',sub_fr:'Cash when you collect your order'});
+    if(c.card_delivery)list.push({id:'card_delivery',icon:'cardpay',on:true,
+      ar:'بطاقة عند الاستلام',fr:'Card on pickup',
+      sub_ar:'بتدفع بالبطاقة لما تستلم',sub_fr:'Pay by card when you collect'});
+    if(c.link)list.push({id:'link',icon:'cardpay',on:true,
+      ar:c.label||'الدفع أونلاين',fr:c.label||'Pay online',
+      sub_ar:'بتنقلك لصفحة دفع المطعم',sub_fr:'You will be sent to the restaurant payment page'});
+    if(c.whish)list.push({id:'whish',icon:'cash',on:true,
+      ar:'Whish Money',fr:'Whish Money',
+      sub_ar:'حوّل المبلغ على '+fmtWhish(c.whish),sub_fr:'Send the amount to '+fmtWhish(c.whish)});
+    return list;
+  }
   if(c.cash)list.push({id:'cash',icon:'cash',on:true,
     ar:'الدفع عند التسليم',fr:'Cash on delivery',
     sub_ar:'كاش للمندوب لما يوصلك الطلب',sub_fr:'Cash to the driver when it arrives'});
@@ -3063,12 +3096,18 @@ function photoStyle(it){
   return '';
 }
 function imgAttrs(it){const p=photoStyle(it);return p?`style="${p}"`:`style="${spriteStyle(it)}"`;}
+/* no photo is the normal case on a restaurant's first day: a letter tile, not an empty box */
+function dishTile(it){
+  const nm=String((it&&(it.ar||it.en||it.fr))||'?').trim();
+  const ch=nm?Array.from(nm)[0]:'?';
+  return `<div class="dish-img dish-tile" style="background:var(--brand-soft);border:1px solid var(--line);display:grid;place-items:center;border-radius:var(--r-2)"><span style="font-size:28px;font-weight:800;color:var(--brand);line-height:1">${esc(ch)}</span></div>`;
+}
 function dishCard(it){
   const m=S.menu, pf=priceFloor(it), alt=priceAlt(pf.lo,m,S.lang);
   const tag=it.tag?`<span class="tag-badge tag-${it.tag}">${it.tag==='popular'?L('الأكثر طلباً','Top'):it.tag==='veg'?L('نباتي','Veg'):L('حار','Spicy')}</span>`:'';
   /* the whole card is the target, and it says so to a screen reader and to anything reading the page */
   return `<article class="dish ${it.available?'':'out'}" data-act="${it.available?'item':'noop'}" data-val="${it.id}" role="button" tabindex="${it.available?'0':'-1'}" aria-label="${esc(nameOf(it))} — ${esc(priceFloor(it).from?fromLabel()+' ':'')}${esc(priceBase(priceFloor(it).lo,S.menu,S.lang))}">
-    <div class="dish-img" ${imgAttrs(it)}></div>
+    ${it.photo?`<div class="dish-img" ${imgAttrs(it)}></div>`:dishTile(it)}
     <div class="dish-body">
       <div class="dish-name">${esc(nameOf(it))} ${tag}</div>
       <div class="dish-fr">${esc(S.lang==='ar'?(it.en||''):it.ar)}</div>
@@ -3098,7 +3137,7 @@ function chatHTML(){
       <div class="tiny muted">${t('ask')}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${S.lang==='ar'?'EN':'AR'}</button>
-      <button class="icon-btn" data-act="closesheet" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
+      <button class="icon-btn" data-act="${S.chatPanel?'chatpanelclose':'closesheet'}" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button>
     </div>
     <div class="chat-body">${chatMsgsHTML()}</div>
     <div class="chat-chips">${S.chips.map(c=>`<button class="chip chip-soft" data-act="${c.act}" data-val="${c.val||''}">${esc(c.label)}</button>`).join('')}</div>
@@ -3280,6 +3319,7 @@ function renderPublic(){
         }).join(''); })()}
     </div>
     <aside>${chatHTML()}</aside>
+    <button type="button" class="chat-launch" data-act="chatpanel" aria-label="${esc(t('ask'))}">${ICON('chat',20)}<span>${esc(t('ask'))}</span></button>
   </div></div>
 
   <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
@@ -5997,7 +6037,9 @@ function handleAct(act,val){
       return;
     }
     case 'goback': { location.href=location.pathname; return; }
-    case 'chatsheet': openChatSheet(); return;
+    case 'chatsheet': if(window.matchMedia('(min-width:1024px)').matches){document.body.classList.add('chat-open');S.chatPanel=true;renderChat();return} openChatSheet(); return;
+    case 'chatpanel': { document.body.classList.add('chat-open'); S.chatPanel=true; renderChat(); const b=document.querySelector('.chat-body'); if(b)b.scrollTop=b.scrollHeight; return }
+    case 'chatpanelclose': { document.body.classList.remove('chat-open'); S.chatPanel=false; return }
     case 'wnext': {
       const w=welcomeSave();
       const digits=String(w.phone||'').replace(/\D/g,'');
@@ -6078,7 +6120,7 @@ function handleAct(act,val){
     case 'fulfil': {
       if(!S.checkout)return;
       S.checkout.fulfil=(val==='pickup')?'pickup':'delivery';
-      renderCheckout(); return
+      renderCheckout(); updateCartBar(); return
     }
     case 'area': {
       if(!S.checkout)return;
