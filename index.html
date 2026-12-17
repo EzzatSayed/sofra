@@ -1710,7 +1710,7 @@ function isQuestionText(raw){
 }
 function hasOrderVerb(raw){
   const n=' '+squash(raw)+' ';
-  return /(^| )(بدي|بدنا|بدها|بدهم|بغيت|بغي|عطني|اعطني|عطيني|هات|زيد|زيدلي|زيدولي|خلي|خليها|خليلي|اضف|ضيف|ضيفلي|حط|حطلي|اطلب|جيب|جيبلي|بديلي)( |$)/.test(n)
+  return /(^| )(بدي|بدنا|بدها|بدهم|بغيت|بغي|ابغي|ابا|ابي|عطني|اعطني|عطيني|هات|زيد|زيدلي|زيدولي|خلي|خليها|خليلي|اضف|ضيف|ضيفلي|حط|حطلي|اطلب|جيب|جيبلي|بديلي|تجيبلي|بتجيب|بتبعت|بتقدر|ممكن|بتعطيني|تعطيني)( |$)/.test(n)
       || /(^| )(want|add|give|order|get|take)( |$)/.test(n);
 }
 function matchDishes(text){
@@ -1753,6 +1753,22 @@ function dishNamedIn(raw){
 }
 /* a word the menu has never heard of: the customer asked for something we do not sell */
 const UNK_SKIP=new Set(('بدي بدنا بدها بغيت بغي عطني اعطني عطيني زيدلي خلي خليها اضف ضيف حط اطلب جيب ابا واحد وحده وحدة اثنين تلاته اربعه خمسه كمان مع بدون بلا من عن على في هل شو شنو يعني الفرق بين هيدا هلق حار بارد كبير صغير نص سبرايت please want add give me the a an and with without no one two three four five for i ill some of is it does do you have any there what which how much my order dish plate food').split(' '));
+/* one wrong letter is how Arabic gets typed and how voice notes come out: ask, do not refuse */
+function nearDishFor(word){
+  const w=squash(word); if(w.length<3)return null;
+  let best=null,bd=99;
+  (S.menu.items||[]).forEach(it=>{
+    const names=[nameOf(it),it.ar,it.en,it.fr].concat(it.alias||[]).map(x=>squash(x)).filter(Boolean);
+    names.forEach(nm=>{
+      if(nm===w){bd=0;best=it;return}
+      nm.split(' ').filter(Boolean).forEach(piece=>{
+        const d=lev(w,piece);
+        if(d<bd&&d<=2&&Math.abs(piece.length-w.length)<=2){bd=d;best=it}
+      });
+    });
+  });
+  return bd<=2?best:null;
+}
 function unknownFoodWord(raw){
   const words=squash(raw).split(' ').filter(Boolean);
   const known=[];
@@ -1992,7 +2008,34 @@ const AI={
       say(L(`صارت ${q} × ${esc(nameOf(last))}.`,'Now '+q+' × '+esc(nameOf(last))+'.'));return
     }
 
+    /* ---- the order that was just placed ---- */
+    if(has('وين طلبي','طلبي وين','حالة طلبي','شو حالة','حالة الطلب','وين وصل','order status','where is my order','track my order','my order status')){
+      const lo=LS.get(keyOf('lastorder'),null);
+      if(!lo||!lo.id){say(L('ما في طلب محفوظ على هالمتصفح. إذا طلبت من شوي، ابعتلي رقم الطلب أو افتح رابط المتابعة.','No order saved in this browser. If you ordered a moment ago, send the order number or open the tracking link.'));return}
+      api('/orders/'+encodeURIComponent(lo.id)+'?tok='+encodeURIComponent(lo.tok||''),{auth:false}).then(r=>{
+        const o=r&&r.data&&r.data.order;
+        if(!o){say(L('ما لقيت هالطلب — جرّب رابط المتابعة.','I could not find that order — try the tracking link.'));return}
+        const link=location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
+        pushBot(L(`طلبك #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">${L('تابع طلبك','Track your order')}</a></div>`,
+                  `Order #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">Track your order</a></div>`),aiChips());
+        renderChat();
+      });
+      return;
+    }
     /* ---- the shop's own facts, straight from the restaurant's data ---- */
+    if(has('حلال','halal')){
+      const halalOk=(S.menu.items||[]).some(i=>/حلال|halal/i.test(String(i.desc_ar||'')+String(i.desc_en||'')));
+      say(L(halalOk?'المنيو بيذكر حلال على بعض الأطباق. للتأكيد الكامل اتصل بالمطعم: '+S.menu.phone
+                  :'المنيو ما بيذكر حلال. ما بدي ألفّق جواب — اتصل بالمطعم وهو بيأكدلك: '+S.menu.phone,
+            halalOk?'Some dishes are marked halal on the menu. For certainty call the restaurant: '+S.menu.phone
+                  :'The menu does not say halal. I will not guess — call the restaurant and they will confirm: '+S.menu.phone),
+        aiChips());return
+    }
+    if(has('كود خصم','رمز خصم','كوبون','خصم','coupon','promo','discount code')){
+      say(L('إذا معك رمز خصم، فيك تحطه بآخر خطوة: جوّا السلة تحت المجموع في رابط «عندك رمز خصم؟».',
+            'If you have a coupon code, add it at the last step: inside the cart, under the total, on the "Have a coupon code?" link.'),
+        [{label:L('افتح السلة','Open the cart'),act:'cart'},...aiChips()]);return
+    }
     if(has('حد ادنى','الحد الادنى','minimum','min order')){
       say(L('ما في حد أدنى — بتقدر تطلب قد ما بدك، ولو صنف واحد.','There is no minimum — order as little as you like, even a single item.'));return
     }
@@ -2066,20 +2109,6 @@ const AI={
             `${esc(nameOf(dish))}: ${priceBase(dish.price,m,S.lang)}`+(alt?` (${alt})`:'')),
         [{label:L('أضيفه','Add it'),act:'item:'+dish.id},{label:L('المنيو','Menu'),act:'menu'}]);return
     }
-    /* ---- the order that was just placed ---- */
-    if(has('وين طلبي','طلبي وين','حالة طلبي','شو حالة','حالة الطلب','وين وصل','order status','where is my order','track my order','my order status')){
-      const lo=LS.get(keyOf('lastorder'),null);
-      if(!lo||!lo.id){say(L('ما في طلب محفوظ على هالمتصفح. إذا طلبت من شوي، ابعتلي رقم الطلب أو افتح رابط المتابعة.','No order saved in this browser. If you ordered a moment ago, send the order number or open the tracking link.'));return}
-      api('/orders/'+encodeURIComponent(lo.id)+'?tok='+encodeURIComponent(lo.tok||''),{auth:false}).then(r=>{
-        const o=r&&r.data&&r.data.order;
-        if(!o){say(L('ما لقيت هالطلب — جرّب رابط المتابعة.','I could not find that order — try the tracking link.'));return}
-        const link=location.origin+location.pathname+'?r='+encodeURIComponent(S.slug)+'&o='+encodeURIComponent(o.id)+(o.tok?'&t='+encodeURIComponent(o.tok):'');
-        pushBot(L(`طلبك #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">${L('تابع طلبك','Track your order')}</a></div>`,
-                  `Order #${o.no} — <strong>${esc(stLabel(o.status))}</strong>.<div style="margin-top:8px"><a href="${link}">Track your order</a></div>`),aiChips());
-        renderChat();
-      });
-      return;
-    }
     /* ---- the cart and the checkout ---- */
     if(has('سلتي','سلتك','السله','السلة','cart','basket','my order','شو طلبت')){
       if(!S.cart.length){say(L('سلتك فاضية. بتحب نبلش من المنيو؟','Your cart is empty. Shall we start from the menu?'),cats);return}
@@ -2093,6 +2122,12 @@ const AI={
     /* ---- something we do not sell is never swapped for the nearest dish ---- */
     { const unk=unknownFoodWord(raw);
       if(unk&&mayOrder&&!dishNamedIn(raw).length){
+        const near=nearDishFor(unk);
+        if(near&&near.available!==false){
+          pushBot(L(`تقصد ${esc(nameOf(near))} — ${priceBase(near.price,m,S.lang)}؟`,`Did you mean ${esc(nameOf(near))} — ${priceBase(near.price,m,S.lang)}?`),
+            [{label:L('نعم، أضيفه','Yes, add it'),act:'item:'+near.id},{label:L('لا، الأقسام','No, the sections'),act:'menu'}]);
+          renderChat();return;
+        }
         say(L(`ما عندنا ${esc(unk)} عالمنيو. هيدا اللي عندنا:`,`We do not have ${esc(unk)} on the menu. Here is what we do have:`),cats);return
       } }
     /* ---- one sentence, several dishes ---- */
@@ -2124,11 +2159,14 @@ const AI={
       const qq=q||1, cn=cleanNote(note,dish);
       /* "أبا ٣ مجبوس" says how many they want, not how many more: a stated quantity sets */
       const explicitAdd=/(^| )(زيد|زيدلي|زيدولي|ضيف|اضف|ضيفلي|كمان|بعد|extra|more|another|add)( |$)/.test(' '+squash(raw)+' ');
-      if(explicitAdd||!q){ addToCart(dish.id,qq,cn) } else { setDishQty(dish,qq) }
+      if(explicitAdd){ addToCart(dish.id,qq,cn) } else { setDishQty(dish,qq) }
       S.aiLast=dish.id;
       const nowQ=qtyOfDish(dish);
-      say(L(`صارت ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
-            `Now ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
+      say(explicitAdd
+          ?L(`زدتلك ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — صار عندك ${nowQ}.`,
+             `Added ${qq} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''} — you now have ${nowQ}.`)
+          :L(`صارت ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. بتحب تزيد شي؟`,
+             `Set to ${nowQ} × ${esc(nameOf(dish))}${cn?' ('+esc(cn)+')':''}. Anything else?`));return
     }
     /* ---- category by name ---- */
     const cs=findCats(raw,m);
