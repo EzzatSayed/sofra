@@ -1925,7 +1925,8 @@ function aiChips(){
 }
 function say(html,chips){
   const line=cartLine();
-  pushBot(html+`<div class="ai-cart">${line}</div>`,chips===undefined?aiChips():chips);
+  /* a caller that passes null means "no chips", not "crash the reply" */
+  pushBot(html+`<div class="ai-cart">${line}</div>`,chips===undefined?aiChips():(chips||[]));
   renderChat();
   if(typeof updateCartBar==='function')updateCartBar();
 }
@@ -2518,9 +2519,10 @@ const AI={
     }
     /* ---- price of a dish ---- */
     if(dish&&has('كم','قديش','بكم','سعر','price','how much','cost')){
-      const alt=priceAlt(dish.price,m,S.lang);
-      say(L(`${esc(nameOf(dish))}: ${priceBase(dish.price,m,S.lang)}`+(alt?` (${alt})`:''),
-            `${esc(nameOf(dish))}: ${priceBase(dish.price,m,S.lang)}`+(alt?` (${alt})`:'')),
+      const pfq=priceFloor(dish), alt=priceAlt(pfq.lo,m,S.lang);
+      const ptx=(pfq.from?fromLabel()+' ':'')+priceBase(pfq.lo,m,S.lang);
+      say(L(`${esc(nameOf(dish))}: ${ptx}`+(alt?` (${alt})`:''),
+            `${esc(nameOf(dish))}: ${ptx}`+(alt?` (${alt})`:''),),
         [{label:L('أضيفه','Add it'),act:'item:'+dish.id},{label:L('المنيو','Menu'),act:'menu'}]);return
     }
     /* ---- the cart and the checkout ---- */
@@ -2580,8 +2582,9 @@ const AI={
       { const forced=forcedPicks(dish.id,[]);
         const miss=missingGroups(dish.id,forced);
         if(miss.length){
+          const gn=esc(gname(miss[0]));
           openItem(dish.id);
-          say(L(`${esc(nameOf(dish))} — اختار ${esc(gname(miss[0]))} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${esc(gname(miss[0]))} and I will add it.`),null);
+          say(L(`${esc(nameOf(dish))} — اختار ${gn} وأنا بضيفه.`,`${esc(nameOf(dish))} — choose ${gn} and I will add it.`),[{label:L('افتح الطبق','Open the dish'),act:'item:'+dish.id}]);
           return;
         }
       }
