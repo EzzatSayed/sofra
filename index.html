@@ -1002,13 +1002,16 @@ function fmtWhish(v){
 function payCfg(m){
   const p=(m&&m.pay&&typeof m.pay==='object')?m.pay:{};
   const link=(typeof p.link==='string'&&/^https:\/\//i.test(p.link.trim()))?p.link.trim():'';
-  return {cash:p.cash!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card, apple:!!p.apple};
+  return {cash:p.cash!==false, card_delivery:p.card_delivery!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card, apple:!!p.apple};
 }
 function payMethods(m){
   const c=payCfg(m), list=[];
   if(c.cash)list.push({id:'cash',icon:'cash',on:true,
     ar:'الدفع عند التسليم',fr:'Cash on delivery',
     sub_ar:'كاش للمندوب لما يوصلك الطلب',sub_fr:'Cash to the driver when it arrives'});
+  if(c.card_delivery)list.push({id:'card_delivery',icon:'cardpay',on:true,
+    ar:'بطاقة عند التسليم',fr:'Card on delivery',
+    sub_ar:'بتدفع بالبطاقة للمندوب لما يوصلك',sub_fr:'Pay the driver by card when it arrives'});
   if(c.link)list.push({id:'link',icon:'cardpay',on:true,
     ar:c.label||'الدفع أونلاين',fr:c.label||'Pay online',
     sub_ar:'بتنقلك لصفحة دفع المطعم',sub_fr:'You will be sent to the restaurant payment page'});
@@ -1021,14 +1024,24 @@ function payMethods(m){
     ar:'Apple Pay',fr:'Apple Pay',sub_ar:'الدفع بلمسة',sub_fr:'Paiement en un geste'});
   return list;
 }
-function payReady(m){const c=payCfg(m);return !!(c.cash||c.link||c.whish)}
+function payReady(m){const c=payCfg(m);return !!(c.cash||c.card_delivery||c.link||c.whish)}
 function payName(id,m){
   const c=payCfg(m||S.menu);
   if(id==='link')return c.label||L('دفع أونلاين','Pay online');
   if(id==='whish')return 'Whish Money';
   if(id==='card')return L('بطاقة','Card');
+  if(id==='card_delivery')return L('بطاقة عند التسليم','Card on delivery');
   if(id==='apple')return 'Apple Pay';
   return L('كاش عند التسليم','Cash on delivery');
+}
+function payStatusTxt(o){
+  const st=String((o&&o.pay_status)||'');
+  const paid=st?st==='paid':!!(o&&o.paid);
+  return paid?L('مدفوع','paid'):L('بانتظار الدفع','unpaid');
+}
+function payLine(o,m){
+  const id=String((o&&o.pay_method)||(o&&o.pay)||'cash');
+  return payName(id,m)+' · '+payStatusTxt(o);
 }
 function edPrice(v,m){
   const code=(m&&m.currency&&m.currency.code)||'USD';
@@ -3408,7 +3421,7 @@ function renderTrack(){
     </div>
     ${o.status!=='canceled'&&(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="sm" style="margin-top:10px">${t('eta')}: <strong>${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</strong></div>`:''}
     <div class="row-between sm" style="margin-top:8px"><span class="muted">${L('الدفع','Payment')}</span>
-      <span class="b">${esc(payName(o.pay,m))}${o.pay==='link'?` · <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>`:''}</span></div>
+      <span class="b">${esc(payLine(o,m))}</span></div>
     ${(()=>{ const list=(o.lines||[]); if(!list.length) return '';
       return `<div class="track-items" style="margin-top:12px">
         ${list.map(l=>`<div class="ti-row"><span class="ti-q">${l.qty}×</span><span class="ti-n">${esc(S.lang==='ar'?(l.ar||l.en):(l.en||l.ar))}</span><span class="ti-p">${esc(tmoney(l.price*l.qty))}</span></div>${modNames(l)?`<div class="ti-note">${esc(modNames(l))}</div>`:''}${l.note?`<div class="ti-note">${esc(dedupeNote(l.note))}</div>`:''}`).join('')}
@@ -3783,7 +3796,7 @@ function orderCard(o){
       ${o.customer.note?`<div class="ln muted">${ICON('chat',14)} ${esc(o.customer.note)}</div>`:''}
       ${Number(o.discount)>0?`<div class="ln" style="color:#3f6b25;font-weight:700">${L('خصم','Discount')}${o.coupon?' · '+esc(o.coupon):''} − ${priceBase(o.discount,m,S.lang)}</div>`:''}
       ${o.status==='canceled'?`<div class="ln" style="color:#8e2e1c;font-weight:700">${ICON('x',14)} ${L('ملغى','Canceled')}${o.cancel_reason?` — ${esc(o.cancel_reason)}`:''}</div>`:''}
-    <div class="ln">${ICON(o.pay==='link'?'cardpay':'cash',14)} ${esc(payName(o.pay,m))}${o.pay==='link'?` <span class="pay-state ${o.paid?'paid-yes':'paid-no'}">${o.paid?L('مدفوع','paid'):L('بانتظار الدفع','awaiting payment')}</span>${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}`:''}</div>
+    <div class="ln">${ICON((o.pay_method||o.pay)==='cash'?'cash':'cardpay',14)} ${esc(payLine(o,m))}${o.paid&&o.paid_at?` <span class="tiny muted">${esc(o.paid_by||'')} · ${esc(tzDate(o.paid_at))} ${esc(tzClock(o.paid_at))}</span>`:''}</div>
     </div>
     <div class="lines">
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span>
@@ -3968,7 +3981,7 @@ function receiptInner(o){
   };
   const nm=ar?(m.name_ar||m.name_en||''):(m.name_en||m.name_ar||'');
   const sub=ar?(m.area_ar||''):(m.area_en||'');
-  const payTxt=payName(o.pay,m)+((o.pay&&o.pay!=='cash')?(o.paid?(ar?' · مدفوع':' · paid'):(ar?' · بانتظار الدفع':' · awaiting payment')):'');
+  const payTxt=payLine(o,m);
   const when=tzDate(o.at)+' · '+tzClock(o.at);
   const logo=m.logo?`<img class="r-logo" src="${esc(m.logo)}" alt="">`:`<div class="r-mono">${esc(initials(m))}</div>`;
   return `${logo}
@@ -4042,7 +4055,7 @@ function ticketHTML(o){
         </div>`).join('')}
       </div>
       <div class="tk-rule"></div>
-      <div class="tk-row"><span>${L('الدفع','Payment')}</span><span>${esc(payName(o.pay,m))}${o.pay==='link'?(o.paid?' · '+L('مدفوع','paid')+' · '+esc(o.paid_by||'')+' '+esc(o.paid_at?tzClock(o.paid_at):''):' · '+L('بانتظار الدفع','awaiting payment')):''}</span></div>
+      <div class="tk-row"><span>${L('الدفع','Payment')}</span><span>${esc(payLine(o,m))}${o.paid&&o.paid_at?' · '+esc(o.paid_by||'')+' '+esc(tzClock(o.paid_at)):''}</span></div>
       <div class="tk-rule"></div>
       <div class="tk-actions no-print">
         <button class="btn btn-ghost btn-sm" data-act="printticket">${L('طباعة','Print')}</button>
