@@ -2073,7 +2073,24 @@ function initials(m){
   if(S.lang==='ar')return (ar[1]||ar[0]||'S').slice(0,2);
   return (((en[0]||'S')[0])+((en[1]||'')[0]||'')).toUpperCase().slice(0,2);
 }
-function isOpen(m){const h=new Date().getHours()+new Date().getMinutes()/60;return h>=m.openHour&&h<=m.closeHour}
+/* open/closed must be read on the restaurant's own clock, not the visitor's */
+function restHour(m){
+  const tz=m&&m.tz;
+  if(tz){
+    try{
+      const parts=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+      const hh=Number((parts.find(x=>x.type==='hour')||{}).value), mm=Number((parts.find(x=>x.type==='minute')||{}).value);
+      if(isFinite(hh))return hh+(isFinite(mm)?mm/60:0);
+    }catch(e){}
+  }
+  const d=new Date(); return d.getHours()+d.getMinutes()/60;
+}
+function isOpen(m){
+  const o=Number(m&&m.openHour), c=Number(m&&m.closeHour);
+  if(!isFinite(o)||!isFinite(c)||o===c)return true;
+  const h=restHour(m);
+  return o<c ? (h>=o&&h<=c) : (h>=o||h<=c);
+}
 
 /* ---------- item sheet (qty + modifications) ---------- */
 function openItem(id){
