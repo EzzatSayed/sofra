@@ -2083,7 +2083,7 @@ const AI={
       if(short>0){ const mn=minOrderNow();
         pushBot(L('الحد الأدنى للطلب '+priceBase(mn,S.menu,S.lang)+' — ناقصك '+priceBase(short,S.menu,S.lang)+'.','Minimum order is '+priceBase(mn,S.menu,S.lang)+' — you are '+priceBase(short,S.menu,S.lang)+' short.'),
           [{label:L('زيد أصناف','Add dishes'),act:'menu'},{label:L('شوف السلّة','See the cart'),act:'cart'}]);
-        return }
+        renderChat(); return }
       openCheckout(); }
     renderChat();
   },
