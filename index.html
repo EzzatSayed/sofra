@@ -3751,10 +3751,23 @@ function subscribeStatus(order){
   if(S.statusTimer)clearInterval(S.statusTimer);
   const tick=async()=>{
     const r=await api('/orders/'+encodeURIComponent(order.id)+'?tok='+encodeURIComponent(order.tok),{auth:false});
-    if(r.ok&&r.data&&r.data.order){order.status=r.data.order.status;if(r.data.order.paid!==undefined)order.paid=!!r.data.order.paid;renderTrack()}
+    if(r.ok&&r.data&&r.data.order){
+      const so=r.data.order;
+      order.status=so.status; if(so.paid!==undefined)order.paid=!!so.paid;
+      /* what was ordered and what was charged live on the order, not on this page and not in the
+         menu as it stands now: the tracking view reads the order's own snapshot */
+      if(Array.isArray(so.lines)&&so.lines.length)order.lines=so.lines;
+      if(so.snap)order.snap=so.snap;
+      if(so.sub!=null)order.subtotal=Number(so.sub);
+      if(so.fee!=null)order.fee=Number(so.fee);
+      if(so.discount!=null)order.discount=Number(so.discount);
+      if(so.total!=null)order.total=Number(so.total);
+      if(so.cur)order.currency=so.cur;
+      renderTrack();
+    }
   };
   S.statusTimer=setInterval(tick,10000);
-  setTimeout(tick,1500);
+  setTimeout(tick,120);
 }
 function copyTrack(explicit){
   const u=explicit||(S.track&&S.track.id?trackUrl(S.track):'');
@@ -3772,7 +3785,7 @@ function renderTrack(){
   const o=S.track, m=S.menu, steps=['new','preparing','ready','onway'];
   /* the tracking page follows the receipt: Arabic symbols in Arabic, Latin codes in English */
   const tmoney=(v)=>{
-    const code=moneyCodeNow(), cur=CUR[code]||{sym:code,dp:2};
+    const code=(o.cur||o.currency||moneyCodeNow()), cur=CUR[code]||{sym:code,dp:2};
     return S.lang==='ar'?fmtCur(v,code,'ar'):(fmtNum(v,cur.dp,'en')+' '+code);
   };
   const idx=steps.indexOf(o.status);
@@ -4345,21 +4358,25 @@ function receiptLink(o){
 }
 function receiptInner(o){
   const m=S.menu, ar=S.lang==='ar';
+  /* an order prints the restaurant it was placed with, in the money it was placed in: both are
+     kept with the order, so a rename or a currency change later cannot rewrite old paper */
+  const sn=o.snap||{}, rs=sn.rest||{};
+  const orderCur=sn.cur||o.cur||o.currency||moneyCodeNow();
   /* the receipt uses its own language's currency form: ر.س in Arabic, SAR in English */
   const rmoney=(v)=>{
-    const code=moneyCodeNow(), c=CUR[code]||{sym:code,dp:2,pos:'post'};
+    const code=orderCur, c=CUR[code]||{sym:code,dp:2,pos:'post'};
     if(ar)return fmtCur(v,code,'ar');
     return fmtNum(v,c.dp,'en')+' '+code;
   };
-  const nm=ar?(m.name_ar||m.name_en||''):(m.name_en||m.name_ar||'');
-  const sub=ar?(m.area_ar||''):(m.area_en||'');
+  const nm=ar?(rs.ar||m.name_ar||m.name_en||''):(rs.en||m.name_en||m.name_ar||'');
+  const sub=ar?(rs.area_ar||m.area_ar||''):(rs.area_en||m.area_en||'');
   const payTxt=payLine(o,m);
   const when=tzDate(o.at)+' · '+tzClock(o.at);
   const logo=m.logo?`<img class="r-logo" src="${esc(m.logo)}" alt="">`:`<div class="r-mono">${esc(initials(m))}</div>`;
   return `${logo}
   <div class="r-name">${esc(nm)}</div>
   ${sub?`<div class="r-sub">${esc(sub)}</div>`:''}
-  ${m.phone?`<div class="r-sub" dir="ltr">${esc(m.phone)}</div>`:''}
+  ${(rs.phone||m.phone)?`<div class="r-sub" dir="ltr">${esc(rs.phone||m.phone)}</div>`:''}
   <div class="r-hr"></div>
   <div class="r-kv"><span>${ar?'طلب':'Order'}</span><span class="r-b">#${esc(String(dailyNo(o)))}</span></div>
   <div class="r-kv"><span>${ar?'التاريخ':'Date'}</span><span>${esc(when)}</span></div>
@@ -4418,11 +4435,11 @@ function whenTxt(o){
   return L('بأسرع وقت','As soon as possible');
 }
 function ticketHTML(o){
-  const m=S.menu;
+  const m=S.menu, sn=o.snap||{}, rs=sn.rest||{};
   const stamp=`${tzDate(o.at)} · ${tzClock(o.at)}`;
   return `<div class="ticket-wrap"><div class="ticket-veil" data-act="closeticket"></div>
     <div class="ticket-paper" role="document">
-      <div class="tk-brand">${esc(S.lang==='ar'?m.name_ar:(m.name_en||m.name_ar))}</div>
+      <div class="tk-brand">${esc(S.lang==='ar'?(rs.ar||m.name_ar):(rs.en||m.name_en||m.name_ar))}</div>
       <div class="tk-rule"></div>
       <div class="tk-row"><span class="tk-no">#${esc(dailyNo(o))}</span><span class="tk-time">${esc(stamp)}</span></div>
       <div class="tk-rule"></div>
