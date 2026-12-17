@@ -2739,9 +2739,13 @@ function orderCard(o){
     if(o.status==='preparing')acts.push(`<button class="btn btn-ghost btn-sm" data-act="setready" data-val="${o.id}">${ICON('check',14)} ${t('ready')}</button>`);
     if(o.status==='ready')acts.push(`<button class="btn btn-ghost btn-sm" data-act="onway" data-val="${o.id}">${ICON('arrow',14)} ${L('بالطريق','On the way')}</button>`);
     if(o.status==='onway')acts.push(`<button class="btn btn-ghost btn-sm" data-act="deliver" data-val="${o.id}">${t('deliver')}</button>`);
-    if(o.status!=='canceled'){
+    /* an online payment is money the owner confirms; a cashier may only confirm cash he took himself */
+    const canMarkPaid=o.pay==='cash'?(S.role==='owner'||S.role==='cashier'):S.role==='owner';
+    if(o.status!=='canceled'&&canMarkPaid){
       if(!o.paid)acts.push(`<button class="btn btn-ghost btn-sm" data-act="markpaid" data-val="${o.id}">${ICON('check',14)} ${L('تم الدفع','Paid')}</button>`);
       else acts.push(`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span><button class="btn btn-ghost btn-sm" data-act="markunpaid" data-val="${o.id}">${L('رجّع لغير مدفوع','Undo paid')}</button>`);
+    }else if(o.status!=='canceled'&&o.pay!=='cash'){
+      acts.push(`<span class="tiny muted">${L('الدفع بيتأكد من صاحب المطعم','The owner confirms this payment')}</span>`);
     }
     if(o.status!=='canceled'&&o.status!=='delivered')acts.push(`<button class="btn btn-ghost btn-sm" data-act="askcancel" data-val="${o.id}">${ICON('x',14)} ${L('إلغاء الطلب','Cancel order')}</button>`);
     if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))acts.push(`<button class="btn btn-ghost btn-sm" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
@@ -2944,7 +2948,7 @@ function receiptInner(o){
   };
   const nm=ar?(m.name_ar||m.name_en||''):(m.name_en||m.name_ar||'');
   const sub=ar?(m.area_ar||''):(m.area_en||'');
-  const payTxt=payName(o.pay,m);
+  const payTxt=payName(o.pay,m)+((o.pay&&o.pay!=='cash')?(o.paid?(ar?' · مدفوع':' · paid'):(ar?' · بانتظار الدفع':' · awaiting payment')):'');
   const when=tzDate(o.at)+' · '+tzClock(o.at);
   const logo=m.logo?`<img class="r-logo" src="${esc(m.logo)}" alt="">`:`<div class="r-mono">${esc(initials(m))}</div>`;
   return `${logo}
@@ -3213,7 +3217,9 @@ function viewOrders(){
   const avg=billed.length?sales/billed.length:0;
   const fresh=list.filter(o=>o.status==='new').length;
   const filter=S.ofilter||'all';
-  const shown=filter==='all'?list:list.filter(o=>o.status===filter);
+  const paysOnline=!!(payCfg(m).link||payCfg(m).whish);
+  const isUnpaid=o=>o.status!=='canceled'&&o.pay!=='cash'&&!o.paid;
+  const shown=filter==='all'?list:filter==='unpaid'?list.filter(isUnpaid):list.filter(o=>o.status===filter);
   return `${sample}<div class="stats">
       <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
       <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
@@ -3222,8 +3228,8 @@ function viewOrders(){
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
-        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['delivered',L('تم التسليم','Delivered')],['canceled',L('ملغاة','Canceled')]].map(f=>{
-          const n=f[0]==='all'?list.length:list.filter(o=>o.status===f[0]).length;
+        ${[['all',t('all')],['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',L('بالطريق','On the way')],['delivered',L('تم التسليم','Delivered')],['canceled',L('ملغاة','Canceled')]].concat(paysOnline?[['unpaid',L('بانتظار الدفع','Awaiting payment')]]:[]).map(f=>{
+          const n=f[0]==='all'?list.length:f[0]==='unpaid'?list.filter(isUnpaid).length:list.filter(o=>o.status===f[0]).length;
           return `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]} <span class="fcount">${n}</span></button>`}).join('')}
       </div>
     </div>
