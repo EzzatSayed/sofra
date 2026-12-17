@@ -2852,7 +2852,7 @@ function renderWelcome(){
     <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="closesheet">${L('بس بدي شوف المنيو أول','Just looking at the menu first')}</button>`;
   const step2=`
     <div class="field" style="margin-top:14px"><label>${L('المنطقة','Area')}</label>
-      ${areas.length?`<div class="mod-grid">${areas.map(a=>`<button class="mod ${w.area===a?'on':''}" data-act="warea" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="wArea" value="${esc(w.area||'')}" placeholder="${L('مثلاً: طرابلس، الميناء','e.g. Tripoli, El Mina')}" autocomplete="address-level2">`}</div>
+      ${areas.length?`<div class="mod-grid">${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(w.area===cv||w.area===pp.en||w.area===pp.ar)?'on':''}" data-act="warea" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="wArea" value="${esc(w.area||'')}" placeholder="${L('مثلاً: طرابلس، الميناء','e.g. Tripoli, El Mina')}" autocomplete="address-level2">`}</div>
     <div class="field"><label>${L('الشارع والمبنى','Street and building')}</label>
       <input id="wStreet" value="${esc(w.street||'')}" autocomplete="street-address" placeholder="${L('مثلاً: شارع الميناء، بناية ٤، طابق ٢','e.g. El Mina street, building 4, floor 2')}"></div>
     ${w.area?`<div class="tiny" style="margin-top:2px">${L('التوصيل إلى '+esc(w.area)+': ','Delivery to '+esc(w.area)+': ')}<span class="b">${feeText(m)}</span></div>`:''}
@@ -3082,7 +3082,7 @@ function renderCheckout(){
           <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
           <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456" required></div>
           <div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid" id="areaChips">
-            ${areas.map(a=>`<button class="mod ${c.area===a?'on':''}" data-act="area" data-val="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
+            ${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(c.area===cv||c.area===pp.en||c.area===pp.ar)?'on':''}" data-act="area" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
           <div class="field"><label for="fStreet">${t('street')} <span class="req">*</span></label><input id="fStreet" name="customer_street" value="${esc(c.street)}" autocomplete="address-line1" placeholder="${L('اسم الشارع','Street name')}" required></div>
           <div class="field"><label for="fNote">${t('noteForOrder')}</label><input id="fNote" name="customer_note" value="${esc(c.note)}"></div>
