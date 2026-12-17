@@ -1500,7 +1500,7 @@ function setDishQty(it,q){
   const noted=S.cart.filter(l=>l.id===it.id&&(l.note||''));
   const notedQty=noted.reduce((s,l)=>s+l.qty,0);
   const plain=Math.max(0,target-notedQty);
-  S.cart=S.cart.filter(l=>l.id!==it.id);
+  S.cart=S.cart.filter(l=>l.id!==it.id).concat(noted);
   if(plain>0)S.cart.push({id:it.id,qty:plain,note:'',ar:it.ar,en:(it.en||it.fr),fr:it.fr});
   LS.set(keyOf('cart'),S.cart);
 }
