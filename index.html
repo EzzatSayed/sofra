@@ -2567,6 +2567,20 @@ function addOrAsk(id,qty,note,mods){
   }
   return addToCart(id,qty,note,use);
 }
+/* the customer can fix this by picking something, so reopen the thing they need to pick, with the
+   cart kept exactly as it is: the sheet edits that line in place instead of adding a second one */
+function askForChoice(line){
+  const it=byId(line&&line.id); if(!it)return false;
+  const miss=missingGroups(line.id,line.mods);
+  const g=miss[0];
+  const msg=g?L('اختار '+gname(g)+' قبل ما نكمّل الطلب','Choose '+gname(g)+' before we continue')
+            :L('هالصنف بده خيار قبل ما نكمّل','That dish needs a choice before we continue');
+  toast(msg);
+  S.sheet={item:line.id,qty:line.qty,mods:[],opts:(line.mods||[]).slice(),note:line.note||'',fromLine:cartKey(line)};
+  renderSheet();
+  pushOrderConfirm(msg);
+  return true;
+}
 /* a quantity change edits the line where it stands. It used to remove the line and append it
    again, which moved the row to the bottom of the sheet under the customer's finger - the next
    tap then landed on another dish, and the rows shifting read as the screen jumping. */
@@ -3614,6 +3628,10 @@ async function placeOrderInner(){
     if(S.cart.length)openCheckout();
     return;
   }
+  /* a line missing a required choice is refused by the server, and a generic "try again" leaves the
+     customer tapping confirm forever: ask for the choice here, before anything is sent */
+  { const unans=S.cart.find(l=>{const it=byId(l.id);return it&&missingGroups(l.id,l.mods).length});
+    if(unans){ askForChoice(unans); return } }
   const m=S.menu;
   const tot=orderTotal();
   const order={
@@ -3656,6 +3674,28 @@ async function placeOrderInner(){
       }else{
         toast(L('شلنا من سلّتك: '+nm+' — ما عاد متوفر، وسلّتك فضيت','Removed: '+nm+' — no longer available, cart is empty'));
       }
+      return;
+    }
+    /* the menu moved under the page: pull it, then ask for the choice on the line that needs one */
+    if(why==='mods'){
+      const mr=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+      if(mr.ok&&mr.data&&mr.data.menu){S.menu=mr.data.menu; if(mr.data.fees)S.fees=mr.data.fees||{}}
+      const unans=S.cart.find(l=>{const it=byId(l.id);return it&&missingGroups(l.id,l.mods).length});
+      if(unans){ askForChoice(unans); return }
+      openCart(); toast(L('في صنف ناقصه خيار — عدّله من السلّة','A dish is missing a choice — set it in the cart')); return;
+    }
+    /* the payment method the customer picked is no longer offered: show the list again, on cash */
+    if(why==='pay'){
+      const mr=await api('/menu?rest='+encodeURIComponent(S.slug),{auth:false});
+      if(mr.ok&&mr.data&&mr.data.menu)S.menu=mr.data.menu;
+      openCheckout();
+      toast(L('طريقة الدفع اللي اخترتها ما عادت متوفرة — اختار غيرها وأكّد','That payment method is no longer available — pick another and confirm'));
+      return;
+    }
+    /* the order number could not be taken: nothing was written, so the same confirm works in a moment */
+    if(why==='busy'){
+      openCheckout();
+      toast(L('السيرفر مشغول هلأ — اضغط تأكيد الطلب كمان مرة','The server is busy — press confirm once more'));
       return;
     }
     S.msgs.push({who:'bot',html:L('ما قدرنا نرسل الطلب عالمطعم — يمكن النت انقطع. سلتك محفوظة، جرّب مرة تانية.','The order did not go through (network). Your cart is kept, try again.')});
