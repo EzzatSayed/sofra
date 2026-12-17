@@ -4103,6 +4103,7 @@ function ticketHTML(o){
         ${o.lines.map(l=>`<div class="tk-item">
           <div class="tk-qty">${l.qty}×</div>
           <div class="tk-body"><div class="tk-name">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</div>
+          ${modNames(l)?`<div class="tk-mod">${esc(modNames(l))}</div>`:''}
           ${l.note?`<div class="tk-mod">${esc(dedupeNote(l.note))}</div>`:''}</div>
         </div>`).join('')}
       </div>
