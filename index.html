@@ -3867,7 +3867,7 @@ function renderCheckout(){
         </div>
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
-          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="03 123 456" required></div>
+          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567" required></div>
           ${isPickup()?'':`<div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid mod-fill" id="areaChips">
             ${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(c.area===cv||c.area===pp.en||c.area===pp.ar)?'on':''}" data-act="area" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
@@ -3946,17 +3946,13 @@ function normPhone(v){
   return d;
 }
 function phoneOkFor(phone,country){
+  /* a customer's number is theirs: any country, digits only, with or without the plus.
+     The restaurant's own country says nothing about where its customers come from. */
   const d=normPhone(phone);
-  if(d.length<7)return false;
-  const dial=DIAL[country];
-  if(!dial)return d.length>=7;
-  if(d.indexOf(dial)===0)return d.length>=dial.length+7;
-  if(d.charAt(0)==='0')return d.length>=8&&d.length<=12;
-  return false;
+  return d.length>=7&&d.length<=15;
 }
 function phoneWhyMsg(){
-  const cn=CNAME[M0country()]||['محلي','local'];
-  return L('رقم التلفون لازم يكون رقم '+cn[0]+' — الكابتن بيتصل عليه','That number has to be a '+cn[1]+' number — the driver calls it');
+  return L('اكتب رقمك مع رمز الدولة — الكابتن بيتصل عليه','Enter your number with its country code — the driver calls it');
 }
 async function placeOrderInner(){
   if(!S.checkout){
