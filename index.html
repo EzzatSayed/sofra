@@ -2050,6 +2050,12 @@ function hslRgbStr(h,s,l){
   return [r,g,b].map(v=>Math.round((v+m)*255)).join(',');
 }
 function ptCss(h,s,l){return `hsl(${Math.round(h)} ${Math.round(s*100)}% ${Math.round(l*100)}%)`}
+/* white text on a brand colour has to stay readable: WCAG relative luminance against white */
+function whiteContrast(h,s,l){
+  const p=hslRgbStr(h,s,l).split(',').map(Number);
+  const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};
+  return 1.05/(0.2126*f(p[0])+0.7152*f(p[1])+0.0722*f(p[2])+0.05);
+}
 function assistantPalette(accentOverride){
   const css=getComputedStyle(document.documentElement);
   const accent=accentOverride||(S.menu&&S.menu.accent)||css.getPropertyValue('--brand').trim()||'#b4472a';
@@ -2073,6 +2079,20 @@ function assistantPalette(accentOverride){
   root.setProperty('--pt-soft',p.soft);root.setProperty('--pt-line',p.line);
   root.setProperty('--pt-surface',p.surface);root.setProperty('--pt-ink',p.ink);
   root.setProperty('--pt-rgb',p.rgb);
+  /* the page itself follows the accent, not only the assistant. The button colour steps darker
+     until white text on it clears 4.5:1, so a bright or pale brand never ships an unreadable label.
+     A colour too pale or too grey to be a brand leaves the product's own terracotta in place. */
+  if(rgb){
+    const c=rgbHsl(rgb[0],rgb[1],rgb[2]);
+    if(c.l<=0.72&&c.s>=0.10){
+      const sat=Math.max(0.22,Math.min(0.80,c.s));
+      let L=Math.min(c.l,0.44);
+      while(L>0.16&&whiteContrast(c.h,sat,L)<4.5)L-=0.02;
+      root.setProperty('--brand',ptCss(c.h,sat,L));
+      root.setProperty('--brand-2',ptCss(c.h,sat,Math.max(0.12,L-0.09)));
+      root.setProperty('--brand-soft',ptCss(c.h,Math.min(0.45,sat*0.85),0.94));
+    }
+  }
   return p;
 }
 function money0(v){return priceBase((v==null||v==='')?0:v,S.menu,S.lang)}
