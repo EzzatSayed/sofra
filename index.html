@@ -6316,7 +6316,11 @@ function handleAct(act,val){
       });
       return;
     }
-    case 'goback': { location.href=location.pathname; return; }
+    /* back from an order goes to the restaurant the order belongs to, not to the marketing page */
+    case 'goback': {
+      if(S.slug&&(S.track||location.search.indexOf('r=')>=0)){ location.href=location.pathname+'?r='+encodeURIComponent(S.slug); return }
+      location.href=location.pathname; return;
+    }
     case 'chatsheet': if(window.matchMedia('(min-width:1024px)').matches){document.body.classList.add('chat-open');S.chatPanel=true;renderChat();return} openChatSheet(); return;
     case 'chatx': {
       if(document.body.classList.contains('chat-open')){document.body.classList.remove('chat-open');S.chatPanel=false;return}
