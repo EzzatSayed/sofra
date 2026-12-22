@@ -1113,19 +1113,18 @@ html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-
     var a=document.getElementById('app');
     if(!a)return;
     if(a.getAttribute('data-boot')==='1')return;
-    /* anything painted means the page is up: never cover a working page with the failure message */
-    try{ if(a.children.length>0 && a.innerText.replace(/\s+/g,'').length>0) return; }catch(e){}
+    /* only the loading line means nothing has painted yet: once the app has replaced it, the page is up */
+    try{ if(!a.querySelector('.boot-wait')) return; }catch(e){}
     var off=false;
     try{ off=(typeof navigator!=='undefined'&&navigator.onLine===false); }catch(e){}
     a.innerHTML='<div style="font:16px/1.6 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:40px 22px;text-align:center;color:#3d2f22;background:#f7f1e8;min-height:70vh">'
       +'<div style="font-size:22px;font-weight:800;margin-bottom:10px">سفرة · Sofra</div>'
-      +'<div style="margin-bottom:12px">'+(off?"\u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0627 \u0639\u0644\u064a\u0647 \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a.":"\u0627\u0644\u0635\u0641\u062d\u0629 \u0645\u0627 \u0641\u062a\u062d\u062a.")+'</div>'
-      +'<div style="color:#7a6a58;font-size:14px;margin-bottom:14px">'+(off?"\u062a\u0623\u0643\u062f \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0648\u062c\u0631\u0651\u0628 \u0645\u0646 \u062c\u062f\u064a\u062f.":"\u062c\u0631\u0651\u0628 \u0645\u0646 \u062c\u062f\u064a\u062f. \u0625\u0630\u0627 \u0636\u0644\u0651\u062a \u0646\u0641\u0633 \u0627\u0644\u0645\u0634\u0643\u0644\u0629\u060c \u0627\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u062c\u0647\u0627\u0632 \u062b\u0627\u0646\u064a.")+'</div>'
+      +'<div style="margin-bottom:14px;color:#7a6a58;font-size:15px">'+(off?"\u0627\u0644\u062c\u0647\u0627\u0632 \u0645\u0627 \u0639\u0644\u064a\u0647 \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a.":"\u0627\u0644\u0635\u0641\u062d\u0629 \u0645\u0627 \u0641\u062a\u062d\u062a.")+'</div>'
       +'<a href="'+location.pathname+location.search+'" style="display:inline-block;padding:10px 18px;border-radius:999px;background:#b4472a;color:#fff;text-decoration:none;font-weight:800">جرّب من جديد · Try again</a>'
       +'</div>';
   }
   window.__stuck=stuck;
-  setTimeout(stuck,12000);
+  setTimeout(stuck,25000);
 })();
 </script>
 <script src="s1.js"></script>
