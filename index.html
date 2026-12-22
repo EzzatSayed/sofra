@@ -2369,14 +2369,14 @@ const AI={
       const c=S.menu.categories.find(x=>x.id===val);
       if(!c){pushBot(L('هالقسم تغيّر عنا — هيدا المنيو الجديد:','That category changed — here is the menu:'),null);this.run('menu');return}
       const items=S.menu.items.filter(i=>i.cat===val);
-      pushBot(`${L('قسم','Category')}: <strong>${esc(catName(c))}</strong>`,null);
-      S.msgs.push({who:'bot',html:'',cards:items.map(i=>({id:i.id}))});
+      pushBot(`${L('قسم','Category')}: <strong>${esc(catName(c))}</strong>`+(items.length?'':` — ${L('ما في أصناف بهالقسم بعد','no dishes in this section yet')}`),null);
+      if(items.length)S.msgs.push({who:'bot',html:'',cards:items.map(i=>({id:i.id}))});
       S.chips=[{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' الأقسام',' Categories'),act:'menu'}];
     }
     else if(act==='popular'){
       const pop=S.menu.items.filter(i=>i.tag==='popular'||i.tag==='veg').slice(0,4);
-      pushBot(L('هيدول الأكثر طلباً عنّا:','Our most ordered dishes:'),null);
-      S.msgs.push({who:'bot',html:'',cards:pop.map(i=>({id:i.id}))});
+      pushBot(pop.length?L('هيدول الأكثر طلباً عنّا:','Our most ordered dishes:'):L('ما في أصناف مميّزة بعد — اختار من الأقسام:','Nothing is marked as popular yet — pick a section:'),null);
+      if(pop.length)S.msgs.push({who:'bot',html:'',cards:pop.map(i=>({id:i.id}))});
       S.chips=[{label:L(' إتمام الطلب',' Checkout'),act:'cart'},{label:L(' الأقسام',' Categories'),act:'menu'}];
     }
     else if(act==='party'){
