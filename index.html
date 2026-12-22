@@ -3613,7 +3613,10 @@ function renderSheet(){
         <div class="mod-grid">${mods.map(x=>`<button class="mod ${S.sheet.mods.includes(x)?'on':''}" data-act="mod" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
         ${groups.map(g=>`<div class="mod-label">${esc(gname(g))}${g.required?' *':''}</div>
         <div class="mod-grid">${(g.opts||[]).map(o=>{const on=picksFor(g.id).some(p=>String(p.oid)===String(o.id));const ex=Number(o.price)||0;
-          return `<button class="mod ${on?'on':''}" data-act="gopt" data-val="${esc(g.id+'|'+o.id)}">${esc(oname(o))}${ex?` · ${priceBase(ex,m,S.lang)}`:''}</button>`}).join('')}</div>`).join('')}
+          /* a required group with one option is not a choice the customer makes: its price is
+             already inside the number above, so the chip says "included" instead of quoting a surcharge */
+          const only=!!g.required&&(g.opts||[]).length===1;
+          return `<button class="mod ${on?'on':''}" data-act="gopt" data-val="${esc(g.id+'|'+o.id)}">${esc(oname(o))}${only?` · ${L('مشمول بالسعر','included')}`:(ex?` · ${priceBase(ex,m,S.lang)}`:'')}</button>`}).join('')}</div>`).join('')}
         <textarea class="note" id="itemNote" placeholder="${t('notesHint')}">${esc(S.sheet.note)}</textarea>
 
         <div class="sheet-foot">
