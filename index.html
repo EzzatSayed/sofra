@@ -2526,7 +2526,7 @@ const AI={
       return
     }
     /* a person, not a dish: "بدي أحكي مع المطعم" used to be read as a dish name */
-    if(/(^| )(احكي|بحكي|احكيلو|كلم|كلمني|كلمو|كلمهم|اتصل|اتصلي|اتصلو|بدي المطعم|بدي احكي|صاحب المطعم|المسؤول|الموظف|speak to|talk to|call the restaurant|call the shop|human|manager|staff)( |$)/.test(' '+squash(raw)+' ')){
+    if(/(^| )(احكي|بحكي|احكيلو|اكلم|اكلمه|اكلمو|اكلمي|كلم|كلمني|كلمو|كلمهم|اتصل|اتصلي|اتصلو|رقم المطعم|ارقام|ارقامكم|رقمكم|جوالكم|نمرتكم|بدي المطعم|بدي احكي|صاحب المطعم|المسؤول|الموظف|speak to|talk to|call the restaurant|call the shop|human|manager|staff)( |$)/.test(' '+squash(raw)+' ')){
       const ph=String((S.menu&&S.menu.phone)||'').trim();
       say(L('بتحكي مع المطعم مباشرة على '+esc(phIso(ph))+'. أنا هون إذا بدك تسأل عن المنيو.',
             'You can reach the restaurant directly on '+esc(phIso(ph))+'. I am here if you want to ask about the menu.'),
@@ -2722,7 +2722,7 @@ const AI={
     /* ---- the order total ---- */
     if(S.cart.length&&has('المجموع','مجموعي','الحساب','كم صار','كم طلع','total','my total','how much is my order','how much do i owe')){
       const tt=orderTotal();
-      say(L('مجموعك '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' صنف'+(tt.discount>0?'، بعد خصم '+priceBase(tt.discount,m,S.lang):'')+'.',
+      say(L('مجموعك '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' '+unitsWord(cartCount())+(tt.discount>0?'، بعد خصم '+priceBase(tt.discount,m,S.lang):'')+'.',
             'Your total is '+priceDual(tt.total,m,S.lang)+' — '+cartCount()+' items'+(tt.discount>0?', after '+priceBase(tt.discount,m,S.lang)+' off':'')+'.'),
         aiChips());return
     }
@@ -2739,7 +2739,8 @@ const AI={
       if(!S.cart.length){say(L('سلتك فاضية. بتحب نبلش من المنيو؟','Your cart is empty. Shall we start from the menu?'),cats);return}
       say(L('هيدا طلبك:','This is your order:'),aiChips());return
     }
-    if(has('خلص','خلصنا','تم','كفى','بس هيك','checkout','اطلب','حط الطلب','place order','confirm','that is all','done','اتمم','كمل','خلص الطلب','بدي ادفع','كيف بطلب','بدي اطلب')){
+    /* "بدي أطلب هريس" is an order for a dish, not a request to check out */
+    if(!dishNamedIn(raw).length&&has('خلص','خلصنا','تم','كفى','بس هيك','checkout','اطلب','حط الطلب','place order','confirm','that is all','done','اتمم','كمل','خلص الطلب','بدي ادفع','كيف بطلب','بدي اطلب')){
       if(S.cart.length){ if(needWelcome()){startCollect();return} openCheckout();return}
       say(L('سلتك فاضية بعد. شو بتحب تطلب؟','Your cart is still empty. What would you like?'),cats);return
     }
@@ -2754,8 +2755,7 @@ const AI={
           renderChat();return;
         }
         /* a word we could not place is our miss: say that, never "we do not have <word>" */
-        say(L('ما فهمت عليك تماماً — ما لقيت «'+esc(unk)+'» عالمنيو. هيدا اللي عندنا:',
-              'I did not catch that — I could not find "'+esc(unk)+'" on the menu. Here is what we have:'),cats);return
+        say(L('ما فهمت عليك تماماً. هيدا اللي عندنا:','I did not catch that. Here is what we have:'),cats);return
       } }
     /* ---- one sentence, several dishes ---- */
     const segs=segments(raw);
@@ -3507,6 +3507,8 @@ function closedMsg(m){
   return nx?L('المطعم مسكّر حالياً — بيفتح '+nx,'Closed now — we open '+nx):L('المطعم مسكّر حالياً','The restaurant is closed now');
 }
 
+/* Arabic counts its units: 6 أصناف, not 6 صنف */
+function unitsWord(n){const k=Number(n)||0;if(k===1)return 'صنف';if(k===2)return 'صنفين';if(k>=3&&k<=10)return 'أصناف';return 'صنف'}
 /* a section counter says what it counts: "9" alone is a mystery, "9 أطباق" is a menu */
 function countLabel(n){
   const c=Number(n)||0;
