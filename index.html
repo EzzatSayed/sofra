@@ -3274,6 +3274,11 @@ function chatHTML(){
     </form>
   </div>`;
 }
+function tidyBotText(h){
+  if(h==null)return '';
+  /* a reply that ends on a colon promises something that never comes: the sentence stands alone */
+  return String(h).replace(/(\s*[:：]\s*)+$/,'').replace(/\s+$/,'');
+}
 function chatMsgsHTML(){
   const typing=S.typing?`<div class="msg bot"><div class="bubble chat-typing"><i></i><i></i><i></i></div></div>`:'';
   return S.msgs.map(msg=>{
@@ -3281,7 +3286,7 @@ function chatMsgsHTML(){
     if(msg.kind==='confirm') return `<div class="msg bot confirm-msg">${msg.html}</div>`;
     if(msg.order) return `<div class="msg bot">${orderCardHTML(msg.order)}</div>`;
     if(msg.who==='user') return `<div class="msg user"><div class="bubble">${esc(msg.text)}</div></div>`;
-    return `<div class="msg bot"><div class="bubble">${msg.html}</div></div>`;
+    return `<div class="msg bot"><div class="bubble">${tidyBotText(msg.html)}</div></div>`;
   }).join('')+typing;
 }
 function orderCardHTML(o){
