@@ -582,7 +582,8 @@ article.order.menu-open .acts-more{display:flex}
 .toast{
   position:fixed;inset-inline:0;bottom:150px;z-index:90;display:flex;justify-content:center;pointer-events:none;
 }
-@media (min-width:1024px){.toast{bottom:40px}}
+/* the cart bar owns the bottom of a wide screen: the toast sits above it, never on its button */
+@media (min-width:1024px){.toast{bottom:118px}}
 body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s}
 .toast div{
   background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r-pill);font-size:var(--fs-3);font-weight:700;
