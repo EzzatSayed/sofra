@@ -339,6 +339,20 @@ a{color:inherit;text-decoration:none}
   animation:slide .26s cubic-bezier(.22,1,.36,1) both;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);
 }
 @media (min-width:1024px){.sheet{border-radius:var(--r-4);max-height:88dvh;padding-bottom:16px}}
+/* each screen is its own place: one tint per step, every one of them drawn from the restaurant colour.
+   the mixes stay above 92% lightness, so the ink on them keeps its contrast */
+:root{--sec-cart:#e8efe6;--sec-checkout:#e7ecf6;--sec-track:#f7e9ee;--sec-line:#e8dccd}
+@supports (background:color-mix(in oklab,#000,#fff)){
+  :root{
+    --sec-cart:color-mix(in oklab,var(--brand) 10%,#e8efe6);
+    --sec-checkout:color-mix(in oklab,var(--brand) 13%,#e7ecf6);
+    --sec-track:color-mix(in oklab,var(--brand) 8%,#f7e9ee);
+    --sec-line:color-mix(in oklab,var(--brand) 22%,#e8dccd);
+  }
+}
+.sheet.sec-cart{background:var(--sec-cart);--card:var(--sec-cart)}
+.sheet.sec-checkout{background:var(--sec-checkout);--card:var(--sec-checkout)}
+.card.sec-track{background:linear-gradient(180deg,var(--sec-track),#fffdfb);border-color:var(--sec-line)}
 @keyframes slide{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-hero{position:relative;height:190px;background:#e9dcc9}
 .sheet-hero .pic{position:absolute;inset:0;background-image:var(--sprite);background-size:600% 700%;background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%)}
@@ -3749,7 +3763,7 @@ function renderCart(){
         <button type="button" class="btn btn-primary" style="margin-top:14px" data-act="cartclose">${L('تصفح المنيو','See the menu')}</button></div>`;
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="cartclose"></div>
-    <div class="sheet cart-sheet" role="dialog" aria-label="${esc(t('cart'))}">${inner}</div></div>`;
+    <div class="sheet sec-cart cart-sheet" role="dialog" aria-label="${esc(t('cart'))}">${inner}</div></div>`;
   if(reopening){ const sh=host.querySelector('.sheet'); if(sh)sh.style.animation='none'; }
   const nl=host.querySelector('.cs-lines'); if(nl&&sy)nl.scrollTop=sy;
 }
@@ -3884,7 +3898,7 @@ function renderCheckout(){
   const areas=areaPairs().map(p=>areaLabel(p));
   host.innerHTML=`<div class="sheet-wrap">
     <div class="sheet-veil" data-act="closecheckout" data-val="all"></div>
-    <div class="sheet" role="dialog">
+    <div class="sheet sec-checkout" role="dialog">
       <div class="sheet-body" style="padding-top:18px">
         <div class="row-between"><h3 style="margin:0">${t('checkout')}</h3><button class="icon-btn" data-act="closecheckout" data-val="all" aria-label="${L('سكّر','Close')}">${ICON('x',16)}</button></div>
         <div class="mod-label">${L('توصيل ولا استلام؟','Delivery or pickup?')}</div>
@@ -4213,7 +4227,7 @@ function renderTrack(){
     return S.lang==='ar'?fmtCur(v,code,'ar'):(fmtNum(v,cur.dp,'en')+' '+code);
   };
   const idx=steps.indexOf(o.status);
-  host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
+  host.innerHTML=`<div class="card sec-track" style="margin-top:14px">
     <div class="row-between"><div class="b">${L('طلبك','Your order')}</div>
       <span class="status-pill ${o.status==='new'?'st-new':o.status==='preparing'?'st-preparing':o.status==='ready'?'st-ready':'st-delivered'}">${esc(stLabel(o.status))}</span></div>
     <div class="row" style="margin-top:12px;gap:6px">
@@ -6830,7 +6844,7 @@ async function boot(){
 }
 function trackError(){
   const host=$('#track'); if(!host)return;
-  host.innerHTML=`<div class="card" style="margin-top:14px;border-color:#e9cbbd;background:linear-gradient(180deg,#fffaf7,#fffdfa)">
+  host.innerHTML=`<div class="card sec-track" style="margin-top:14px">
     <div class="b">${L('هالرابط مو صحيح','This link is not valid')}</div>
     <div class="sm muted" style="margin-top:6px">${L('ما لقينا طلب مرتبط بهالرابط. يمكن الرابط ناقص، أو الطلب انحذف من المطعم. اطلب من المطعم يبعتلك الرابط من جديد.','We could not find an order for this link. It may be incomplete, or the restaurant removed the order. Ask the restaurant to send the link again.')}</div>
     <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="trackback">${L('رجوع للمنيو','Back to the menu')}</button>
