@@ -6877,6 +6877,9 @@ async function loadTracked(id,tok){
   S.track={id:o.id,tok:tok,rest:o.rest||S.slug,no:String(o.no),at:o.at,status:o.status,total:o.total,currency:o.cur,pay:o.pay||'cash',paid:!!o.paid,
     subtotal:tsub,fee:tfee,discount:tdisc,coupon:o.coupon||'',lines:tlines,customer:{},lang:S.lang};
   updateCartBar();
+  /* the page was painted before the tracking link was read, so the promo strip is still there: a customer
+     following their order is not being sold to */
+  const promoEl=document.querySelector('#app [data-act="promo"]'); if(promoEl)promoEl.remove();
   renderTrack();
   subscribeStatus(S.track);
 }
