@@ -3328,11 +3328,12 @@ function refreshCardQtys(){
 function updateCartBar(){
   if(!S.menu)return;
   /* the cart bar has its own chat button: the floating one steps aside when it is on screen */
-  document.body.classList.toggle('cart-on', !!(cartCount()&&!S.track));
+  document.body.classList.toggle('cart-on', !!cartCount());
   const shut=!isOpen(S.menu);
   refreshCardQtys();
   document.querySelectorAll('.cartbar').forEach(bar=>{
-    bar.style.display=(cartCount()&&!S.track)?'':'none';
+    /* an order on screen does not take the cart away: a customer can still add and check out */
+    bar.style.display=cartCount()?'':'none';
     /* closed: the bar stays, so a cart you cannot check out is visible and inert */
     const inner=bar.querySelector('.cartbar-in'); if(inner)inner.dataset.act=shut?'':'cartbtn';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
@@ -3444,7 +3445,7 @@ function renderPublic(){
       <b>${L('المطعم مسكّر حالياً','Closed right now')}</b>
       <span class="sm" style="opacity:.9">${(()=>{const nx=nextOpenText(m);return nx?L('بيفتح '+nx,'opens '+nx):''})()}</span>
     </div>`:''}
-  <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
+  <div class="cartbar" style="${cartCount()?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
       <div class="tiny" style="opacity:.75">${feeFromLabel()}${priceDual(orderTotal().total,m,S.lang)}</div></div>
