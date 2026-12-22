@@ -3921,7 +3921,7 @@ function renderCheckout(){
         </div>
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
-          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567" required></div>
+          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567" required><div class="tiny" id="fPhoneErr" role="alert" style="color:#8e2e1c;margin-top:4px;display:none"></div></div>
           ${isPickup()?'':`<div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid mod-fill" id="areaChips">
             ${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(c.area===cv||c.area===pp.en||c.area===pp.ar)?'on':''}" data-act="area" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
@@ -6691,6 +6691,18 @@ document.addEventListener('click',e=>{
   if(act==='sendform')return;
   e.preventDefault(); handleAct(act,el.dataset.val||'');
 });
+/* a wrong number says so where the person is looking, the moment they leave the field */
+document.addEventListener('blur',(e)=>{
+  const el=e.target; if(!el||el.id!=='fPhone')return;
+  const box=document.getElementById('fPhoneErr'); if(!box)return;
+  const v=String(el.value||'').trim();
+  if(!v||phoneOkFor(v)){ box.style.display='none'; box.textContent=''; el.style.borderColor=''; return }
+  box.textContent=phoneWhyMsg(); box.style.display='block'; el.style.borderColor='#c0392b';
+},true);
+document.addEventListener('input',(e)=>{
+  const el=e.target; if(!el||el.id!=='fPhone')return;
+  const box=document.getElementById('fPhoneErr'); if(box&&box.style.display==='block'){ box.style.display='none'; box.textContent=''; el.style.borderColor='' }
+},true);
 function chatScope(){
   const inSheet=document.querySelector('#sheet .chat');
   return inSheet||document.querySelector('.chat');
