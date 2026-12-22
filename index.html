@@ -3932,7 +3932,13 @@ function renderCheckout(){
         </div>
         <div style="margin-top:14px">
           <div class="field"><label for="fName">${t('name')} <span class="req">*</span></label><input id="fName" name="customer_name" value="${esc(c.name)}" autocomplete="name" required></div>
-          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label><input id="fPhone" name="customer_phone" value="${esc(c.phone)}" inputmode="tel" dir="ltr" placeholder="+971 50 123 4567" required><div class="tiny" id="fPhoneErr" role="alert" style="color:#8e2e1c;margin-top:4px;display:none"></div></div>
+          <div class="field"><label for="fPhone">${t('phone')} <span class="req">*</span></label>
+            <div class="row" style="gap:6px;align-items:stretch">
+              <select id="fCC" aria-label="${esc(L('رمز الدولة','Country code'))}" style="flex:0 0 118px;min-width:0">${ccOptions(ccNow())}</select>
+              <input id="fPhone" name="customer_phone" value="${esc(localPhone(c.phone))}" inputmode="tel" dir="ltr" placeholder="50 123 4567" required style="flex:1;min-width:0">
+            </div>
+            <div class="tiny muted" style="margin-top:4px">${L('اختار دولتك واكتب الرقم بلا رمزها — منضيف رمز الدولة لحاله','Pick your country and type the number without its code — we add the country code')}</div>
+            <div class="tiny" id="fPhoneErr" role="alert" style="color:#8e2e1c;margin-top:4px;display:none"></div></div>
           ${isPickup()?'':`<div class="field"><label for="fArea">${t('area')} <span class="req">*</span></label>${areas.length?`<div class="mod-grid mod-fill" id="areaChips">
             ${areaPairs().map(pp=>{const cv=pp.ar||pp.en||'', lb=areaLabel(pp);return `<button class="mod ${(c.area===cv||c.area===pp.en||c.area===pp.ar)?'on':''}" data-act="area" data-val="${esc(cv)}">${esc(lb)}</button>`}).join('')}</div>`:`<input id="fArea" value="${esc(c.area)}" placeholder="${L('المنطقة','Area')}" autocomplete="address-level2">`}</div>
           <div class="field"><label for="fBuilding">${L('المبنى','Building')} <span class="req">*</span></label><input id="fBuilding" name="customer_building" value="${esc(c.building||'')}" autocomplete="address-line2" placeholder="${L('مبنى، طابق، شقة','Building, floor, flat')}" required></div>
@@ -4003,6 +4009,53 @@ async function placeOrder(){
 const DIAL={AE:'971',LB:'961',SA:'966',QA:'974',KW:'965',BH:'973',OM:'968',JO:'962',EG:'20',IQ:'964',TR:'90',FR:'33',GB:'44',US:'1',CA:'1'};
 const CNAME={AE:['إماراتي','UAE'],LB:['لبناني','Lebanese'],SA:['سعودي','Saudi'],QA:['قطري','Qatari'],KW:['كويتي','Kuwaiti'],BH:['بحريني','Bahraini'],OM:['عماني','Omani'],JO:['أردني','Jordanian'],EG:['مصري','Egyptian'],IQ:['عراقي','Iraqi'],TR:['تركي','Turkish'],FR:['فرنسي','French'],GB:['بريطاني','British'],US:['أميركي','US'],CA:['كندي','Canadian']};
 function M0country(){return String((S.menu&&S.menu.country)||'').toUpperCase()}
+/* the number is only complete with its country, so the form asks for the country instead of
+   guessing one: the field takes the local digits, the selector supplies the code */
+const CC_ORDER=['LB','AE','SA','QA','KW','BH','OM','JO','EG','IQ','SY','TR','FR','GB','US','CA'];
+function ccList(){
+  const seen={}, out=[];
+  CC_ORDER.concat(Object.keys(DIAL)).forEach(k=>{ if(!DIAL[k]||seen[k])return; seen[k]=1; out.push(k) });
+  return out;
+}
+function ccOptions(sel){
+  return ccList().map(k=>{
+    const nm=CNAME[k]?(S.lang==='ar'?CNAME[k][0]:CNAME[k][1]):k;
+    return `<option value="${k}" ${k===sel?'selected':''}>${nm} +${DIAL[k]}</option>`;
+  }).join('');
+}
+function ccNow(){
+  const s=document.getElementById('fCC');
+  const v=s?String(s.value||'').toUpperCase():'';
+  if(v&&DIAL[v])return v;
+  const c=(S.checkout&&S.checkout.customer)||LS.get(keyOf('cust'),{})||{};
+  if(c.cc&&DIAL[c.cc])return c.cc;
+  const mc=M0country(); if(DIAL[mc])return mc;
+  return 'LB';
+}
+/* a stored number comes back as local digits when its code is one we know */
+function localPhone(v){
+  const raw=String(v||'').trim();
+  if(!raw)return '';
+  if(/^\s*\+|^\s*00/.test(raw))return raw;
+  const d=normPhone(raw);
+  const keys=ccList();
+  for(let i=0;i<keys.length;i++){const cc=DIAL[keys[i]]; if(cc&&d.length>cc.length+5&&d.indexOf(cc)===0)return d.slice(cc.length)}
+  return raw;
+}
+/* the one number that reaches the restaurant: the selector's code in front of local digits,
+   and a number the customer typed with its own code left exactly as typed */
+function fullPhone(v,cc){
+  const raw=String(v||'').trim();
+  if(!raw)return '';
+  const d=normPhone(raw);
+  if(!d)return '';
+  if(/^\s*\+|^\s*00/.test(raw))return '+'+d;
+  const code=DIAL[cc]||'';
+  const local=d.replace(/^0+/,'');
+  if(!code)return '+'+local;
+  if(d.length>code.length+5&&d.indexOf(code)===0)return '+'+d;
+  return '+'+code+local;
+}
 function normPhone(v){
   const AR='٠١٢٣٤٥٦٧٨٩', FA='۰۱۲۳۴۵۶۷۸۹';
   let d=String(v||'').replace(/[٠-٩]/g,c=>String(AR.indexOf(c))).replace(/[۰-۹]/g,c=>String(FA.indexOf(c)));
@@ -4028,7 +4081,8 @@ async function placeOrderInner(){
   const c=S.checkout.customer;
   /* what is in the form is the truth: a field the customer emptied is empty, not the remembered one */
   { const n=$('#fName');   if(n)c.name=n.value.trim(); }
-  { const ph=$('#fPhone'); if(ph)c.phone=ph.value.trim(); }
+  { const ph=$('#fPhone'); if(ph)c.phone=fullPhone(ph.value.trim(),ccNow()); }
+  { const cc=ccNow(); if(cc)c.cc=cc; }
   { const bd=$('#fBuilding'); if(bd)c.building=bd.value.trim(); }
   { const st=$('#fStreet');if(st)c.street=st.value.trim(); }
   { const fa=$('#fArea');  if(fa)c.area=fa.value.trim(); }
@@ -5965,12 +6019,18 @@ function handleAct(act,val){
         const old=S.cart.find(l=>cartKey(l)===S.sheet.fromLine);
         if(old){ const oi=S.cart.indexOf(old); S.cart.splice(oi,1); }
       }
-      /* a dish already in the cart is set to what the sheet shows, not added on top of it */
-      {const wantSig=modsSig(S.sheet.opts);
-       const same=S.sheet.hadQty>0&&!note&&S.cart.some(l=>l.id===it.id&&!(l.note||'')&&modsSig(l.mods)===wantSig);
-       if(same){ setDishQty(it,S.sheet.qty) } else { addToCart(it.id,S.sheet.qty,note,S.sheet.opts) }}
+      /* tapping add is always one more: a sheet opened from the menu appends to the line that is
+         already there, and a sheet opened from a cart line has just replaced that line above */
+      addToCart(it.id,S.sheet.qty,note,S.sheet.opts);
       const n=note?` (${note})`:'';
-      pushOrderConfirm(L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
+      const nowQty=qtyOfDish(it);
+      pushOrderConfirm(nowQty>S.sheet.qty
+        ? L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n+' — صار عندك '+nowQty+' بالسلّة','Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n+' — you now have '+nowQty+' in the cart')
+        : L('زدتلك '+S.sheet.qty+' × '+nameOf(it)+n,'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)+n));
+      /* the sheet covers the chat, so the count is said where the tap happened */
+      toast(nowQty>S.sheet.qty
+        ? L('زدتلك '+S.sheet.qty+' — صار عندك '+nowQty+' بالسلّة','Added '+S.sheet.qty+' — you now have '+nowQty+' in the cart')
+        : L('زدتلك '+S.sheet.qty+' × '+nameOf(it),'Added '+S.sheet.qty+' × '+(it.en||it.fr||it.ar)));
       /* the sheet stays, so it has to say it worked; and the line it shows is the cart's now,
          so a second deliberate tap sets the quantity instead of stacking another one */
       S.sheet.hadQty=qtyOfDish(it);
@@ -5985,7 +6045,7 @@ function handleAct(act,val){
       if(addBtn){
         if(!addBtn.dataset.label)addBtn.dataset.label=addBtn.innerHTML;
         addBtn.classList.add('added');
-        addBtn.innerHTML=L('أضفناها','Added')+' ✓';
+        addBtn.innerHTML=L('أضفناها','Added')+' ✓ · '+qtyOfDish(it);
         clearTimeout(S.addT);
         S.addT=setTimeout(()=>{const b2=document.querySelector('[data-act="additem"]');
           if(b2&&b2.dataset.label){b2.classList.remove('added');b2.innerHTML=b2.dataset.label}},1500);
@@ -6704,7 +6764,8 @@ document.addEventListener('blur',(e)=>{
   const el=e.target; if(!el||el.id!=='fPhone')return;
   const box=document.getElementById('fPhoneErr'); if(!box)return;
   const v=String(el.value||'').trim();
-  if(!v||phoneOkFor(v)){ box.style.display='none'; box.textContent=''; el.style.borderColor=''; return }
+  const full=fullPhone(v,ccNow());
+  if(!v||phoneOkFor(full)){ box.style.display='none'; box.textContent=''; el.style.borderColor=''; return }
   box.textContent=phoneWhyMsg(); box.style.display='block'; el.style.borderColor='#c0392b';
 },true);
 document.addEventListener('input',(e)=>{
