@@ -3154,7 +3154,19 @@ function feeAnswer(){
   return L('رسوم التوصيل '+feeText(m)+'.','Delivery is '+feeText(m)+'.');
 }
 /* the minimum order value: the restaurant's own, and an area can only raise it */
-function minOrderNow(){return areaMinFor(custAreaNow())}
+/* an area's minimum can only raise the restaurant's own, so before the area is known the
+   cheapest area minimum is the honest floor: a basket under it would be refused at checkout */
+function cheapestAreaMin(){
+  const F=S.fees||{}; let best=null;
+  Object.keys(F).forEach(k=>{const row=F[k]; const v=row?row.min:null; if(v==null)return; const n=Number(v); if(!isFinite(n)||n<=0)return; if(best==null||n<best)best=n;});
+  return best;
+}
+function minOrderNow(){
+  const a=custAreaNow(); if(a)return areaMinFor(a);
+  const g=Number((S.menu&&S.menu.delivery&&S.menu.delivery.min)||0)||0;
+  const c=cheapestAreaMin();
+  return (c!=null&&c>g)?c:g;
+}
 function minOrderShort(){ const mn=minOrderNow(), sub=cartSubtotal(); return mn>0&&sub<mn ? mn-sub : 0 }
 
 
@@ -3402,6 +3414,7 @@ function renderPublic(){
         <span class="pill ${openNow?'pill-open':'pill-closed'}"><span class="dot"></span>${openNow?t('open'):t('closed')}</span>
         <span class="pill"> ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</span>
         <span class="pill">${t('deliveryFee')} ${feeShort()}</span>
+        ${minOrderNow()>0?`<span class="pill" title="${esc(L('الحد الأدنى للطلب','Minimum order'))}">${esc(t('minOrder'))} ${priceBase(minOrderNow(),m,S.lang)}</span>`:''}
         
       </div>
     </div>
@@ -3953,7 +3966,8 @@ function renderCheckout(){
           if(!(short>0))return '';
           return `<div class="co-min short">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
         ${!isOpen(m)?`<div class="co-min short" style="margin:0 0 10px">${esc(closedMsg(m))}</div>`:''}
-        <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0||!isOpen(m))?'disabled style="opacity:.5"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0||!isOpen(m))?'disabled aria-disabled="true" style="opacity:.45;filter:saturate(.25);cursor:not-allowed"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
+        ${minOrderShort()>0?`<div class="tiny" style="margin-top:6px;color:#8e2e1c;font-weight:700">${L('الزر بيتفتح لما توصل للحد الأدنى','The button unlocks when you reach the minimum')}</div>`:''}
       </div>
     </div></div>`;
 }
