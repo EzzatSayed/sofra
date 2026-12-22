@@ -2321,8 +2321,8 @@ function answerQuestion(raw){
 const AI={
   greet(){
     S.msgs=[];S.chips=[];S.aiLast=null;S.crossTold=false;S.pendingPick=null;
-    pushBot(L(`أهلاً وسهلاً  أنا مساعد ${S.menu.name_ar}. بتحب تشوف المنيو، ولا نبلّش طلبك؟`,
-              `Hello  I'm the assistant at ${S.menu.name_en}. Would you like to see the menu, or start an order?`),
+    pushBot(isOpen(S.menu)?L(`أهلاً وسهلاً  أنا مساعد ${S.menu.name_ar}. بتحب تشوف المنيو، ولا نبلّش طلبك؟`,
+              `Hello  I'm the assistant at ${S.menu.name_en}. Would you like to see the menu, or start an order?`):closedMsg(S.menu),
       [{label:L(' تصفح المنيو',' See the menu'),act:'menu'},
        {label:L(' الأكثر طلباً',' Most ordered'),act:'popular'},
        {label:L(' وقت التوصيل',' Delivery time'),act:'info:delivery'}]);
@@ -3274,11 +3274,14 @@ function updateCartBar(){
   refreshCardQtys();
   document.querySelectorAll('.cartbar').forEach(bar=>{
     bar.style.display=(cartCount()&&!S.track)?'':'none';
+    /* closed: the bar stays, so a cart you cannot check out is visible and inert */
+    const inner=bar.querySelector('.cartbar-in'); if(inner)inner.dataset.act=shut?'':'cartbtn';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
     const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceDual(orderTotal().total,S.menu,S.lang);
     /* the whole bar is a tap target, so the wrapper also carries cartbtn: only the button is relabelled */
     const btn=[...bar.querySelectorAll('button[data-act="cartbtn"]')].pop();
-    if(btn)btn.textContent=shut?closedMsg(S.menu):(cartCount()?t('checkout'):t('browse'));
+    /* closed: a short label that fits the bar, since the note above already carries the opening time */
+    if(btn){btn.textContent=shut?L('مسكّر','Closed'):(cartCount()?t('checkout'):t('browse'));btn.disabled=shut}
   });
 }
 function setActiveCat(id){
@@ -3382,7 +3385,7 @@ function renderPublic(){
       <b>${L('المطعم مسكّر حالياً','Closed right now')}</b>
       <span class="sm" style="opacity:.9">${(()=>{const nx=nextOpenText(m);return nx?L('بيفتح '+nx,'opens '+nx):''})()}</span>
     </div>`:''}
-  <div class="cartbar" style="${(cartCount()&&!S.track&&isOpen(m))?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
+  <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
       <div class="tiny" style="opacity:.75">${priceDual(orderTotal().total,m,S.lang)}</div></div>
@@ -3689,6 +3692,7 @@ function cartFootHTML(){
   </div>`;
 }
 function openCart(){
+  if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
   sheetPush(); renderCart();
@@ -3735,6 +3739,7 @@ function cartUndo(){
 }
 function afterCartChange(){LS.set(keyOf('cart'),S.cart);updateCartBar();renderCart();recheckCoupon()}
 function openCheckout(fromCart){
+  if(!isOpen(S.menu)){toast(closedMsg(S.menu));return}
   const dropped=sanitizeCart();
   if(dropped.length)toast(L('شلنا من سلّتك: '+removedNames(dropped)+' — ما عاد متوفر','Removed from your cart: '+removedNames(dropped)+' — no longer available'));
   if(!S.cart.length){toast(t('emptyCart'));return}
