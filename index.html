@@ -5700,10 +5700,29 @@ const API={
 function paintLandingHero(){
   const el=document.querySelector('[data-lphero]'); if(!el)return;
   const b64=window.__HEROES&&window.__HEROES['abou-khalil'];
-  if(b64) el.style.backgroundImage="url('data:image/webp;base64,"+b64+"')";
+  if(b64){ el.style.backgroundImage="url('data:image/webp;base64,"+b64+"')"; el.style.backgroundSize='cover'; el.style.backgroundPosition='center'; return }
+  /* the demo restaurant's own plate, from the sprite this page already loads */
+  if(window.__SPRITE){
+    const seed=SEEDS['abou-khalil']||{}, it=(seed.items||[])[0]||{};
+    const img=seed.hero!=null?seed.hero:(it.img!=null?it.img:0);
+    el.style.backgroundImage='var(--sprite)';
+    el.style.backgroundSize='600% 700%';
+    el.style.backgroundPosition=((img%6)*20)+'% '+(Math.floor(img/6)*16.6667)+'%';
+    return;
+  }
   /* a real plate of food, never a gradient standing in for a product */
-  else el.style.backgroundImage="url('sofra-demo-poster.jpg')";
+  el.style.backgroundImage="url('sofra-demo-poster.jpg')";
   el.style.backgroundSize='cover'; el.style.backgroundPosition='center';
+}
+/* one thumbnail rule for the mock: the demo restaurant's dish photo, or the poster when the sprite is missing */
+function lpThumbStyle(img){
+  if(!window.__SPRITE)return "background-image:url('sofra-demo-poster.jpg');background-size:300% 300%;background-position:50% 50%;background-repeat:no-repeat";
+  const n=img==null?0:img;
+  return 'background-image:var(--sprite);background-size:600% 700%;background-position:'+((n%6)*20)+'% '+(Math.floor(n/6)*16.6667)+'%;background-repeat:no-repeat';
+}
+function lpDishImg(id){
+  const it=((SEEDS['abou-khalil']||{}).items||[]).find(x=>x.id===id);
+  return it&&it.img!=null?it.img:0;
 }
 function renderLanding(){
   const demo=REG.restaurants[0];
@@ -5734,7 +5753,7 @@ function renderLanding(){
       <div class="lp-hero-txt"><div class="b" style="font-size:var(--fs-4)">${L('مطعم أبو خليل','Abou Khalil')}</div>
         <div class="tiny" style="opacity:.85">${L('مشاوي ومازة · الميناء','Grills and meze')}</div></div>
       <div class="lp-hero-rows">
-        ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="background-image:url('sofra-demo-poster.jpg');background-size:300% 300%;background-position:${['0% 0%','50% 50%','100% 100%'][i]};background-repeat:no-repeat"></span>
+        ${['houmous','taouk','chawarma-chicken'].map((id,i)=>`<div class="lp-row"><span class="lp-thumb" style="${lpThumbStyle(lpDishImg(id))}"></span>
           <span class="lp-row-name">${L(['حمص بالطحينة','شيش طاووق','شاورما دجاج'][i],['Houmous','Shish taouk','Shawarma'][i])}</span>
           <span class="lp-row-price">${L(['3.50','9.00','4.00'][i],['3.50','9.00','4.00'][i])}</span></div>`).join('')}
         <div class="lp-row lp-cta-row"><span>${L('اطلب بكبسات','Order')}</span><span class="lp-plus">+</span></div>
