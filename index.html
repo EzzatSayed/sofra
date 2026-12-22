@@ -1184,7 +1184,11 @@ function payCfg(m){
   const link=(typeof p.link==='string'&&/^https:\/\//i.test(p.link.trim()))?p.link.trim():'';
   const prov=(S.provider&&typeof S.provider==='object')?S.provider:{};
   /* an online method the restaurant cannot complete must never appear to a customer */
-  return {cash:p.cash!==false, card_delivery:p.card_delivery!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card&&!!prov.tap, apple:!!p.apple&&!!prov.tap, tap:!!prov.tap, tapMode:prov.tapMode||null};
+  const live=!!prov.tap&&prov.tapMode==='live';
+  const vc=!!prov.card, va=!!prov.apple;
+  /* the customer sees a method only when the restaurant switched it on, the keys are live, and the
+     provider captured a charge on that method */
+  return {cash:p.cash!==false, card_delivery:p.card_delivery!==false, link:link, label:((p.linkLabel||'')+'').trim(), whish:normWhish(p.whish), card:!!p.card&&live&&vc, apple:!!p.apple&&live&&va, tap:!!prov.tap, live:live, tapMode:prov.tapMode||null, wantcard:!!p.card, wantapple:!!p.apple, vcard:vc, vapple:va, test:prov.test||''};
 }
 function payMethods(m){
   const c=payCfg(m), list=[];
@@ -1222,7 +1226,7 @@ function payMethods(m){
     ar:'Apple Pay',fr:'Apple Pay',sub_ar:'الدفع بلمسة',sub_fr:'Paiement en un geste'});
   return list;
 }
-function payReady(m){const c=payCfg(m);return !!(c.cash||c.card_delivery||c.link||c.whish)}
+function payReady(m){const c=payCfg(m);return !!(c.cash||c.card_delivery||c.link||c.whish||c.card||c.apple)}
 function payName(id,m){
   const c=payCfg(m||S.menu);
   if(id==='link')return c.label||L('دفع أونلاين','Pay online');
@@ -1244,7 +1248,9 @@ function payLine(o,m){
     const nm=id==='cash'?L('كاش عند الاستلام','Cash on pickup'):L('بطاقة عند الاستلام','Card on pickup');
     return nm+' · '+payStatusTxt(o);
   }
-  return payName(id,m)+' · '+payStatusTxt(o);
+  const prov=String((o&&o.pay_provider)||'');
+  const ref=String((o&&o.pay_id)||'');
+  return payName(id,m)+' · '+payStatusTxt(o)+(prov?(' · '+prov):'')+(ref?(' · '+ref.slice(0,18)):'');
 }
 function edPrice(v,m){
   const code=(m&&m.currency&&m.currency.code)||'USD';
@@ -4105,6 +4111,8 @@ async function placeOrderInner(){
     renderPublic(); return;
   }
   S.lastOrder=order; trackOrder(order);
+  /* the order exists before the money moves, so a failed payment leaves a real order to cancel */
+  if(order.pay==='card'||order.pay==='apple'){ startPayment(order); }
   S.msgs.push({order});
   S.chips=[{label:L(' رجوع للمنيو',' Back to the menu'),act:'menu'}];
   toast(L('تم إرسال طلبك ','Order sent '));
@@ -4136,6 +4144,19 @@ function toast(msg){
   S.toastT=setTimeout(()=>{el.innerHTML='';document.body.classList.remove('toast-on')},2600);
 }
 
+/* card and Apple Pay: the customer finishes on the restaurant's own hosted page */
+function startPayment(order){
+  toast(L('عم نفتح صفحة الدفع…','Opening the payment page…'));
+  api('/payments/start',{method:'POST',auth:false,body:{id:order.id,tok:order.tok}}).then(function(r){
+    const d=r.data||{};
+    if(r.ok&&d.url){ location.href=d.url; return }
+    const why=String(d.error||'');
+    if(why==='testmode')toast(L('الدفع الإلكتروني مو مفعّل — المطعم على مفاتيح تجريبية','Online payment is off — the restaurant is on test keys'));
+    else if(why==='noprovider')toast(L('المطعم ما ربط بوابة دفع بعد','The restaurant has not connected a payment provider yet'));
+    else if(why==='provider')toast(L('البوابة ما قبلت الطلب — جرّب كاش أو بطاقة عند التسليم','The provider refused — choose cash or card on delivery'));
+    else toast(L('ما قدرنا نبدأ الدفع — جرّب كاش أو بطاقة عند التسليم','Could not start the payment — choose cash or card on delivery'));
+  });
+}
 /* ---------- customer order tracking (no account, status token in the link) ---------- */
 const ST={new:'received',preparing:'preparing',ready:'ready',onway:'onway',delivered:'delivered'};
 const ST_LABEL={ar:{received:'تم استلام الطلب',new:'طلب جديد',preparing:'قيد التحضير',ready:'جاهز',onway:'بالطريق إليك',delivered:'تم التسليم',canceled:'ملغى'},
@@ -5644,6 +5665,18 @@ function viewSettings(){
     <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
       <span class="sm ${payCfg(m).tap?'b':''}">${payCfg(m).tap?L('مفاتيح محفوظة · '+(payCfg(m).tapMode||'test'),'Keys stored · '+(payCfg(m).tapMode||'test')):L('ما في مفاتيح بعد','No keys yet')}</span>
     </div>
+    <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+      ${[['card',L('بطاقة','Card'),payCfg(m).wantcard,payCfg(m).vcard],['apple','Apple Pay',payCfg(m).wantapple,payCfg(m).vapple]].map(([id,nm,want,ver])=>`<div class="row-between" style="padding:6px 0">
+        <div class="col" style="gap:2px"><div class="b">${esc(nm)}</div>
+          <div class="tiny muted">${ver?L('متحقّقة من البوابة','Verified by the provider'):(want?L('مفعّلة بس مو متحقّقة — ما بتظهر للزبون','On, but not verified — hidden from the customer'):L('مسكّرة','Off'))}</div></div>
+        <div class="row" style="gap:6px">
+          <button class="sw ${want?'on':''}" data-act="togglepay${id}" aria-label="${esc(nm)}"></button>
+          ${payCfg(m).live?`<button class="btn btn-ghost btn-sm" data-act="verifypay" data-val="${id}">${L('تحقّق','Verify')}</button>`:''}
+        </div></div>`).join('')}
+      <div class="tiny muted" style="margin-top:6px">${payCfg(m).live?L('التحقّق بيسحب ١ '+((m.currency&&m.currency.code)||'')+' من بطاقتك انت على حساب المطعم، وبترجّعها من لوحة Tap. لحد ما ينجح، الطريقة ما بتظهر للزبون.','Verification charges 1 '+((m.currency&&m.currency.code)||'')+' to your own card on the restaurant account; refund it from the Tap dashboard. Until it succeeds the method stays hidden from the customer.'):L('مفاتيح تجريبية: استخدم الفحص التجريبي — بلا فلوس وبلا زبون.','Test keys: use the test checkout — no money, no customer.')}</div>
+      ${payCfg(m).live?'':`<button class="btn btn-ghost btn-sm" style="margin-top:8px" data-act="sandboxtap">${L('فحص تجريبي بمفاتيح تجريبية','Test checkout on test keys')}</button>`}
+      ${payCfg(m).test?`<div class="tiny muted" style="margin-top:6px">${L('آخر فحص تجريبي: ','Last test checkout: ')}${esc(payCfg(m).test)}</div>`:''}
+    </div>
     <div class="field-2" style="margin-top:10px">
       <div class="field"><label for="tapMode">${L('الوضع','Mode')}</label><select id="tapMode"><option value="test" ${payCfg(m).tapMode!=='live'?'selected':''}>${L('تجريبي','Test')}</option><option value="live" ${payCfg(m).tapMode==='live'?'selected':''}>${L('حيّ','Live')}</option></select></div>
       <div class="field"><label for="tapKey">${L('مفتاح عام (pk_)','Public key (pk_)')}</label><input id="tapKey" dir="ltr" placeholder="pk_test_…" autocomplete="off"></div>
@@ -5653,7 +5686,7 @@ function viewSettings(){
       <button class="btn btn-primary btn-sm" data-act="savetap">${t('save')}</button>
       <button class="btn btn-ghost btn-sm" data-act="testtap">${L('جرّب الاتصال','Test connection')}</button>
     </div>
-    <div class="tiny muted" style="margin-top:8px">${L('ما في بوابة مربوطة بعد: الحفظ والتجربة بس، ولا مبلغ بينسحب.','No gateway is wired yet: save and test only, nothing is charged.')}</div>
+    <div class="tiny muted" style="margin-top:8px">${payCfg(m).live?L('مفاتيح حيّة: الفلوس بتروح لحساب المطعم، والطريقة بتظهر للزبون بس بعد ما تتحقّق.','Live keys: the money goes to the restaurant account, and a method appears to the customer only after it is verified.'):L('مفاتيح تجريبية: بتثبت إن الاتصال زابط بس. البطاقة و Apple Pay ما بيظهروا للزبون لحد ما تحط مفاتيح حيّة.','Test keys prove the connection only. Card and Apple Pay stay hidden from the customer until you switch to live keys.')}</div>
   </div>
   <div class="card">
     <div class="card-head"><h2>${L('الدفع','Payment')}</h2></div>
@@ -6339,6 +6372,39 @@ function handleAct(act,val){
       });
       return;
     }
+    case 'verifypay': {
+      const _v=document.querySelector('[data-act="verifypay"][data-val="'+val+'"]'); if(_v)setBusy(_v,true);
+      api('/payprovider/verify',{method:'POST',body:{method:val}}).then(function(r){
+        if(_v)setBusy(_v,false);
+        const d=r.data||{};
+        if(r.ok&&d.url){ window.open(d.url,'_blank'); toast(L('انفتحت صفحة الدفع — كمّلها ليتأكد التحقّق','Payment page opened — finish it to verify')); }
+        else if(d.error==='nokey')toast(L('ما في مفاتيح محفوظة','No keys stored yet'));
+        else if(d.error==='testkey')toast(L('التحقّق بدّه مفاتيح حيّة','Verification needs live keys'));
+        else toast(L('ما زبط — جرّب من جديد','That did not work — try again'));
+      });
+      return;
+    }
+    case 'sandboxtap': {
+      const _s=document.querySelector('[data-act="sandboxtap"]'); if(_s)setBusy(_s,true);
+      api('/payprovider/verify',{method:'POST',body:{method:'card',sandbox:true}}).then(function(r){
+        if(_s)setBusy(_s,false);
+        const d=r.data||{};
+        if(r.ok&&d.url){ window.open(d.url,'_blank'); toast(L('فحص تجريبي — بلا فلوس','Test checkout — no money')); }
+        else if(d.error==='livekey')toast(L('الفحص التجريبي بمفاتيح تجريبية بس','The test checkout runs on test keys only'));
+        else toast(L('ما زبط — جرّب من جديد','That did not work — try again'));
+      });
+      return;
+    }
+    case 'togglepaycard': {
+      const cur=!!(S.menu&&S.menu.pay&&S.menu.pay.card);
+      API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{card:!cur})}).then(ok=>{if(ok)renderAdmin()});
+      return;
+    }
+    case 'togglepayapple': {
+      const cur=!!(S.menu&&S.menu.pay&&S.menu.pay.apple);
+      API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{apple:!cur})}).then(ok=>{if(ok)renderAdmin()});
+      return;
+    }
     case 'togglecarddel': {
       const cur=payCfg(S.menu).card_delivery;
       API.saveMenu(m=>{m.pay=Object.assign({},m.pay||{},{card_delivery:!cur})}).then(ok=>{if(ok)renderAdmin()});
@@ -6691,7 +6757,14 @@ async function boot(){
   if(q.get('reset')){ S.view='reset'; S.resetTok=String(q.get('reset')||''); renderReset(); return }
   /* the dashboard is the site's, not a restaurant's: the account decides which restaurant
      opens, and the address never names one */
-  if(q.get('v')==='admin'){ S.view='admin'; await bootAdmin(); return }
+  if(q.get('v')==='admin'){ S.view='admin'; await bootAdmin();
+    /* the flag is set by the provider's signed callback, so the page reads it again on the way back */
+    const pv=q.get('payverify');
+    if(pv){
+      toast(pv==='sandbox'?L('رجعت من الفحص التجريبي — النتيجة بتوصل من البوابة','Back from the test checkout — the result arrives from the provider'):L('رجعت من التحقّق — الحالة بتتحدّث بعد لحظات','Back from verification — the state updates in a moment'));
+      setTimeout(function(){ refreshMenu().then(function(){ renderAdmin() }).catch(function(){}) }, 4000);
+    }
+    return }
   S.slug=q.get('r')||'';
   let entry=REG.restaurants.find(r=>r.slug===S.slug);
   if(!entry && S.slug){
