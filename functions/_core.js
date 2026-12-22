@@ -14,6 +14,22 @@ async function ensureThrottle(db){
   await db.prepare('CREATE TABLE IF NOT EXISTS auth_throttle(k TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_ts INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, strikes INTEGER NOT NULL DEFAULT 0)').run();
   THROTTLE_READY = true;
 }
+/* an order carries how it was paid: which provider, which account, which payment. Same pattern:
+   the columns are added once per cold start and an older database keeps working */
+let PAYCOLS_READY = false;
+async function ensurePayCols(db){
+  if (PAYCOLS_READY) return;
+  for (const c of ['pay_provider TEXT', 'pay_ref TEXT', 'pay_id TEXT']){
+    try { await db.prepare('ALTER TABLE orders ADD COLUMN ' + c).run(); } catch(e){}
+  }
+  /* a saved key is not proof the account can take a card or Apple Pay: each method carries its own
+     flag, and only a captured charge on that method, on live keys, sets it */
+  try { await db.prepare("CREATE TABLE IF NOT EXISTS pay_providers(rest TEXT, provider TEXT, mode TEXT, key_id TEXT, nonce TEXT, cipher TEXT, at INTEGER, PRIMARY KEY(rest,provider))").run(); } catch(e){}
+  for (const c of ['card_ok INTEGER NOT NULL DEFAULT 0', 'apple_ok INTEGER NOT NULL DEFAULT 0', 'test_status TEXT', 'test_at INTEGER']){
+    try { await db.prepare('ALTER TABLE pay_providers ADD COLUMN ' + c).run(); } catch(e){}
+  }
+  PAYCOLS_READY = true;
+}
 /* an order says whether it is a delivery or a pickup. The column is added once per cold start;
    an older database answers with an error and keeps working */
 let FULFIL_READY = false;
@@ -731,9 +747,12 @@ async function handle(req, env){
       delete menu.coupons;
       if (promo) menu.promo = promo;
     }
-    let tapReady = false, tapMode = null;
+    let tapReady = false, tapMode = null, cardOk = false, appleOk = false, testSt = '';
+    try{ await ensurePayCols(db); }catch(e){}
     try{ const pr = await db.prepare("SELECT mode,key_id,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
       tapReady = !!(pr && pr.key_id && pr.cipher); tapMode = pr ? (pr.mode||'test') : null; }catch(e){}
+    try{ const pf = await db.prepare("SELECT card_ok,apple_ok,test_status FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first();
+      cardOk = !!(pf && pf.card_ok); appleOk = !!(pf && pf.apple_ok); testSt = pf ? String(pf.test_status||'') : ''; }catch(e){}
     let fees = {}, hours = [];
     try{ const fr = await db.prepare('SELECT area,fee,min FROM delivery_fees WHERE rest=?').bind(rest).all();
       /* -1 is the stored "use the global number": the columns are NOT NULL, so an empty box on the
@@ -741,14 +760,16 @@ async function handle(req, env){
       (fr.results||[]).forEach(x=>{ fees[x.area]={fee:(x.fee==null||Number(x.fee)<0?null:Number(x.fee)),min:(x.min==null||Number(x.min)<0?null:Number(x.min))} }); }catch(e){}
     try{ const hr = await db.prepare('SELECT dow,open,close,closed FROM hours WHERE rest=? ORDER BY dow').bind(rest).all();
       hours = hr.results||[]; }catch(e){}
-    return J({menu, at: r.at, money, fees, hours, provider:{tap:tapReady, tapMode}}, 200, req);
+    return J({menu, at: r.at, money, fees, hours, provider:{tap:tapReady, tapMode, card:cardOk, apple:appleOk, test:testSt}}, 200, req);
   }
   if (p === '/payprovider' && (m === 'PUT' || m === 'GET' || m === 'POST')){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    await ensurePayCols(db);
     if (m === 'GET'){
-      const r = await db.prepare("SELECT mode,key_id,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
-      return J({provider:'tap', mode:r?(r.mode||'test'):'test', keyId:r?(r.key_id||''):'', hasKey:!!(r&&r.key_id), hasSecret:!!(r&&r.cipher), sealed:true}, 200, req);
+      const r = await db.prepare("SELECT mode,key_id,cipher,card_ok,apple_ok,test_status FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+      return J({provider:'tap', mode:r?(r.mode||'test'):'test', keyId:r?(r.key_id||''):'', hasKey:!!(r&&r.key_id), hasSecret:!!(r&&r.cipher), sealed:true,
+                card:!!(r&&r.card_ok), apple:!!(r&&r.apple_ok), testStatus:r?String(r.test_status||''):''}, 200, req);
     }
     const b = await req.json().catch(()=>null) || {};
     if (m === 'PUT'){
@@ -759,9 +780,10 @@ async function handle(req, env){
       const sealed = await sealSecret(env, secret);
       /* no encryption key on the Worker means nothing is stored: never plaintext */
       if (!sealed) return J({error:'nokey'}, 503, req);
-      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,nonce,cipher,at) VALUES(?, 'tap', ?, ?, ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, nonce=excluded.nonce, cipher=excluded.cipher, at=excluded.at")
+      await db.prepare("INSERT INTO pay_providers(rest,provider,mode,key_id,nonce,cipher,at) VALUES(?, 'tap', ?, ?, ?, ?, ?) ON CONFLICT(rest,provider) DO UPDATE SET mode=excluded.mode, key_id=excluded.key_id, nonce=excluded.nonce, cipher=excluded.cipher, at=excluded.at, card_ok=0, apple_ok=0, test_status=NULL")
         .bind(s.rest, mode, keyId, sealed.nonce, sealed.cipher, Date.now()).run();
-      return J({ok:true, provider:'tap', mode, hasKey:true, sealed:true}, 200, req);
+      /* new keys have proved nothing yet: both methods go back to hidden until a charge comes back */
+      return J({ok:true, provider:'tap', mode, hasKey:true, sealed:true, card:false, apple:false}, 200, req);
     }
     const r = await db.prepare("SELECT mode,key_id,nonce,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
     if (!r || !r.key_id || !r.cipher) return J({ok:false, why:'nokey'}, 200, req);
@@ -935,14 +957,15 @@ async function handle(req, env){
   if (p === '/orders' && m === 'GET'){
     const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
     let rows;
-    try { rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
-    catch(e){ rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
+    try { rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil,pay_provider,pay_ref,pay_id FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
+    catch(e){ rows = await db.prepare('SELECT id,no,day,at,status,tok,name,phone,area,addr,notes,lines,total,cur,pay,paid,paid_by,paid_at,cancel_reason,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,pay_provider,pay_ref,pay_id FROM orders WHERE rest=? ORDER BY at DESC LIMIT 200').bind(s.rest).all(); }
     return J({orders:(rows.results||[]).map(o=>{ const u=unpackLines(o.lines); return {...o, lines:u.lines, snap:u.snap} })}, 200, req);
   }
   if (p === '/orders' && m === 'POST'){
     const b = await req.json().catch(()=>null);
     if (!b || !b.rest || !Array.isArray(b.lines) || !b.lines.length) return J({error:'bad'}, 400, req);
     try { await ensureFulfil(db); } catch(e){}
+    try { await ensurePayCols(db); } catch(e){}
     const pickup = String(b.fulfil||'') === 'pickup';
     const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(b.rest).first();
     if (!mr) return J({error:'nomenu'}, 409, req);
@@ -973,10 +996,21 @@ async function handle(req, env){
     const linkUrl = (typeof pc.link === 'string' && /^https:\/\//i.test(pc.link.trim())) ? pc.link.trim() : '';
     const whishNum = (typeof pc.whish === 'string' && /^\+961\d{7}$/.test(pc.whish.trim())) ? pc.whish.trim() : '';
     const wantPay = String(b.pay || 'cash');
+    /* an online method exists only after the restaurant's own account captured a charge on it: the
+       server refuses it too, so a page left open before a key changed cannot create an order the
+       restaurant cannot collect */
+    let onlineCard = false, onlineApple = false;
+    try{
+      await ensurePayCols(db);
+      const op = await db.prepare("SELECT mode,card_ok,apple_ok FROM pay_providers WHERE rest=? AND provider='tap'").bind(b.rest).first();
+      if (op && (op.mode||'test') === 'live'){ onlineCard = !!op.card_ok; onlineApple = !!op.apple_ok; }
+    }catch(e){}
     const pay = (wantPay === 'cash' && pc.cash !== false) ? 'cash'
               : (wantPay === 'card_delivery' && pc.card_delivery !== false) ? 'card_delivery'
               : (wantPay === 'link' && linkUrl) ? 'link'
-              : (wantPay === 'whish' && whishNum) ? 'whish' : '';
+              : (wantPay === 'whish' && whishNum) ? 'whish'
+              : (wantPay === 'card' && onlineCard && pc.card) ? 'card'
+              : (wantPay === 'apple' && onlineApple && pc.apple) ? 'apple' : '';
     if (!pay) return J({error:'pay'}, 409, req);
     (menu.items||[]).forEach(i=>{ byId[i.id]=i });
     const lines = []; let sub = 0;
@@ -1137,8 +1171,8 @@ async function handle(req, env){
     const tok = u.searchParams.get('tok') || '';
     if (!tok) return J({error:'auth'}, 401, req);
     let r;
-    try { r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
-    catch(e){ r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
+    try { r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,fulfil,pay_provider,pay_ref,pay_id FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
+    catch(e){ r = await db.prepare('SELECT id,rest,no,day,at,status,total,cur,pay,paid,lines,coupon,discount,when_at,when_asap,pay_method,pay_status,pay_amount,pay_currency,fee,pay_provider,pay_ref,pay_id FROM orders WHERE id=? AND tok=?').bind(om[1], tok).first(); }
     if (!r) return J({error:'auth'}, 401, req);
     /* the customer sees what they ordered; never the phone, the address or the note */
     { const u=unpackLines(r.lines); r.lines=u.lines; r.snap=u.snap }
@@ -1149,6 +1183,178 @@ async function handle(req, env){
     const sub = Math.round((r.lines||[]).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)*100)/100;
     r.sub = sub; r.fee = Number(r.fee)||0; r.discount = Number(r.discount)||0;
     return J({order:r}, 200, req);
+  }
+  /* ---- an owner proves a payment method before a customer can pick it ----
+     card and Apple Pay stay hidden until a charge on that method came back captured on the
+     restaurant's own account. A verification charge is one unit of the restaurant's currency, paid
+     by the owner with their own card and refundable from the provider's dashboard. The sandbox run
+     is the same call on test credentials: it never sets a flag, never touches an order, and never
+     reaches a customer. */
+  if (p === '/payprovider/verify' && m === 'POST'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    await ensurePayCols(db);
+    const b = await req.json().catch(()=>null) || {};
+    const sandbox = !!b.sandbox;
+    const method = (String(b.method||'') === 'apple') ? 'apple' : 'card';
+    const prov = await db.prepare("SELECT mode,key_id,nonce,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(s.rest).first();
+    if (!prov || !prov.key_id || !prov.cipher) return J({error:'nokey'}, 409, req);
+    const live = (prov.mode||'test') === 'live';
+    /* test credentials prove the wiring, live credentials prove the account: never mixed */
+    if (sandbox && live) return J({error:'livekey'}, 409, req);
+    if (!sandbox && !live) return J({error:'testkey'}, 409, req);
+    const secret = await openSecret(env, prov.nonce, prov.cipher);
+    if (!secret) return J({error:'unseal'}, 503, req);
+    let cur = '';
+    try{ const mr = await db.prepare('SELECT json FROM menus WHERE rest=?').bind(s.rest).first();
+      const mj = mr ? JSON.parse(mr.json) : {}; cur = String((mj.currency && mj.currency.code) || '').toUpperCase(); }catch(e){}
+    if (!cur) return J({error:'currency'}, 409, req);
+    const origin = new URL(req.url).origin;
+    const payload = {
+      amount: 1,
+      currency: cur,
+      customer_initiated: true,
+      threeDSecure: true,
+      save_card: false,
+      description: sandbox ? 'Sofra test checkout' : ('Sofra verification - ' + method),
+      reference: {order: sandbox ? 'test' : 'verify'},
+      metadata: {rest: String(s.rest), verify: sandbox ? 'sandbox' : method},
+      source: {id: 'src_all'},
+      redirect: {url: origin + '/?v=admin&payverify=' + (sandbox ? 'sandbox' : method)},
+      post: {url: origin + '/api/payments/webhook/tap?rest=' + encodeURIComponent(s.rest)}
+    };
+    const base = (env && env.TAP_BASE) ? String(env.TAP_BASE) : (live ? 'https://api.tap.company' : 'https://api-sandbox.tap.company');
+    let resp = null, txt = '';
+    try {
+      resp = await fetch(base + '/v2/charges/', {method:'POST', headers:{authorization:'Bearer '+secret, 'content-type':'application/json', accept:'application/json', lang_code:'ar'}, body: JSON.stringify(payload)});
+      txt = await resp.text();
+    } catch(e){ return J({error:'network'}, 502, req); }
+    let chg = {}; try { chg = JSON.parse(txt) } catch(e){}
+    const redirect = chg && chg.transaction && chg.transaction.url;
+    if (!(resp.status >= 200 && resp.status < 300) || !chg.id || !redirect){
+      return J({error:'provider', status: resp.status, sample: String(txt).slice(0,240)}, 200, req);
+    }
+    return J({ok:true, url:String(redirect), id:String(chg.id), amount:1, currency:cur, sandbox:sandbox, method:method}, 200, req);
+  }
+  /* ---- a customer pays online: the restaurant's own account takes the money, never Sofra ---- */
+  if (p === '/payments/start' && m === 'POST'){
+    const b = await req.json().catch(()=>null) || {};
+    const id = String(b.id||''), tok = String(b.tok||'');
+    if (!id || !tok) return J({error:'bad'}, 400, req);
+    await ensurePayCols(db);
+    const o = await db.prepare('SELECT id,rest,no,status,total,cur,pay,pay_method,paid,pay_status FROM orders WHERE id=? AND tok=?').bind(id, tok).first().catch(()=>null);
+    if (!o) return J({error:'auth'}, 401, req);
+    if (o.paid) return J({error:'paid'}, 409, req);
+    if (o.status === 'canceled') return J({error:'canceled'}, 409, req);
+    const prov = await db.prepare("SELECT mode,key_id,nonce,cipher,card_ok,apple_ok FROM pay_providers WHERE rest=? AND provider='tap'").bind(o.rest).first().catch(()=>null);
+    if (!prov || !prov.cipher || !prov.key_id) return J({error:'noprovider'}, 409, req);
+    /* a test key never takes a customer's money, so it never starts a charge either */
+    if ((prov.mode||'test') !== 'live') return J({error:'testmode'}, 409, req);
+    const method = String(o.pay_method || o.pay || '');
+    if (method !== 'card' && method !== 'apple') return J({error:'method'}, 409, req);
+    /* a method the provider has not proved stays off, whatever the page had cached */
+    if (!(method === 'apple' ? prov.apple_ok : prov.card_ok)) return J({error:'unverified'}, 409, req);
+    const secret = await openSecret(env, prov.nonce, prov.cipher);
+    if (!secret) return J({error:'unseal'}, 503, req);
+    /* charge in the order's own currency, at that currency's decimals, and only if the account can take it */
+    const cur = String(o.cur||'').toUpperCase();
+    if (!cur) return J({error:'currency'}, 409, req);
+    const dp = CURDP[cur] != null ? CURDP[cur] : 2;
+    const amount = Math.round(Number(o.total||0) * Math.pow(10,dp)) / Math.pow(10,dp);
+    const origin = new URL(req.url).origin;
+    const payload = {
+      amount: amount,
+      currency: cur,
+      customer_initiated: true,
+      threeDSecure: true,
+      save_card: false,
+      description: 'Sofra order #' + String(o.no||''),
+      reference: {order: String(o.id)},
+      metadata: {rest: String(o.rest), order: String(o.id)},
+      /* the hosted page shows what the restaurant's own account has enabled, Apple Pay included */
+      source: {id: 'src_all'},
+      redirect: {url: origin + '/?r=' + encodeURIComponent(o.rest) + '&o=' + encodeURIComponent(o.id) + '&t=' + encodeURIComponent(tok) + '&pay=return'},
+      post: {url: origin + '/api/payments/webhook/tap?rest=' + encodeURIComponent(o.rest)}
+    };
+    const base = (env && env.TAP_BASE) ? String(env.TAP_BASE) : 'https://api.tap.company';
+    let resp = null, txt = '';
+    try {
+      resp = await fetch(base + '/v2/charges/', {method:'POST', headers:{authorization:'Bearer '+secret, 'content-type':'application/json', accept:'application/json', lang_code:'ar'}, body: JSON.stringify(payload)});
+      txt = await resp.text();
+    } catch(e){ return J({error:'network'}, 502, req); }
+    let chg = {}; try { chg = JSON.parse(txt) } catch(e){}
+    const redirect = chg && chg.transaction && chg.transaction.url;
+    if (!(resp.status >= 200 && resp.status < 300) || !chg.id || !redirect){
+      return J({error:'provider', status: resp.status, sample: String(txt).slice(0,240)}, 200, req);
+    }
+    /* the account reference is Tap's merchant id when it answers with one, else its gateway reference */
+    const accountRef = String((chg.merchant && chg.merchant.id) || (chg.reference && chg.reference.gateway) || '');
+    await db.prepare("UPDATE orders SET pay_provider='tap', pay_ref=?, pay_id=?, pay_method=?, pay_status='pending', pay_amount=?, pay_currency=? WHERE id=? AND tok=?")
+      .bind(accountRef, String(chg.id), method, amount, cur, o.id, tok).run();
+    return J({ok:true, url:String(redirect), id:String(chg.id), amount:amount, currency:cur}, 200, req);
+  }
+  /* ---- the provider tells us the money arrived. Signed, idempotent, and it never trusts the caller ---- */
+  if (p === '/payments/webhook/tap' && m === 'POST'){
+    const rest = String(new URL(req.url).searchParams.get('rest') || '');
+    const raw = await req.text();
+    const got = String(req.headers.get('hashstring') || '');
+    if (!rest || !got) return J({error:'unsigned'}, 401, req);
+    let body = {}; try { body = JSON.parse(raw) } catch(e){ return J({error:'json'}, 400, req); }
+    await ensurePayCols(db);
+    const prov = await db.prepare("SELECT mode,key_id,nonce,cipher FROM pay_providers WHERE rest=? AND provider='tap'").bind(rest).first().catch(()=>null);
+    if (!prov || !prov.cipher) return J({error:'noprovider'}, 401, req);
+    const secret = await openSecret(env, prov.nonce, prov.cipher);
+    if (!secret) return J({error:'unseal'}, 503, req);
+    const chgId = String(body.id||'');
+    const cur = String(body.currency||'').toUpperCase();
+    const dp = CURDP[cur] != null ? CURDP[cur] : 2;
+    const gwRef = String((body.reference && body.reference.gateway) || '');
+    const payRef = String((body.reference && body.reference.payment) || '');
+    const status = String(body.status||'');
+    const created = String((body.transaction && body.transaction.created) || '');
+    const hkey = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+    const sign = async v => bufToHex(await crypto.subtle.sign('HMAC', hkey, new TextEncoder().encode(v)));
+    /* Tap hashes the amount as it sends it; the same charge can arrive with 38 or 38.00, so both forms are checked */
+    const forms = [String(body.amount == null ? '' : body.amount), (Number(body.amount)||0).toFixed(dp)];
+    let valid = false;
+    for (const amt of forms){
+      const candidate = await sign('x_id'+chgId+'x_amount'+amt+'x_currency'+cur+'x_gateway_reference'+gwRef+'x_payment_reference'+payRef+'x_status'+status+'x_created'+created);
+      if (candidate.length === got.length && candidate === got) { valid = true; break; }
+    }
+    if (!valid) return J({error:'signature'}, 401, req);
+    /* a verification or sandbox charge is not an order: it only decides whether a method may be offered */
+    const meta = (body.metadata && typeof body.metadata === 'object') ? body.metadata : {};
+    if (meta.verify){
+      const st = String(body.status||'').toUpperCase();
+      const viaApple = /apple/i.test(String((body.source && (body.source.payment_type || body.source.id)) || ''));
+      if (meta.verify === 'sandbox'){
+        await db.prepare("UPDATE pay_providers SET test_status=?, test_at=? WHERE rest=? AND provider='tap'").bind(st ? st.toLowerCase() : 'unknown', Date.now(), rest).run();
+        return J({ok:true, sandbox:true, status:st}, 200, req);
+      }
+      /* only a captured charge on live keys turns a method on, and only for the method that paid */
+      if (st !== 'CAPTURED') return J({ok:false, why:'notcaptured', status:st}, 200, req);
+      if ((prov.mode||'test') !== 'live') return J({ok:false, why:'testkey'}, 200, req);
+      await db.prepare("UPDATE pay_providers SET " + (viaApple ? 'apple_ok' : 'card_ok') + "=1 WHERE rest=? AND provider='tap'").bind(rest).run();
+      return J({ok:true, verified: viaApple ? 'apple' : 'card', status:st}, 200, req);
+    }
+    const orderId = String((body.metadata && body.metadata.order) || '');
+    const row = await db.prepare('SELECT id,rest,total,cur,paid,pay_status,pay_id FROM orders WHERE id=? AND rest=?').bind(orderId, rest).first().catch(()=>null);
+    if (!row) return J({error:'order'}, 404, req);
+    /* the same call twice changes nothing, and a settled order is never rewritten by another charge */
+    if (row.paid) return J({ok:true, paid:true, dup:true}, 200, req);
+    const paidNow = (status === 'CAPTURED');
+    /* what arrived has to be what the order costs: a signed call for another amount is recorded, never settled */
+    const sameMoney = (String(row.cur||'').toUpperCase() === cur) && (Number(Number(body.amount).toFixed(dp)) === Number(Number(row.total||0).toFixed(dp)));
+    const payMethod = /apple/i.test(String((body.source && (body.source.payment_type || body.source.id)) || '')) ? 'apple' : 'card';
+    if (paidNow && !sameMoney){
+      await db.prepare("UPDATE orders SET pay_provider='tap', pay_id=?, pay_status='mismatch', pay_amount=?, pay_currency=? WHERE id=?")
+        .bind(chgId, Number(body.amount)||0, cur, row.id).run();
+      return J({ok:false, why:'amount', order:String(row.id)}, 200, req);
+    }
+    await db.prepare("UPDATE orders SET pay_provider='tap', pay_id=?, pay_ref=?, pay_method=?, pay_status=?, pay_amount=?, pay_currency=?, paid=?, paid_at=?, paid_by=? WHERE id=?")
+      .bind(chgId, gwRef, payMethod, paidNow ? 'paid' : (status === 'AUTHORIZED' ? 'authorized' : (status === 'DECLINED' || status === 'FAILED' || status === 'CANCELLED' ? 'failed' : 'pending')),
+            Number(body.amount)||0, cur, paidNow ? 1 : 0, paidNow ? Date.now() : null, paidNow ? 'tap' : null, row.id).run();
+    return J({ok:true, paid:paidNow, order:String(row.id), status:status}, 200, req);
   }
   return J({error:'notfound'}, 404, req);
 }
