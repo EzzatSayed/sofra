@@ -171,6 +171,17 @@ a{color:inherit;text-decoration:none}
 .hero h1{font-size:30px;letter-spacing:-.02em}
 .hero .tag{margin-top:6px;font-size:var(--fs-4);opacity:.9;max-width:38ch;font-weight:600}
 .hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+/* a cover photo can carry the restaurant's wordmark baked into it. At phone width that wordmark
+   competes with the restaurant's own name, so it becomes a texture: blurred, dimmed and under a
+   heavier veil, and the name is the only headline on the band. */
+@media (max-width:700px){
+  .hero-img{filter:blur(7px) brightness(.55) saturate(.85);transform:scale(1.1)}
+  .hero-veil{background:linear-gradient(180deg,rgba(20,14,10,.58) 0%,rgba(20,14,10,.74) 50%,rgba(20,14,10,.93) 100%)}
+  .hero-in{padding:26px 0 22px}
+  .hero h1{font-size:26px;line-height:1.16;text-shadow:0 1px 14px rgba(0,0,0,.5)}
+  .hero .tag{margin-top:4px;font-size:var(--fs-3)}
+  .hero-meta{margin-top:12px;gap:6px}
+}
 .pill{
   display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--r-pill);
   font-size:var(--fs-2);font-weight:700;background:rgba(255,255,255,.14);
