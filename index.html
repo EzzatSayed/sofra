@@ -3434,7 +3434,7 @@ function renderPublic(){
       <p class="tag">${esc(S.lang==='ar'?m.tagline_ar:(m.tagline_en||m.tagline_fr))}</p>
       <div class="hero-meta">
         <span class="pill ${openNow?'pill-open':'pill-closed'}"><span class="dot"></span>${openNow?t('open'):t('closed')}</span>
-        <span class="pill"> ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</span>
+        ${(()=>{const tt=S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr); return tt?`<span class="pill">${esc(tt)}</span>`:''})()}
         <span class="pill">${t('deliveryFee')} ${feeShort()}</span>
         ${minOrderNow()>0?`<span class="pill" title="${esc(L('الحد الأدنى للطلب','Minimum order'))}">${esc(t('minOrder'))} ${priceBase(minOrderNow(),m,S.lang)}</span>`:''}
         
