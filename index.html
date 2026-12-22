@@ -605,9 +605,9 @@ body.toast-on .fab{opacity:0;transform:translateY(6px);pointer-events:none;trans
 /* the cart bar already carries its own chat button, so the floating one steps aside */
 body.cart-on .fab{display:none}
 /* the bar is 88px and the assistant sits just above it: the list ends clear of both */
-@media (max-width:1023px){.layout{padding-bottom:236px}}
+@media (max-width:1023px){.layout{padding-bottom:112px}}
 /* wide screens: the same clearance, because the bar and its launcher cover the last row there too */
-@media (min-width:1024px){.layout{padding-bottom:236px}}
+@media (min-width:1024px){.layout{padding-bottom:112px}}
 
 /* ---------- kitchen ticket: a paper surface, not a modal ---------- */
 .ticket-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
@@ -3262,10 +3262,7 @@ function orderCardHTML(o){
     ${(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))?`<div class="tiny muted" style="margin-top:8px">${t('eta')}: ${esc(S.lang==='ar'?m.delivery.time_ar:(m.delivery.time_en||m.delivery.time_fr))}</div>`:''}
     ${o.id?`<div class="track-link" style="margin-top:10px">
       <div class="tiny muted">${L('احفظ هالرابط لمتابعة طلبك','Keep this link to follow your order')}</div>
-      <div class="row" style="gap:6px;margin-top:4px">
-        <input class="track-url" readonly dir="ltr" value="${esc(trackUrl(o))}" style="flex:1;min-width:0;font-size:var(--fs-2)">
-        <button class="btn btn-ghost btn-sm" data-act="copytrack" data-val="${esc(trackUrl(o))}">${ICON('copy',14)} ${L('انسخ','Copy')}</button>
-      </div></div>`:''}
+      <button class="btn btn-ghost btn-sm" data-act="copytrack" data-val="${esc(trackUrl(o))}" style="margin-top:6px;min-height:44px">${ICON('copy',14)} ${L('انسخ رابط الطلب','Copy order link')}</button></div>`:''}
   </div>`;
 }
 /* the one message a customer lands on: what they ordered, line by line, the total from
@@ -3412,16 +3409,16 @@ function renderPublic(){
           <span class="sm">${L('بكود','with code')} <b dir="ltr" style="letter-spacing:.5px">${esc(p.code)}</b></span>
           <span class="tiny muted">${L('بينطبق بآخر خطوة','applies at checkout')}</span>
         </button>`})()}
-      <div class="catbar"><div class="chips-scroll">
+      <div class="catbar" style="display:flex;align-items:center;gap:8px"><div class="chips-scroll" style="flex:1;min-width:0">
         ${m.categories.filter(c=>m.items.some(i=>i.cat===c.id)).map((c,i)=>`<button class="chip ${i===0?'on':''}" data-act="jump" data-val="${c.id}">${esc(catName(c))}</button>`).join('')}
-      </div></div>
+      </div><button type="button" class="icon-btn" data-act="chatsheet" aria-label="${esc(t('ask'))}" style="flex:none;width:40px;height:40px;border-radius:var(--r-round);background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-1)">${ICON('chat',19)}</button></div>
       ${(()=>{ const vis=m.items.filter(i=>i.available!==false);
         if(!vis.length) return emptyMenuHTML(m);
         return m.categories.map(c=>{
           const items=m.items.filter(i=>i.cat===c.id);
           if(!items.length)return '';
           return `<section id="cat-${c.id}">
-          <div class="section-head"><h2>${esc(catName(c))}</h2><span class="sm muted">${countLabel(items.length)}</span></div>
+          <div class="section-head"><h2>${esc(catName(c))}</h2></div>
           <div class="menu-grid">${items.map(dishCard).join('')}</div></section>`;
         }).join(''); })()}
     </div>
@@ -3441,7 +3438,6 @@ function renderPublic(){
     <button class="icon-btn" data-act="chatsheet" aria-label="${t('ask')}" style="background:rgba(255,255,255,.16);color:#fff;width:40px;height:40px;border-radius:var(--r-2)">${ICON('chat',20)}</button>
     <button class="btn" data-act="cartbtn">${cartCount()?t('checkout'):t('browse')}</button>
   </div></div>
-  <button class="fab" data-act="chatsheet" aria-label="${t('ask')}">${ICON('chat',22)}<span>${t('ask')}</span></button>
   `;
   renderChat(); applyDigits(); applyHero();
   syncCatChips();
@@ -4211,7 +4207,7 @@ function subscribeStatus(order){
 }
 function copyTrack(explicit){
   const u=explicit||(S.track&&S.track.id?trackUrl(S.track):'');
-  const fallback=()=>{ const i=document.querySelector('.track-url'); if(i){i.select();toast(L('اضغط نسخ','Press copy'))} };
+  const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=u; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy') }catch(e){ ok=false } ta.remove(); toast(ok?L('انسخ الرابط','Link copied'):L('ما قدرنا ننسخ — جرّب من جديد','Could not copy — try again')) };
   try{ navigator.clipboard.writeText(u).then(()=>toast(L('انسخ الرابط','Link copied')),fallback) }catch(e){ fallback() }
 }
 function trackUrl(o){
@@ -4252,10 +4248,7 @@ function renderTrack(){
     ${(o.pay==='link'&&!o.paid&&(!o.rest||o.rest===S.slug)&&payCfg(m).link)?`<button class="btn btn-primary btn-sm" style="margin-top:8px" data-act="paynow">${L('ادفع هلق','Pay now')}</button>`:''}
     ${o.status==='canceled'?'':`<div class="track-link" style="margin-top:10px">
       <div class="tiny muted">${esc(L('هالرابط بيمشي معك على الطلب','This link is your order'))}</div>
-      <div class="row" style="gap:6px;margin-top:4px">
-        <input class="track-url" readonly dir="ltr" value="${esc(trackUrl(o))}" style="flex:1;min-width:0;font-size:var(--fs-2)">
-        <button class="btn btn-ghost btn-sm" data-act="copytrack">${ICON('copy',14)} ${L('انسخ','Copy')}</button>
-      </div>
+      <button class="btn btn-ghost btn-sm" data-act="copytrack" data-val="${esc(trackUrl(o))}" style="margin-top:6px;min-height:44px">${ICON('copy',14)} ${L('انسخ رابط الطلب','Copy order link')}</button>
     </div>`}
   </div>`;
 }
