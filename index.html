@@ -3077,7 +3077,19 @@ function saveArea(a){
 }
 function areaFeesExist(){return !!(S.fees&&Object.keys(S.fees).length)}
 function areaPicked(){return !!custAreaNow()}
-function areaFee(){return areaFeeFor(custAreaNow())}
+/* no area picked yet: the cheapest area fee is the honest number, and every surface says "from" */
+function cheapestAreaFee(){
+  const F=S.fees||{}; let best=null;
+  Object.keys(F).forEach(k=>{const row=F[k]; const v=row?row.fee:null; if(v==null)return; const n=Number(v); if(!isFinite(n))return; if(best==null||n<best)best=n;});
+  return best;
+}
+function areaFee(){
+  const a=custAreaNow(); if(a)return areaFeeFor(a);
+  const c=cheapestAreaFee(); if(c!=null)return c;
+  return areaFeeFor('');
+}
+/* the fee is a range until the area is known, so the number carries the word */
+function feeFromLabel(){return (!areaPicked()&&cheapestAreaFee()!=null)?L('من ','from '):''}
 /* ---------- the owner's area table: one row per area, with its own fee and minimum ---------- */
 function globalFeeText(m){const mm=m||S.menu||{};const f=(mm.delivery&&mm.delivery.fee);return (f==null||f==='')?L('مجاني','free'):priceBase(f,mm,S.lang)}
 function globalMinText(m){const mm=m||S.menu||{};const v=Number((mm.delivery&&mm.delivery.min)||0)||0;return v>0?priceBase(v,mm,S.lang):L('بلا حد أدنى','none')}
@@ -3117,12 +3129,14 @@ const isPickup=()=>!!(S.checkout&&S.checkout.fulfil==='pickup');
 function orderTotal(){const m=S.menu;const sub=cartSubtotal();const f=areaFee();const fee=(sub>0&&f!=null&&!isPickup())?f:0;
   const cc=couponCalc(); const disc=Math.min(sub,cc.discount||0);
   return{sub,fee,discount:disc,coupon:cc.code,total:Math.max(0,sub+fee-disc),free:sub>0&&f==null}}
-function feeText(m){const f=areaFee();return priceBase((f==null||f==='')?0:f,m,S.lang)}
+function feeText(m){const f=areaFee();return feeFromLabel()+priceBase((f==null||f==='')?0:f,m,S.lang)}
 function feeTextFor(a,m){const f=areaFeeFor(a);return priceBase((f==null||f==='')?0:f,m||S.menu,S.lang)}
 /* a restaurant that prices its areas one by one cannot state a single fee as fact before the
    customer has picked one: the pill and the assistant say it depends on the area */
 function feeShort(){
   if(areaPicked())return feeText(S.menu);
+  const c=cheapestAreaFee();
+  if(c!=null)return L('من ','from ')+priceBase(c,S.menu,S.lang);
   if(areaFeesExist())return L('حسب المنطقة','depends on the area');
   return feeText(S.menu);
 }
@@ -3322,7 +3336,7 @@ function updateCartBar(){
     /* closed: the bar stays, so a cart you cannot check out is visible and inert */
     const inner=bar.querySelector('.cartbar-in'); if(inner)inner.dataset.act=shut?'':'cartbtn';
     const c=bar.querySelector('.cart-count'); if(c)c.textContent=String(cartCount());
-    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=priceDual(orderTotal().total,S.menu,S.lang);
+    const sub=bar.querySelector('.tiny'); if(sub)sub.textContent=feeFromLabel()+priceDual(orderTotal().total,S.menu,S.lang);
     /* the whole bar is a tap target, so the wrapper also carries cartbtn: only the button is relabelled */
     const btn=[...bar.querySelectorAll('button[data-act="cartbtn"]')].pop();
     /* closed: a short label that fits the bar, since the note above already carries the opening time */
@@ -3433,7 +3447,7 @@ function renderPublic(){
   <div class="cartbar" style="${(cartCount()&&!S.track)?'':'display:none'}"><div class="cartbar-in" data-act="cartbtn">
     <div class="cart-count">${cartCount()}</div>
     <div class="col" style="gap:0"><div class="b sm">${t('cart')}</div>
-      <div class="tiny" style="opacity:.75">${priceDual(orderTotal().total,m,S.lang)}</div></div>
+      <div class="tiny" style="opacity:.75">${feeFromLabel()}${priceDual(orderTotal().total,m,S.lang)}</div></div>
     <div class="spacer"></div>
     <button class="icon-btn" data-act="chatsheet" aria-label="${t('ask')}" style="background:rgba(255,255,255,.16);color:#fff;width:40px;height:40px;border-radius:var(--r-2)">${ICON('chat',20)}</button>
     <button class="btn" data-act="cartbtn">${cartCount()?t('checkout'):t('browse')}</button>
