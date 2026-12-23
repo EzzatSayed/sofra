@@ -366,6 +366,10 @@ a{color:inherit;text-decoration:none}
 .card.sec-track{background:linear-gradient(180deg,var(--sec-track),#fffdfb);border-color:var(--sec-line)}
 /* a received order is good news: the tracking pill says so in a calm green, never in the danger red */
 .card.sec-track .status-pill{background:#edf2ea;color:#3a513e;border-color:#d9e3d4}
+/* closed is a state, not a fault: the add button carries the same pale red as the closed banner
+   instead of fading to grey, which read as broken rather than shut */
+.add-btn.is-shut{background:#fff5f2;color:#8e2e1c;border:1px solid #e7b4a6;cursor:not-allowed;pointer-events:none}
+.add-btn.is-shut svg{stroke:#8e2e1c}
 @keyframes slide{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-hero{position:relative;height:190px;background:#e9dcc9}
 .sheet-hero .pic{position:absolute;inset:0;background-image:var(--sprite);background-size:600% 700%;background-position:calc(var(--c) * 20%) calc(var(--r) * 16.6667%)}
@@ -469,7 +473,7 @@ label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:16px}
 .card + .card{margin-top:12px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.card-head h2{font-size:16px}
+.card-head h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
 
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
@@ -479,6 +483,10 @@ label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8
 .stat .v{font-size:var(--fs-6);font-weight:800;margin-top:2px;letter-spacing:-.02em}
 .stat.brand{background:linear-gradient(160deg,#fff6f1,#fde9e1);border-color:#f1d6ca}
 .stat.olive{background:linear-gradient(160deg,#f6f9f0,#e9f0dd);border-color:#d8e3c8}
+/* four numbers, four surfaces: no two adjacent cards share a colour, so the eye sorts them without
+   reading. Each tint is pale enough that the dark number on it stays far above 4.5:1. */
+.stat.sand{background:linear-gradient(160deg,#fdf7ee,#f6ead7);border-color:#ecdcbf}
+.stat.cool{background:linear-gradient(160deg,#f4f7fa,#e7eef4);border-color:#d5e0e9}
 
 /* order cards */
 .order{
@@ -742,7 +750,7 @@ body.sheet-on .fab{display:none}
   .wrap{padding:0 12px}
   .card{padding:13px}
   .card-head{gap:8px;flex-wrap:wrap}
-  .card-head h2{font-size:16px}
+  .card-head h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
   .admin-head h1{font-size:18px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .stat{padding:10px 12px}
@@ -1340,6 +1348,7 @@ const SS={get(k,d){try{const raw=localStorage.getItem(k);if(raw==null)return d;c
 
 const ICON=(n,sz=18)=>{const P={
   eye:'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
   copy:'M9 9h10v10H9zM5 15V5h10',
  send:'M3 11l18-8-8 18-2-7-8-3z',
  orders:'M7 3h10a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z',
@@ -3284,7 +3293,7 @@ function dishCard(it){
       ${dishFactsHTML(it)}
       <div class="dish-foot">
         <div><div class="price">${pf.from?`<span class="from-lbl">${fromLabel()}</span>`:''}${priceBase(pf.lo,m,S.lang)}</div>${alt?`<div class="price-alt">≈ ${alt}</div>`:''}</div>
-        ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${t('add')}" ${shut?'disabled style="opacity:.35;pointer-events:none"':''}>+</button>`
+        ${it.available?`<span class="dish-qty" data-qty="${it.id}"></span><button class="add-btn${shut?' is-shut':''}" data-act="${hasMods(it)?'item':'quickadd'}" data-val="${it.id}" aria-label="${shut?esc(L('المطعم مسكّر','The restaurant is closed')):t('add')}" ${shut?'disabled':''}>${shut?ICON('lock',15):'+'}</button>`
                       :`<span class="sm muted" style="margin-inline-start:auto">${t('unavailable')}</span>`}
       </div>
     </div>
@@ -5297,9 +5306,9 @@ function viewOrders(){
   const shown=filter==='all'?list:filter==='unpaid'?list.filter(isUnpaid):list.filter(o=>o.status===filter);
   return `${sample}<div class="stats">
       <div class="stat brand"><div class="k">${t('newOrder')}</div><div class="v">${S.ordersReady?fresh:'—'}</div></div>
-      <div class="stat"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
+      <div class="stat sand"><div class="k">${t('ordersToday')}</div><div class="v">${S.ordersReady?today.length:'—'}</div></div>
       <div class="stat olive stat-money"><div class="k">${t('todaySales')}</div><div class="v v-money">${S.ordersReady?priceDualTile(sales,m,S.lang):'—'}</div></div>
-      <div class="stat stat-money"><div class="k">${t('avgOrder')}</div><div class="v v-money">${S.ordersReady?priceDualTile(avg,m,S.lang):'—'}</div></div>
+      <div class="stat stat-money cool"><div class="k">${t('avgOrder')}</div><div class="v v-money">${S.ordersReady?priceDualTile(avg,m,S.lang):'—'}</div></div>
     </div>
     <div class="row" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg">
