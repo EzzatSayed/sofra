@@ -487,6 +487,7 @@ label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8
 
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.stats.stats3>.stat:nth-child(3):last-child{grid-column:span 2}
 @media (min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-3);padding:13px 14px;box-shadow:var(--shadow-sm)}
 .stat .k{font-size:var(--fs-1);font-weight:800;color:var(--muted)}
@@ -5268,7 +5269,7 @@ function viewReports(){
   return `<div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <div class="seg">${RL.map(r=>`<button class="${range===r[0]?'on':''}" data-act="rrange" data-val="${r[0]}">${r[1]}</button>`).join('')}</div>
     </div>
-    <div class="stats">
+    <div class="stats stats3">
       <div class="stat"><div class="k">${L('طلبات','Orders')}</div><div class="v">${S.ordersReady?d.rows.length:'\u2014'}</div></div>
       <div class="stat olive stat-money"><div class="k">${L('الإيراد','Revenue')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.rev,m,S.lang):'\u2014'}</div></div>
       <div class="stat stat-money"><div class="k">${L('متوسط الطلب','Average order')}</div><div class="v v-money">${S.ordersReady?priceDualTile(d.avg,m,S.lang):'\u2014'}</div></div>
