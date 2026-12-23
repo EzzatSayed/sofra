@@ -483,6 +483,27 @@ label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:16px}
 .card + .card{margin-top:12px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+/* the four tints the tiles use, now on the cards a person reads one after another */
+.card-head.tint-a,.card-head.tint-b,.card-head.tint-c,.card-head.tint-d{padding:10px 12px;border-radius:var(--r-2);margin:-2px -2px 12px}
+.card-head.tint-a{background:var(--brand-soft);color:var(--brand-2)}
+.card-head.tint-b{background:#f4e3c2;color:#6b4c17}
+.card-head.tint-c{background:#e4edd8;color:#3a4d2a}
+.card-head.tint-d{background:#e0eaf2;color:#2c4a5c}
+.card-head.tint-a h2,.card-head.tint-b h2,.card-head.tint-c h2,.card-head.tint-d h2{color:inherit}
+/* an order card says its status before it says anything else */
+.order.st-new{box-shadow:var(--shadow-sm),inset -4px 0 0 var(--brand)}
+.order.st-preparing{box-shadow:var(--shadow-sm),inset -4px 0 0 #b98a2e}
+.order.st-ready{box-shadow:var(--shadow-sm),inset -4px 0 0 #3a4d2a}
+.order.st-onway{box-shadow:var(--shadow-sm),inset -4px 0 0 #2c4a5c}
+.order.st-delivered{box-shadow:var(--shadow-sm),inset -4px 0 0 #8d8074}
+.order.st-canceled{box-shadow:var(--shadow-sm),inset -4px 0 0 #b3261e}
+/* the gate is the first screen an owner sees: it carries the brand, not a blank card */
+.gate-card{background:linear-gradient(180deg,var(--brand-soft) 0%,var(--card) 34%)}
+/* opening hours read in 24-hour time on every phone, and 24 hours is a tick, not two identical times */
+.hours-row select{font-size:var(--fs-3);padding:6px 8px;border-radius:var(--r-2);border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.hours-row .h-times{display:inline-flex;align-items:center;gap:6px}
+.hours-row .h-24{width:20px;height:20px}
+.hours-row .h-24:checked ~ .h-times{display:none}
 .card-head h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
 
 /* stats */
@@ -4802,7 +4823,7 @@ function orderCard(o){
     if(S.role==='owner'&&(o.status==='canceled'||o.status==='delivered'))more.push(`<button class="btn btn-ghost btn-sm danger-t" data-act="delorder" data-val="${o.id}">${ICON('x',14)} ${L('حذف الطلب','Delete order')}</button>`);
   }
   const paidChip=o.paid?`<span class="status-pill st-delivered">${ICON('check',12)} ${L('مدفوع','Paid')}</span>`:'';
-  return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''}">
+  return `<article id="ord-${esc(String(o.id))}" class="order ${o.status==='new'?'new':''} st-${esc(String(o.status||'new'))}">
     <div class="order-top"><span class="order-no">#${esc(dailyNo(o))}</span>
       <span class="order-time" style="font-weight:700">${esc(tzDate(o.at))}</span>${statusPill(o.status)}
       <span class="order-time">${timeAgo(o.at)}</span>
@@ -5407,7 +5428,7 @@ async function pushDisable(){
 function pushCardHTML(){
   const st=PUSH.state||'idle';
   const e=pushEnv();
-  const head=`<div class="card push-card"><div class="card-head"><h2>${L('إشعارات الطلبات','Order notifications')}</h2></div>`;
+  const head=`<div class="card push-card"><div class="card-head tint-d"><h2>${L('إشعارات الطلبات','Order notifications')}</h2></div>`;
   if(st==='unsupported') return head+`<div class="sm muted">${L('هالمتصفح ما بيدعم الإشعارات. بتقدر تضل تفتح اللوحة وبتشوف الطلبات لحالها.','This browser does not support notifications. The dashboard still shows new orders by itself.')}</div></div>`;
   if(st==='ios') return head+`<div class="sm">${L('على الآيفون لازم تضيف الموقع عالشاشة الرئيسية أول:','On iPhone you first add the site to the Home Screen:')}</div>
     <ol class="push-steps"><li>${L('افتح الموقع بسفاري','Open the site in Safari')}</li><li>${L('اضغط زر المشاركة','Tap Share')}</li><li>${L('اختار «إضافة إلى الشاشة الرئيسية»','Choose "Add to Home Screen"')}</li><li>${L('افتح التطبيق من الأيقونة الجديدة','Open it from the new icon')}</li><li>${L('اضغط «شغّل الإشعارات» هون','Tap "Turn on notifications" here')}</li></ol></div>`;
@@ -5431,7 +5452,7 @@ function ownerLinkCard(){
       ${dead?'':`<button class="btn btn-ghost btn-sm danger-t" data-act="revokeol" data-val="${esc(l.id)}">${L('الغِ','Revoke')}</button>`}
     </div>`}).join(''):`<div class="tiny muted" style="padding-top:6px">${L('ما في روابط بعد','No links yet')}</div>`;
   return `<div class="card" style="margin-bottom:12px">
-    <div class="card-head"><h2>${L('رابط الدخول السريع','One-tap owner link')}</h2></div>
+    <div class="card-head tint-b"><h2>${L('رابط الدخول السريع','One-tap owner link')}</h2></div>
     <div class="sm muted">${L('رابط بيفتح لوحة المطعم على طول، بلا كلمة سر. بيمشي مرة وحدة وبيخلص وقته، وفيك تلغيه من هون.','A link that opens the dashboard with no password. It works once, it expires, and you can revoke it here.')}</div>
     ${S.olUrl?`<div class="field" style="margin-top:12px"><label>${L('الرابط — انسخه وابعته','The link — copy it and send it')}</label>
       <div class="row" style="gap:6px"><input id="fOlUrl" value="${esc(S.olUrl)}" readonly dir="ltr" style="flex:1;min-width:0">
@@ -5736,7 +5757,7 @@ function saveItemForm(){
 function loadUsers(){ api('/users',{}).then(r=>{ if(r.ok&&r.data&&r.data.users){ S.usersList=r.data.users; if(S.tab==='users')renderAdmin() } }) }
 function renderUsers(){
   const list=S.usersList||[];
-  return `<div class="card"><div class="card-head"><h2>${L('الكاشير','Cashiers')}</h2></div>
+  return `<div class="card"><div class="card-head tint-c"><h2>${L('الكاشير','Cashiers')}</h2></div>
     ${list.length?list.map(u=>`<div class="u-row"><div class="col" style="gap:0">
       <div class="b sm">${esc(u.username)}</div>
       <div class="tiny muted">${u.active?L('شغّال','active'):L('موقوف','inactive')}</div></div>
@@ -5745,7 +5766,7 @@ function renderUsers(){
       <button class="btn btn-ghost btn-sm" data-act="toggleuser" data-val="${esc(u.id)}">${u.active?L('وقّف','Deactivate'):L('رجّع','Activate')}</button>
     </div>`).join(''):`<div class="sm muted">${L('ما في كاشير بعد','No cashiers yet')}</div>`}
   </div>
-  <div class="card" style="margin-top:12px"><div class="card-head"><h2>${L('كاشير جديد','New cashier')}</h2></div>
+  <div class="card" style="margin-top:12px"><div class="card-head tint-a"><h2>${L('كاشير جديد','New cashier')}</h2></div>
     ${userRow('nuUser', L('اسم المستخدم','Username'))}
     ${pwRow('nuPw', L('كلمة السر (٨ خانات عالاقل)','Password (at least 8 characters)'), 8)}
     <div id="nuErr" role="alert" style="display:none;color:#8e2e1c;font-weight:700;font-size:var(--fs-3);margin-top:6px"></div>
@@ -5795,17 +5816,33 @@ document.addEventListener('change',async ev=>{
 function hoursEditorHTML(m){
   const rows=Array.isArray(S.hours)?S.hours:[];
   const days=[[0,'الأحد','Sunday'],[1,'الاثنين','Monday'],[2,'الثلاثاء','Tuesday'],[3,'الأربعاء','Wednesday'],[4,'الخميس','Thursday'],[5,'الجمعة','Friday'],[6,'السبت','Saturday']];
+  /* every time here is 24-hour text, so no phone ever prints "12:00 AM" inside an Arabic screen */
+  function opts(sel){
+    let out='';
+    for(let h=0;h<24;h++)for(let k=0;k<2;k++){
+      const v=(h<10?'0':'')+h+':'+(k?'30':'00');
+      out+='<option value="'+v+'"'+(v===sel?' selected':'')+'>'+v+'</option>';
+    }
+    return out;
+  }
   return days.map(function(d){
-    const r=rows.filter(x=>Number(x.dow)===d[0])[0]||{open:'11:00',close:'23:00',closed:1};
+    const r=rows.filter(x=>Number(x.dow)===d[0])[0]||{open:'11:00',close:'23:00',closed:0};
     const shut=Number(r.closed)?1:0;
-    return `<div class="hours-row row" data-dow="${d[0]}" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
-      <span class="sm b" style="min-width:74px">${L(d[1],d[2])}</span>
-      <input type="time" class="h-open" value="${esc(String(r.open||'11:00').slice(0,5))}" ${shut?'disabled':''} style="width:110px">
-      <input type="time" class="h-close" value="${esc(String(r.close||'23:00').slice(0,5))}" ${shut?'disabled':''} style="width:110px">
-      <label class="sm"><input type="checkbox" class="h-closed" ${shut?'checked':''}> ${L('مسكّر','Closed')}</label>
+    const o=String(r.open||'11:00').slice(0,5), c=String(r.close||'23:00').slice(0,5);
+    /* same time on both ends is how the app stores "open all day": the tick says it, the two times stay out of the way */
+    const all=o===c;
+    return `<div class="hours-row row" data-dow="${d[0]}" style="gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <span class="sm b" style="min-width:64px">${L(d[1],d[2])}</span>
+      <input type="checkbox" class="h-24" id="h24-${d[0]}" ${all?'checked':''} ${shut?'disabled':''}>
+      <label class="sm" for="h24-${d[0]}">${L('٢٤ ساعة','24h')}</label>
+      <span class="h-times"><select class="h-open" ${shut?'disabled':''} style="width:92px">${opts(o)}</select>
+        <span class="tiny muted">${L('لـ','to')}</span>
+        <select class="h-close" ${shut?'disabled':''} style="width:92px">${opts(c)}</select></span>
+      <label class="sm" style="gap:6px;margin-inline-start:auto"><input type="checkbox" class="h-closed" ${shut?'checked':''}> ${L('مسكّر','Closed')}</label>
     </div>`;
   }).join('');
 }
+
 function viewSettings(){
   const m=S.menu;
   const CPS=(Array.isArray(m.coupons)?m.coupons:[]);
@@ -5813,7 +5850,7 @@ function viewSettings(){
   const cpVal=cp=>cp.kind==='amount'?priceBase(Number(cp.value)||0,m,S.lang):(Number(cp.value)||0)+'%';
   const cpUsed=code=>(S.orders||[]).filter(o=>o.status!=='canceled'&&String(o.coupon||'').toUpperCase()===String(code||'').toUpperCase()).length;
   return `${S.role==='owner'?`<div class="card">
-    <div class="card-head"><h2>${L('الدوام والفتح','Opening hours')}</h2></div>
+    <div class="card-head tint-c"><h2>${L('الدوام والفتح','Opening hours')}</h2></div>
     <div class="sm muted">${L('الزبون ما بيقدر يطلب وإنت مسكّر، والصفحة بتقول إيمتى بتفتح.','Customers cannot order while you are closed, and the page says when you open next.')}</div>
     <div style="margin-top:10px">${hoursEditorHTML(m)}</div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -5821,7 +5858,7 @@ function viewSettings(){
       <button class="btn btn-ghost btn-sm" data-act="togglestore">${isOpen(m)?L('سكّر المطعم هلق','Close the restaurant now'):L('افتح المطعم هلق','Open the restaurant now')}</button>
     </div>
   </div>`:''}${S.role==='owner'?`<div class="card">
-    <div class="card-head"><h2>${L('رموز الخصم','Coupon codes')}</h2></div>
+    <div class="card-head tint-b"><h2>${L('رموز الخصم','Coupon codes')}</h2></div>
     <div class="sm muted">${L('الزبون بيكتب الرمز بآخر خطوة قبل ما يأكد الطلب، والخصم بينحسب على المبلغ قبل التوصيل.','The customer types the code at the last step before confirming, and the discount comes off the food total, not the delivery.')}</div>
     ${CPS.length?`<div style="margin-top:10px">${CPS.map((cp,i)=>`<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px">
         <div class="col" style="gap:2px;min-width:0"><div class="b sm" dir="ltr">${esc(cp.code)}</div>
@@ -5838,12 +5875,12 @@ function viewSettings(){
     </div>
     <button class="btn btn-primary btn-sm" style="margin-top:10px" data-act="addcoupon">${L('أضف الرمز','Add the code')}</button>
   </div>`:''}${S.role==='owner'?`<div class="card">
-    <div class="card-head"><h2>${L('كلمة السر تبع الدخول','Your sign-in password')}</h2></div>
+    <div class="card-head tint-d"><h2>${L('كلمة السر تبع الدخول','Your sign-in password')}</h2></div>
     <div class="sm muted">${L('من بعد ما تحطها، رمز الدخول الرباعي بيبطّل يفتح حساب صاحب المطعم. رمز الكاشير بيضل شغّال. 10 خانات عالاقل، وما بتمشي أرقام بس.','Once you set it, the four-digit code stops opening the owner account. The cashier keeps his own code. At least 10 characters, and digits alone will not do.')}</div>
     <div class="field" style="margin-top:10px"><label for="setpw">${L('كلمة سر جديدة','New password')}</label><input id="setpw" type="password" autocomplete="new-password" dir="ltr"></div>
     <button class="btn btn-primary btn-sm" data-act="savepw">${L('احفظ','Save')}</button>
   </div>`:''}<div class="card">
-    <div class="card-head"><h2>${L('صور المطعم','Restaurant images')}</h2></div>
+    <div class="card-head tint-a"><h2>${L('صور المطعم','Restaurant images')}</h2></div>
     <div class="field-2">
       <div class="field"><label>${L('الشعار','Logo')}</label>
         <div class="img-pick">
@@ -5862,7 +5899,7 @@ function viewSettings(){
     <input type="file" id="imgPick" accept="image/*" aria-label="${esc(L('اختار صورة من جهازك','Choose an image from your device'))}" style="display:none">
   </div>
   <div class="card" style="margin-top:12px">
-    <div class="card-head"><h2>${L('العملة','Currency')}</h2></div>
+    <div class="card-head tint-b"><h2>${L('العملة','Currency')}</h2></div>
     ${(()=>{const MN=S.money||{};const cc=(m.country||'').toUpperCase();const code=MN.code||CCY[cc]||(m.currency&&m.currency.code)||'USD';
       const auto=Number(MN.autoRate||0);const mine=MN.src==='owner'?Number(MN.rate||0):0;
       const when=(MN.autoAt||MN.at)?new Date(MN.autoAt||MN.at).toLocaleString('en-GB',{timeZone:TZ(),day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -6918,8 +6955,8 @@ function handleAct(act,val){
     case 'savehours': {
       const rows=[].slice.call(document.querySelectorAll('.hours-row')).map(function(el){
         return {dow:Number(el.getAttribute('data-dow')),
-          open:(el.querySelector('.h-open')||{}).value||'11:00',
-          close:(el.querySelector('.h-close')||{}).value||'23:00',
+          open:(el.querySelector('.h-24')||{}).checked?'00:00':((el.querySelector('.h-open')||{}).value||'11:00'),
+          close:(el.querySelector('.h-24')||{}).checked?'00:00':((el.querySelector('.h-close')||{}).value||'23:00'),
           closed:!!(el.querySelector('.h-closed')||{}).checked};
       });
       const _b=document.querySelector('[data-act="savehours"]'); setBusy(_b,true);
