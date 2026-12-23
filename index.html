@@ -876,6 +876,13 @@ body.sheet-on .fab{display:none}
 .msec-head h2{font-size:var(--fs-5);font-weight:800;margin:0;letter-spacing:-.01em;color:inherit}
 .msec-count{font-weight:800;opacity:.75}
 .msec-count{font-size:var(--fs-2);font-weight:800;color:var(--brand);background:rgba(255,255,255,.75);border-radius:var(--r-pill);padding:2px 9px}
+/* a category header never needs dragging: the name keeps its line, the controls keep theirs */
+.msec-head{flex-wrap:wrap;row-gap:8px}
+.msec-head h2{min-width:0;overflow-wrap:anywhere}
+.msec-acts{display:flex;align-items:center;gap:6px;flex:none}
+.msec-title{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.msec-title h2{min-width:0;overflow-wrap:anywhere}
+@media (max-width:560px){.msec-acts{flex:1 1 100%;justify-content:flex-end}}
 .msec-tog{border:0;background:transparent;font-size:var(--fs-4);color:var(--ink-2);width:26px;height:26px;border-radius:var(--r-1);display:grid;place-items:center}
 .msec-body{padding:4px 2px 0}
 .mcard{background:#fff;border:1px solid var(--line);border-radius:var(--r-3);padding:10px 12px;margin-top:10px;box-shadow:var(--shadow-sm)}
@@ -5486,13 +5493,15 @@ function viewMenu(){
     return `<section class="msec">
       <div class="msec-head" style="background:${tints[ci%4][0]};color:${tints[ci%4][1]}">
         <button class="msec-tog" data-act="mseccol" data-val="${c.id}" aria-expanded="${!closed}" aria-label="${closed?L('افتح','Expand'):L('سكّر','Collapse')}">${closed?'▸':'▾'}</button>
-        <h2>${esc(catName(c))}</h2>
-        <span class="msec-count">${items.length}</span>
+        <div class="msec-title"><h2>${esc(catName(c))}</h2>
+        <span class="msec-count">${items.length}</span></div>
         <div class="spacer"></div>
+        <div class="msec-acts">
         <button class="icon-btn" data-act="catup" data-val="${c.id}" aria-label="${esc(L('قدّم القسم','Move category up'))}" title="${esc(L('قدّم','Up'))}">↑</button>
         <button class="icon-btn" data-act="catdown" data-val="${c.id}" aria-label="${esc(L('أخّر القسم','Move category down'))}" title="${esc(L('أخّر','Down'))}">↓</button>
         <button class="icon-btn" data-act="editcat" data-val="${c.id}" aria-label="${esc(L('عدّل اسم القسم','Rename category'))}" title="${esc(L('عدّل','Rename'))}">✎</button>
         <button class="btn btn-ghost btn-sm" data-act="newitem" data-val="${c.id}">+ ${L('صنف','Dish')}</button>
+        </div>
       </div>
       ${closed?'':`<div class="msec-body">${items.map(it=>`<div class="mcard">
         <div class="mcard-top">
