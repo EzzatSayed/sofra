@@ -866,7 +866,14 @@ body.sheet-on .fab{display:none}
 .pub-pad{height:88px}
 .pub-dock{position:sticky;bottom:12px;z-index:8;background:linear-gradient(180deg,#fffdfa,#fff8f1);box-shadow:0 -6px 18px -12px rgba(60,30,10,.35)}
 .msec-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;border-radius:var(--r-3);padding:12px 14px;box-shadow:0 2px 10px rgba(60,30,10,.06)}
-.msec-head h2{font-size:var(--fs-4);margin:0}
+/* a kitchen ticket is read from a step back, so it leads with its number on a band that says
+   whether it is new or already cooking */
+.kt-head{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:-2px -2px 10px;border-radius:var(--r-3)}
+.kt-new .kt-head{background:var(--brand-soft)}
+.kt-prep .kt-head{background:#f7efd9}
+.kt-no{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.msec-head h2{font-size:var(--fs-5);font-weight:800;margin:0;letter-spacing:-.01em;color:inherit}
+.msec-count{font-weight:800;opacity:.75}
 .msec-count{font-size:var(--fs-2);font-weight:800;color:var(--brand);background:rgba(255,255,255,.75);border-radius:var(--r-pill);padding:2px 9px}
 .msec-tog{border:0;background:transparent;font-size:var(--fs-4);color:var(--ink-2);width:26px;height:26px;border-radius:var(--r-1);display:grid;place-items:center}
 .msec-body{padding:4px 2px 0}
@@ -5431,8 +5438,8 @@ function viewNotifs(){
 }
 function viewKitchen(){
   const list=ordersSorted().filter(o=>o.status==='preparing'||o.status==='new');
-  return list.length?list.map(o=>`<div class="card" style="margin-bottom:10px">
-      <div class="row-between"><div class="b">#${esc(o.no)}</div>${statusPill(o.status)}
+  return list.length?list.map(o=>`<div class="card kt ${o.status==='new'?'kt-new':'kt-prep'}" style="margin-bottom:10px">
+      <div class="kt-head"><div class="kt-no">#${esc(o.no)}</div>${statusPill(o.status)}
       <div class="spacer"></div><span class="tiny muted">${timeAgo(o.at)}</span></div>
       ${o.lines.map(l=>`<div class="line"><span class="qty">${l.qty}×</span><span style="flex:1"><span class="line-name" style="font-size:var(--fs-4)">${esc(S.lang==='ar'?l.ar:(l.en||l.fr))}</span>
         ${l.note?`<div class="line-note">${esc(dedupeNote(l.note))}</div>`:''}</span></div>`).join('')}
@@ -5443,12 +5450,13 @@ function viewMenu(){
   const m=S.menu;
   if(!S.menuCollapsed)S.menuCollapsed=LS.get(keyOf('mcollapsed'),{});
   const C=S.menuCollapsed;
-  const tints=['#fbeee7','#f8e5da','#f5dccd','#f2d3c1','#efcab5'];
+  /* four colours, not five shades of one: adjacent sections must not look like the same section */
+  const tints=[['var(--brand-soft)','var(--brand-2)'],['#f4e3c2','#6b4c17'],['#e4edd8','#3a4d2a'],['#e0eaf2','#2c4a5c']];
   const secs=m.categories.map((c,ci)=>{
     const items=m.items.filter(i=>i.cat===c.id);
     const closed=!!C[c.id];
     return `<section class="msec">
-      <div class="msec-head" style="background:${tints[ci%tints.length]}">
+      <div class="msec-head" style="background:${tints[ci%4][0]};color:${tints[ci%4][1]}">
         <button class="msec-tog" data-act="mseccol" data-val="${c.id}" aria-expanded="${!closed}" aria-label="${closed?L('افتح','Expand'):L('سكّر','Collapse')}">${closed?'▸':'▾'}</button>
         <h2>${esc(catName(c))}</h2>
         <span class="msec-count">${items.length}</span>
