@@ -3046,6 +3046,7 @@ function cartFootRefresh(){
   return true;
 }
 async function applyCoupon(){
+  syncCust();
   const v=(($('#fCoupon')||{}).value||'').trim().toUpperCase();
   S.couponInput=v; S.couponMsg=''; S.couponOk=false; S.couponCheck=null;
   if(!v){ renderCheckout(); return }
@@ -6893,6 +6894,15 @@ document.addEventListener('blur',(e)=>{
 document.addEventListener('input',(e)=>{
   const el=e.target; if(!el||el.id!=='fPhone')return;
   const box=document.getElementById('fPhoneErr'); if(box&&box.style.display==='block'){ box.style.display='none'; box.textContent=''; el.style.borderColor='' }
+},true);
+/* a keystroke in the checkout is the customer's answer, so it goes into the order state as it is
+   typed. A re-render from a coupon, an area chip or a time chip then cannot drop what was typed -
+   the note to the restaurant is exactly what used to vanish that way. */
+document.addEventListener('input',(e)=>{
+  const el=e.target; if(!el||!el.id||!S.checkout||!S.checkout.customer)return;
+  const map={fName:'name',fPhone:'phone',fBuilding:'building',fStreet:'street',fNote:'note'};
+  const k=map[el.id]; if(!k)return;
+  S.checkout.customer[k]=el.value;
 },true);
 function chatScope(){
   const inSheet=document.querySelector('#sheet .chat');
