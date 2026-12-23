@@ -1627,6 +1627,10 @@ async function publishOrder(order){
   return order;
 }
 let ordersTimer=null;
+function loadLinks(){
+  if(!S.role||S.role!=='owner')return;
+  api('/ownerlinks').then(function(r){ if(r.ok&&r.data){ S.links=r.data.links||[]; if(S.tab==='notifs')renderAdmin() } }).catch(function(){});
+}
 async function loadOrders(){
   const r=await api('/orders?rest='+encodeURIComponent(S.slug));
   if(r.status===401){SS.set(SESS,'');S.role='';S.netFail=false;S.ordersReady=false;if(!sheetOpen())renderAdmin();return}
@@ -4455,6 +4459,7 @@ function renderSiteGate(){
       <a class="gate-home" href="/">${ar?'→':'←'} ${L('الصفحة الرئيسية','Home')}</a>
       <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${ar?'EN':'AR'}</button>
     </div>
+    ${S.gateNote?`<div class="card" style="margin:0 0 14px;border-color:#e7b4a6;background:#fff5f2;color:#8e2e1c;font-weight:700;font-size:var(--fs-2)">${esc(S.gateNote)}</div>`:''}
     <div class="sg-brand">
       <div class="sg-mark">${ICON('menu',20)}</div>
       <div><h2 style="font-size:var(--fs-6)">${L('سفرة','Sofra')}</h2>
@@ -5406,9 +5411,31 @@ function pushCardHTML(){
     <button class="btn btn-primary btn-block" style="margin-top:10px" data-act="pushon">${L('شغّل الإشعارات','Turn on notifications')}</button>
     ${Notification.permission==='granted'?`<div class="tiny muted" style="margin-top:8px">${L('المتصفح سمح، بس ما في اشتراك محفوظ بعد — اضغط الزر.','The browser allows it, but no subscription is saved yet — tap the button.')}</div>`:''}</div>`;
 }
+/* the owner's own one-tap link, made and revoked from the screen where he would want it */
+function ownerLinkCard(){
+  if(S.role!=='owner')return '';
+  const LK=S.links||[];
+  const rows=LK.length?LK.map(function(l){
+    const dead=l.revoked||l.used||l.exp<Date.now();
+    const st=l.revoked?L('ملغى','revoked'):l.used?L('انستعمل','used'):(l.exp<Date.now()?L('خلص وقته','expired'):L('شغّال','active'));
+    return `<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">
+      <span class="sm">${esc(tzDate(l.at))} · ${esc(tzClock(l.at))} · <b style="color:${dead?'#8d8074':'#3f6b25'}">${st}</b></span>
+      ${dead?'':`<button class="btn btn-ghost btn-sm danger-t" data-act="revokeol" data-val="${esc(l.id)}">${L('الغِ','Revoke')}</button>`}
+    </div>`}).join(''):`<div class="tiny muted" style="padding-top:6px">${L('ما في روابط بعد','No links yet')}</div>`;
+  return `<div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h2>${L('رابط الدخول السريع','One-tap owner link')}</h2></div>
+    <div class="sm muted">${L('رابط بيفتح لوحة المطعم على طول، بلا كلمة سر. بيمشي مرة وحدة وبيخلص وقته، وفيك تلغيه من هون.','A link that opens the dashboard with no password. It works once, it expires, and you can revoke it here.')}</div>
+    ${S.olUrl?`<div class="field" style="margin-top:12px"><label>${L('الرابط — انسخه وابعته','The link — copy it and send it')}</label>
+      <div class="row" style="gap:6px"><input id="fOlUrl" value="${esc(S.olUrl)}" readonly dir="ltr" style="flex:1;min-width:0">
+      <button class="btn btn-primary btn-sm" data-act="copyol">${t('copy')}</button></div>
+      <div class="tiny muted" style="margin-top:4px">${L('بينتهي بعد ساعتين، وبينفتح مرة وحدة.','Expires in 2 hours, opens once.')}</div></div>`:''}
+    <div style="margin-top:12px"><button class="btn btn-dark btn-block" data-act="newol">${L('اعمل رابط جديد','Make a new link')}</button></div>
+    <div style="margin-top:10px">${rows}</div>
+  </div>`;
+}
 function viewNotifs(){
   const unread=unreadOrders(), seen=LS.get(keyOf('seen'),[]);
-  const pushCard=pushCardHTML();
+  const pushCard=pushCardHTML()+ownerLinkCard();
   const all=ordersSorted();
   const groups=[['new',t('newOrders')],['preparing',t('inPrep')],['ready',t('readyList')],['onway',t('onway')]];
   const item=o=>{
@@ -6135,6 +6162,18 @@ function handleAct(act,val){
   switch(act){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
     case 'dashmenu': openDashMenu(); return;
+    case 'newol': {
+      api('/ownerlink',{method:'POST',body:{minutes:120}}).then(function(r){
+        if(r.ok&&r.data&&r.data.key){ S.olUrl=location.origin+location.pathname+'?k='+r.data.key; loadLinks(); toast(L('انعمل الرابط — بينتهي بعد ساعتين','Link made — it expires in 2 hours')) }
+        else toast(L('ما زبط','That did not work'));
+      });
+      return }
+    case 'copyol': { const e=$('#fOlUrl'); if(e){ try{ navigator.clipboard.writeText(e.value); toast(t('copied')) }catch(x){ e.select() } } return }
+    case 'revokeol': {
+      api('/ownerlink/'+encodeURIComponent(val),{method:'DELETE'}).then(function(r){
+        if(r.ok){ if(S.olUrl)S.olUrl=''; loadLinks(); toast(L('انلغى الرابط','Link revoked')) } else toast(L('ما زبط','That did not work'));
+      });
+      return }
     case 'dashact': { closeTopSheet();
       if(val==='store')handleAct('togglestore','');
       else if(val==='lang')setLang(S.lang==='ar'?'en':'ar');
@@ -6704,7 +6743,7 @@ function handleAct(act,val){
     case 'loginpw': loginpw(); return;
     case 'savepw': saveOwnerPw(); return;
     case 'logout': logout(); return;
-    case 'tab': S.tab=val; if(val==='users')loadUsers(); if(val==='settings')refreshMenu(); renderAdmin(); if(val==='notifs'){ pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
+    case 'tab': S.tab=val; if(val==='users')loadUsers(); if(val==='settings')refreshMenu(); renderAdmin(); if(val==='notifs'){ loadLinks(); pushRefresh().then(()=>{ if(S.tab==='notifs')renderAdmin() }); } return;
     case 'addcoupon': {
       const code=(($('#cpCode')||{}).value||'').trim().toUpperCase().replace(/\s+/g,'');
       const kind=(($('#cpKind')||{}).value||'percent');
@@ -7068,6 +7107,28 @@ async function boot(){
   if(q.get('reset')){ S.view='reset'; S.resetTok=String(q.get('reset')||''); renderReset(); return }
   /* the dashboard is the site's, not a restaurant's: the account decides which restaurant
      opens, and the address never names one */
+  /* a one-tap owner link: the key is swapped for a session here, once, and then taken out of the
+     address so a screenshot, a shared link or a back button cannot replay it */
+  const ok=q.get('k');
+  if(ok){
+    const rr=await api('/ownerlink/redeem',{method:'POST',body:{key:ok},auth:false});
+    if(rr.ok&&rr.data&&rr.data.token){
+      SS.set(SESS, rr.data.token);
+      try{ history.replaceState({}, '', location.pathname+'?v=admin&tab=notifs') }catch(e){}
+      S.view='admin'; await bootAdmin();
+      S.tab='notifs'; renderAdmin();
+      return;
+    }
+    const why=(rr.data&&rr.data.error)||'nokey';
+    try{ history.replaceState({}, '', location.pathname+'?v=admin') }catch(e){}
+    S.view='admin';
+    S.gateNote=(why==='expired')?L('هالرابط خلص وقته — اطلب رابط جديد','This link has expired — ask for a new one')
+      :(why==='revoked')?L('هالرابط انلغى من لوحة المطعم','This link was revoked from the dashboard')
+      :(why==='used')?L('هالرابط انستعمل مرة — بيمشي مرة وحدة بس','This link was already used — a link works once')
+      :L('هالرابط مش صحيح','This link is not valid');
+    renderSiteGate();
+    return;
+  }
   if(q.get('v')==='admin'){ S.view='admin'; await bootAdmin();
     /* the flag is set by the provider's signed callback, so the page reads it again on the way back */
     const pv=q.get('payverify');
