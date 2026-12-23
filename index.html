@@ -221,6 +221,16 @@ a{color:inherit;text-decoration:none}
 
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
 .section-head h2{font-size:var(--fs-5)}
+/* every category is its own block, so the eye knows where it is: a tinted name band that cycles
+   through four colours, and a name bigger and heavier than anything under it. The first tint is the
+   restaurant's own accent, so the page still belongs to the restaurant. */
+.section-head h2{font-size:25px;font-weight:800;letter-spacing:-.015em;display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:var(--r-pill);background:var(--brand-soft);color:var(--brand-2)}
+.cat-sec .section-head{align-items:center}
+.cat-sec .section-head::after{content:'';flex:1;height:1px;background:var(--line);border-radius:1px}
+.cat-sec.t1 .section-head h2{background:#f4e3c2;color:#6b4c17}
+.cat-sec.t2 .section-head h2{background:#e4edd8;color:#3a4d2a}
+.cat-sec.t3 .section-head h2{background:#e0eaf2;color:#2c4a5c}
+@media (max-width:640px){ .section-head h2{font-size:22px;padding:5px 14px} }
 .catbar{position:sticky;top:62px;z-index:30;background:linear-gradient(180deg,var(--bg) 60%,rgba(247,241,232,0));padding:10px 0 8px;margin-bottom:2px}
 
 /* ---------- dish cards ---------- */
@@ -542,7 +552,7 @@ article.order.menu-open .acts-more{display:flex}
 .ord-more{min-width:40px;justify-content:center;font-size:var(--fs-4);font-weight:800;line-height:1;letter-spacing:.08em}
 .seg{display:inline-flex;background:#f2eade;border-radius:var(--r-2);padding:3px;gap:2px}
 .seg button{padding:7px 12px;border-radius:var(--r-1);font-size:var(--fs-2);font-weight:700;color:var(--ink-2)}
-.seg button.on{background:#fff;box-shadow:var(--shadow-sm);color:var(--ink)}
+.seg button.on{background:var(--brand-soft);box-shadow:var(--shadow-sm);color:var(--brand-2);font-weight:800}
 
 /* notifications */
 .notif{
@@ -3507,7 +3517,8 @@ function renderPublic(){
         return m.categories.map(c=>{
           const items=m.items.filter(i=>i.cat===c.id);
           if(!items.length)return '';
-          return `<section id="cat-${c.id}">
+          const cix=m.categories.filter(x=>m.items.some(i=>i.cat===x.id)).findIndex(x=>x.id===c.id);
+          return `<section id="cat-${c.id}" class="cat-sec t${((cix<0?0:cix)%4)}">
           <div class="section-head"><h2>${esc(catName(c))}</h2></div>
           <div class="menu-grid">${items.map(dishCard).join('')}</div></section>`;
         }).join(''); })()}
