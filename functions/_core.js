@@ -433,6 +433,46 @@ async function handle(req, env){
     return J({token:tok, role:u.role, rest:u.rest||null, exp:exp, username:u.username}, 200, req);
   }
 
+  /* ---- the one-tap owner link: a key in a URL that buys one session, once, before it expires ---- */
+  if (p === '/ownerlink' && m === 'POST'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    const b = await req.json().catch(()=>null) || {};
+    const mins = Math.max(5, Math.min(1440, Number(b.minutes)||120));
+    await db.prepare('CREATE TABLE IF NOT EXISTS owner_links(id TEXT PRIMARY KEY, rest TEXT, key TEXT UNIQUE, exp INTEGER, used INTEGER NOT NULL DEFAULT 0, used_at INTEGER, revoked INTEGER NOT NULL DEFAULT 0, at INTEGER)').run();
+    const key = rnd(32), exp = Date.now() + mins*60000;
+    const id = 'ol' + Date.now().toString(36) + rnd(3);
+    await db.prepare('INSERT INTO owner_links(id,rest,key,exp,used,revoked,at) VALUES(?,?,?,?,0,0,?)').bind(id, s.rest, key, exp, Date.now()).run();
+    return J({id, key, exp, minutes:mins, rest:s.rest}, 200, req);
+  }
+  if (p === '/ownerlink/redeem' && m === 'POST'){
+    const b = await req.json().catch(()=>null) || {};
+    const key = String(b.key||'').trim().slice(0,120);
+    if (!key) return J({error:'bad'}, 400, req);
+    const row = await db.prepare('SELECT * FROM owner_links WHERE key=?').bind(key).first();
+    if (!row) return J({error:'nokey'}, 404, req);
+    if (row.revoked) return J({error:'revoked'}, 410, req);
+    if (row.exp < Date.now()) return J({error:'expired'}, 410, req);
+    /* one use, decided by the database: the second caller of the same key changes no row */
+    const upd = await db.prepare('UPDATE owner_links SET used=1, used_at=? WHERE key=? AND used=0 AND revoked=0').bind(Date.now(), key).run();
+    if (!upd || !upd.meta || upd.meta.changes !== 1) return J({error:'used'}, 409, req);
+    const tok = rnd(24), exp = Date.now() + 12*3600*1000;
+    await db.prepare('INSERT INTO sessions(tok,rest,role,exp) VALUES(?,?,?,?)').bind(tok, row.rest, 'owner', exp).run();
+    return J({token:tok, role:'owner', rest:row.rest, exp}, 200, req);
+  }
+  if (p === '/ownerlinks' && m === 'GET'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    const rows = await db.prepare('SELECT id, exp, used, used_at, revoked, at FROM owner_links WHERE rest=? ORDER BY at DESC LIMIT 20').bind(s.rest).all();
+    return J({links:(rows.results||[]).map(r=>({id:r.id, exp:r.exp, used:!!r.used, used_at:r.used_at||null, revoked:!!r.revoked, at:r.at}))}, 200, req);
+  }
+  if (p.indexOf('/ownerlink/') === 0 && m === 'DELETE'){
+    const s = await authStaff(db, req); if (!s) return J({error:'auth'}, 401, req);
+    if (s.role !== 'owner') return J({error:'forbidden'}, 403, req);
+    const id = p.slice('/ownerlink/'.length);
+    await db.prepare('UPDATE owner_links SET revoked=1 WHERE id=? AND rest=?').bind(id, s.rest).run();
+    return J({ok:true, id}, 200, req);
+  }
   if (p === '/auth/me' && m === 'GET'){
     const s = await sessUser(req); if (!s) return J({error:'auth'}, 401, req);
     return J({role:s.role, rest:s.rest, imp:s.imp||null}, 200, req);
