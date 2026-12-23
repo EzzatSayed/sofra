@@ -1159,6 +1159,14 @@ html[dir="rtl"] .brand-sub,html[dir="rtl"] .mod-label,html[dir="rtl"] .k{letter-
 
 /* ---------- a wide screen is a menu screen ---------- */
 @media (min-width:1024px){.menu-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
+
+/* the status tabs stay one line on a phone and scroll sideways; the count sits beside its label */
+@media (max-width:640px){
+  .seg{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-ms-overflow-style:none}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:0 0 auto;white-space:nowrap}
+  .seg .fcount{margin-inline-start:5px}
+}
 </style>
 </head>
 <body>
@@ -5300,7 +5308,7 @@ function viewOrders(){
           return `<button class="${filter===f[0]?'on':''}" data-act="filter" data-val="${f[0]}">${f[1]} <span class="fcount">${n}</span></button>`}).join('')}
       </div>
     </div>
-    ${shown.length?shown.map(orderCard).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}</div>`:skelCards(3))}`;
+    ${shown.length?shown.map(orderCard).join(''):(S.ordersReady?`<div class="empty"><div class="ic"></div>${t('noOrders')}<div class="tiny" style="margin-top:8px;color:#8d8074">${isOpen(m)?L('شارك صفحة الزبون مع زبائنك — كل طلب بيوصل هون لحاله','Share the customer page with your customers — every order lands here on its own'):L('المطعم مسكّر — افتحه من فوق لتبلّش الطلبات توصل','The restaurant is closed — open it above so orders can arrive')}</div></div>`:skelCards(3))}`;
 }
 /* ================= web push ================= */
 const PUSH={state:'', sub:null, key:''};
