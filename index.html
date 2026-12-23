@@ -2275,6 +2275,7 @@ function dishFactsHTML(it){
   const bits=[];
   if(it.spice)bits.push(`<span class="fact ${it.spice==='hot'?'hot':''}">${it.spice==='hot'?'🌶️':(it.spice==='mild'?'🌶':'')} ${esc(spiceLabel(it.spice))}</span>`);
   if(it.allergens&&it.allergens.length)bits.push(`<span class="fact">${L('فيه','Contains')}: ${esc(algLabel(it.allergens))}</span>`);
+  if(Number(it.kcal)>0)bits.push(`<span class="fact">${L(it.kcal+' سعرة',it.kcal+' kcal')}</span>`);
   return bits.length?`<div class="dish-facts">${bits.join('')}</div>`:'';
 }
 function dishNamedIn(raw){
@@ -5430,7 +5431,8 @@ function renderCatForm(c){
 function openItemForm(id,catId){
   const m=S.menu;
   const it=id?m.items.find(x=>x.id===id):null;
-  S.form={id:id||'', cat:it?it.cat:(catId||m.categories[0].id), photo:it&&it.photo?it.photo:'', img:it?it.img:null};
+  S.form={id:id||'', cat:it?it.cat:(catId||m.categories[0].id), photo:it&&it.photo?it.photo:'', img:it?it.img:null,
+    alg:(it&&Array.isArray(it.allergens))?it.allergens.slice():[]};
   renderItemForm(it);
 }
 /* ---------- option groups in the dish form ----------
@@ -5471,6 +5473,16 @@ function groupsEditorHTML(groups){
     <button class="btn btn-ghost btn-sm" style="margin-top:6px" data-act="addopt" data-val="${i}">${L('أضف خيار','Add an option')}</button>
   </div>`}).join('');
 }
+/* the dish form re-renders when an allergen is toggled, and a re-render used to drop whatever the
+   owner had typed but not yet saved. The fields are copied into the form state first, so a toggle
+   never costs a calorie count or a description. */
+function captureFormFields(){
+  const f=S.form; if(!f)return;
+  const v=id=>{const el=$('#'+id); return el&&typeof el.value==='string'?el.value:null};
+  const set=(k,val)=>{ if(val!=null)f[k]=val };
+  set('ar',v('fAr')); set('en',v('fFr')); set('dar',v('fDar')); set('den',v('fDfr'));
+  set('price',v('fPrice')); set('photo',v('fPhoto')); set('kcal',v('fKcal'));
+}
 function renderItemForm(it){
   const m=S.menu, host=$('#sheet'); if(!host)return;
   const f=S.form, isNew=!it;
@@ -5495,6 +5507,11 @@ function renderItemForm(it){
           <option value="veg" ${it&&it.tag==='veg'?'selected':''}>${L('نباتي','Veg')}</option>
           <option value="spicy" ${it&&it.tag==='spicy'?'selected':''}>${L('حار','Spicy')}</option>
         </select></div>
+        <div class="field"><label for="fKcal">${L('السعرات الحرارية (اختياري)','Calories (optional)')}</label><input id="fKcal" type="number" min="0" step="1" inputmode="numeric" dir="ltr" value="${S.form&&S.form.kcal!=null&&S.form.kcal!==''?esc(S.form.kcal):(it&&Number(it.kcal)>0?it.kcal:'')}" placeholder="420"></div>
+        <div class="field"><label>${L('مسببات الحساسية','Allergens')}</label>
+          <div class="mod-grid">${Object.keys(ALG_AR).map(k=>`<button class="mod ${Array.isArray(f.alg)&&f.alg.indexOf(k)>=0?'on':''}" data-act="algtog" data-val="${k}">${esc((S.lang==='ar'?ALG_AR:ALG_EN)[k]||k)}</button>`).join('')}</div>
+          <div class="tiny muted" style="margin-top:4px">${L('اللي بتختاره بيطلع للزبون على الصنف. اللي ما بتختاره ما بيطلع — يعني ما منقدر نقول إنه خالي منه.','What you pick shows on the dish. What you leave out does not show - an empty list is silence, not a claim that the dish is free of it.')}</div>
+        </div>
         <div class="field"><label>${L('الصورة','Photo')}</label>
           <div class="mod-grid" style="max-height:150px;overflow:auto">
             <button class="mod ${!f.img&&!f.photo?'on':''}" data-act="pickphoto" data-val="none">${L('بلا صورة','None')}</button>
@@ -5565,7 +5582,9 @@ function saveItemForm(){
     const gs=(f.groups||[]).map(g=>({id:g.id,ar:(g.ar||'').trim(),en:(g.en||'').trim(),required:!!g.required,min:g.required?1:0,max:g.multi?99:1,
       opts:(g.opts||[]).filter(o=>(o.ar||o.en)).map(o=>({id:o.id,ar:(o.ar||'').trim(),en:(o.en||'').trim(),price:Number(o.price)||0}))}))
       .filter(g=>(g.ar||g.en)&&g.opts.length);
-    Object.assign(it,{cat,ar,en,desc_ar,desc_en,price,tag,photo:photo||'',img:f.img,groups:gs});
+    const kcal=Math.max(0,Math.round(Number(($('#fKcal')||{}).value)||0));
+    const alg=Array.isArray(f.alg)?f.alg.filter(k=>Object.prototype.hasOwnProperty.call(ALG_AR,k)):[];
+    Object.assign(it,{cat,ar,en,desc_ar,desc_en,price,tag,photo:photo||'',img:f.img,groups:gs,kcal:kcal>0?kcal:null,allergens:alg});
   }).then(ok=>{if(ok){S.form=null;const h=$('#sheet');if(h)h.innerHTML='';renderAdmin()}});
   if(!photo){commit();return}
   toast(L('عم نتأكد من الصورة…','Checking the image…'));
@@ -6743,6 +6762,16 @@ function handleAct(act,val){
       return;
     }
     case 'saveitem': saveItemForm(); return;
+    case 'algtog': {
+      if(!S.form)return;
+      captureFormFields();
+      if(!Array.isArray(S.form.alg))S.form.alg=[];
+      const i=S.form.alg.indexOf(val);
+      if(i>=0)S.form.alg.splice(i,1); else S.form.alg.push(val);
+      const it=S.form.id?(S.menu.items||[]).find(x=>x.id===S.form.id):null;
+      renderItemForm(it||null);
+      return;
+    }
     case 'checkphoto': return;
     case 'delitem': {
       const id=val;
