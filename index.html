@@ -490,6 +490,23 @@ label:has(> input[type="checkbox"]){display:inline-flex;align-items:center;gap:8
 .order-no{font-weight:800;font-size:var(--fs-4);letter-spacing:-.01em}
 .order-time{font-size:var(--fs-1);color:var(--muted);font-weight:700}
 .status-pill{font-size:var(--fs-1);font-weight:800;padding:4px 10px;border-radius:var(--r-pill);border:1px solid transparent}
+/* on a phone the header is one row: the title, the state and the sound pill. The account actions
+   live behind one menu instead of stacking three rows of chrome above the first order. */
+.head-more{display:none}
+.snd-chip .snd-short{display:none}
+@media (max-width:640px){
+  .dash-head{flex-wrap:nowrap;gap:8px;align-items:center}
+  .dash-head h1{font-size:21px;margin:0;white-space:nowrap}
+  .dash-head .spacer{display:none}
+  .dash-head > .btn.btn-ghost.btn-sm{display:none}
+  .dash-head > .icon-btn[data-act="lang"]{display:none}
+  .head-more{display:inline-flex}
+  .snd-chip{padding:6px 10px;font-size:var(--fs-1);white-space:nowrap}
+  .snd-chip .snd-long{display:none}
+  .snd-chip .snd-short{display:inline}
+  /* four numbers an owner reads in one glance, not four full-width cards before the first order */
+  .stats .stat.stat-money{grid-column:auto}
+}
 .st-new{background:var(--brand-soft);color:var(--brand-2);border-color:#f0cfc2}
 .st-preparing{background:var(--gold-soft);color:#8a5f14;border-color:#efd9ae}
 .st-ready{background:var(--olive-soft);color:#41522f;border-color:#cfdcbb}
@@ -5038,6 +5055,26 @@ function ticketHTML(o){
     </div></div>`;
 }
 
+/* everything that used to sit in the header on a phone, in one place, so the first order is what
+   an owner sees when the dashboard opens */
+function openDashMenu(){
+  const h=$('#sheet'); if(!h)return; sheetPush();
+  const m=S.menu||{};
+  h.innerHTML=`<div class="sheet-wrap"><div class="sheet-veil" data-act="closesheet"></div>
+    <div class="sheet" role="dialog" aria-label="${esc(L('خيارات المطعم','Restaurant options'))}">
+      <div class="sheet-body" style="padding-top:18px">
+        <div class="row-between"><h3 style="margin:0">${esc(S.lang==='ar'?(m.name_ar||''):(m.name_en||m.name_ar||''))}</h3>
+          <button class="icon-btn" data-act="closesheet" aria-label="${esc(L('سكّر','Close'))}">${ICON('x',16)}</button></div>
+        <div class="tiny muted" style="margin-top:4px">${S.role==='owner'?t('owner'):t('cashier')}</div>
+        <div style="display:grid;gap:8px;margin-top:16px">
+          <button class="btn btn-ghost btn-block" data-act="dashact" data-val="store">${isOpen(m)?L('سكّر المطعم','Close restaurant'):L('افتح المطعم','Open restaurant')}</button>
+          <a class="btn btn-ghost btn-block" href="?r=${esc(S.slug)}" target="_blank" rel="noopener">${t('publicPage')}</a>
+          <button class="btn btn-ghost btn-block" data-act="dashact" data-val="lang">${S.lang==='ar'?'English':'العربية'}</button>
+          <button class="btn btn-danger btn-block" data-act="dashact" data-val="logout">${t('logout')}</button>
+        </div>
+      </div>
+    </div></div>`;
+}
 function renderAdmin(){
   if(!S.role){renderSiteGate();return}
   const m=S.menu, own=S.role==='owner';
@@ -5063,11 +5100,12 @@ function renderAdmin(){
       <div class="dash-head">
         <h1>${esc(S.tab==='users'?L('المستخدمين','Users'):S.tab==='reports'?L('التقارير','Reports'):t(S.tab==='orders'?'orders':S.tab==='notifs'?'notifs':S.tab==='menu'?'menu':S.tab==='kitchen'?'kitchen':'settings'))}</h1>
         <span class="status-pill ${isOpen(m)?'st-ready':'st-cancelled'}">${isOpen(m)?t('open'):t('closed')}</span>
-        <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)} ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</button>
+        <button class="snd-chip ${soundOn()?'on':''}" data-act="sndarm" aria-pressed="${soundOn()?'true':'false'}" aria-label="${soundOn()?L('الصوت شغّال، اضغط لتسكيته','Sound is on, tap to mute'):L('الصوت مسكّر، اضغط لتشغيله','Sound is off, tap to turn on')}">${ICON(soundOn()?'bell':'x',14)}<span class="snd-long"> ${soundOn()?L('الصوت شغّال · اضغط لتسكيته','Sound on · tap to mute'):L('الصوت مسكّر · اضغط لتشغيله','Sound off · tap to turn on')}</span><span class="snd-short"> ${soundOn()?L('الصوت شغّال','Sound on'):L('الصوت مسكّر','Sound off')}</span></button>
         <div class="spacer"></div>
         <button class="btn btn-ghost btn-sm" data-act="togglestore" title="${esc(L('افتح أو سكّر المطعم','Open or close the restaurant'))}">${isOpen(S.menu)?L('سكّر المطعم','Close restaurant'):L('افتح المطعم','Open restaurant')}</button>
         <button class="btn btn-ghost btn-sm" data-act="logout">${ICON('x',14)} ${t('logout')}</button>
         <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${S.lang==='ar'?'EN':'AR'}</button>
+        <button class="icon-btn head-more" data-act="dashmenu" aria-haspopup="dialog" aria-label="${esc(L('خيارات المطعم','Restaurant options'))}">${ICON('menu',17)}</button>
       </div>
       ${S.netFail?`<div class="card" style="border-color:#e7b4a6;background:#fff5f2;margin-bottom:12px">
         <div class="row-between"><div class="sm" style="color:#8e2e1c">${L('ما فينا نوصل للسيرفر. الطلبات اللي تحت محمّلة من آخر مرة، مو أكيدة.','Server unreachable. The orders shown are from the last connection.')}</div>
@@ -6060,6 +6098,12 @@ function handleAct(act,val){
   }
   switch(act){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
+    case 'dashmenu': openDashMenu(); return;
+    case 'dashact': { closeTopSheet();
+      if(val==='store')handleAct('togglestore','');
+      else if(val==='lang')setLang(S.lang==='ar'?'en':'ar');
+      else if(val==='logout')logout();
+      return }
     case 'reload': location.reload(); return;
     case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
