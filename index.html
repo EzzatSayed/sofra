@@ -400,6 +400,10 @@ textarea.note:focus{border-color:#d8bfa5;background:#fff}
 .field-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .co-min{margin-top:10px;font-size:var(--fs-2);font-weight:800;color:var(--ink-2);background:#fbf6ee;border:1px solid var(--line);border-radius:var(--r-2);padding:9px 12px}
 .co-min.short{color:#8e2e1c;background:#fff5f2;border-color:#e7b4a6}
+/* the line above the confirm button: what actually happens when it is pressed */
+.co-trust{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:var(--r-2);background:#fbf6ee;border:1px solid var(--line);color:var(--ink-2);font-size:var(--fs-2);font-weight:800;line-height:1.5}
+.co-trust .co-trust-ic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:20px;height:20px;margin-top:1px;color:var(--brand)}
+.co-trust .co-trust-sub{display:block;margin-top:2px;font-weight:600;color:#6b6257}
 /* a card price that is only reachable with the cheapest required option says "from" */
 .from-lbl{font-size:var(--fs-1);font-weight:700;color:var(--ink-2);margin-inline-end:3px}
 /* ---------- the app's own controls, never the browser's ---------- */
@@ -3944,6 +3948,28 @@ function openPaySheet(o){
   const c=payCfg(S.menu); if(!c.link&&!(o.pay==='whish'&&c.whish))return;
   const h=$('#sheet'); if(h){sheetPush();h.innerHTML=paySheetHTML(o)}
 }
+/* what the customer is agreeing to when they press confirm, said in the restaurant's own words.
+   The method chosen decides the line: paying online now and paying on arrival are not the same promise. */
+function trustLineHTML(m){
+  const sel=(S.checkout&&S.checkout.pay)||'';
+  const pick=isPickup();
+  let main;
+  if(sel==='card'||sel==='apple'){
+    main=L('بتدفع هلأ أونلاين — الطلب بينتأكد لما يوصل الدفع للمطعم','You pay online now — the order is confirmed when the payment reaches the restaurant');
+  }else if(sel==='link'){
+    main=L('بتدفع على صفحة المطعم بعد التأكيد','You pay on the restaurant page after confirming');
+  }else if(sel==='whish'){
+    main=L('بتحوّل المبلغ على Whish بعد التأكيد','You send the amount on Whish after confirming');
+  }else if(sel==='card_delivery'){
+    main=pick?L('ما بتدفع هلأ — بتدفع بالبطاقة لما تستلم من المطعم','Nothing to pay now — pay by card when you collect')
+             :L('ما بتدفع هلأ — بتدفع بالبطاقة للمندوب لما يوصلك','Nothing to pay now — pay the driver by card when it arrives');
+  }else{
+    main=pick?L('ما بتدفع هلأ — الدفع نقداً لما تستلم من المطعم','Nothing to pay now — cash when you collect')
+             :L('ما بتدفع هلأ — الدفع نقداً للمندوب لما يوصلك','Nothing to pay now — you pay the driver in cash when it arrives');
+  }
+  const sub=L('طلبك بيروح عالمطعم مباشرة، والسعر اللي فوق هو النهائي','Your order goes straight to the restaurant, and the price above is the final one');
+  return `<div class="co-trust"><span class="co-trust-ic">${ICON('check',15)}</span><span>${esc(main)}<span class="co-trust-sub">${esc(sub)}</span></span></div>`;
+}
 function renderCheckout(){
   const host=$('#sheet'); if(!host||!S.checkout)return;
   const m=S.menu, tot=orderTotal(), c=S.checkout.customer;
@@ -3992,6 +4018,7 @@ function renderCheckout(){
           if(!(short>0))return '';
           return `<div class="co-min short">${L('الحد الأدنى للطلب '+priceBase(mn,m,S.lang)+' — ناقصك '+priceBase(short,m,S.lang),'Minimum order '+priceBase(mn,m,S.lang)+' — you are '+priceBase(short,m,S.lang)+' short')}</div>`})()}
         ${!isOpen(m)?`<div class="co-min short" style="margin:0 0 10px">${esc(closedMsg(m))}</div>`:''}
+        ${trustLineHTML(m)}
         <button class="btn btn-primary btn-block" data-act="placeorder" ${(!payReady(m)||minOrderShort()>0||!isOpen(m))?'disabled aria-disabled="true" style="opacity:.45;filter:saturate(.25);cursor:not-allowed"':''}>${t('confirmOrder')} · ${priceBase(tot.total,m,S.lang)}</button>
         ${minOrderShort()>0?`<div class="tiny" style="margin-top:6px;color:#8e2e1c;font-weight:700">${L('الزر بيتفتح لما توصل للحد الأدنى','The button unlocks when you reach the minimum')}</div>`:''}
       </div>
