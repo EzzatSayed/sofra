@@ -5948,6 +5948,28 @@ function lpDishImg(id){
   const it=((SEEDS['abou-khalil']||{}).items||[]).find(x=>x.id===id);
   return it&&it.img!=null?it.img:0;
 }
+/* a link that names a restaurant we do not have is not an invitation to the platform's sales page:
+   the person followed a link to a restaurant and has to hear that it is not here, in its own words. */
+function renderNotFound(slug){
+  document.title=L('المطعم مش موجود','Restaurant not found')+' · Sofra';
+  $('#app').innerHTML=`<div class="lp">
+  <div class="wrap"><div class="topbar" style="position:static;background:none;border:0;backdrop-filter:none"><div class="topbar-in">
+    <div class="brandmark">س</div><div class="brand-name">Sofra · سفرة</div><div class="spacer"></div>
+    <button class="icon-btn" data-act="lang" title="AR/EN" style="width:auto;padding:0 10px;font-weight:800;font-size:var(--fs-2)">${S.lang==='ar'?'EN':'AR'}</button>
+  </div></div>
+  <section class="lp-hero" style="padding:26px 0 46px">
+    <div class="card" style="max-width:540px;padding:26px 22px;margin:0 auto">
+      <div style="font-size:38px;line-height:1">🍽️</div>
+      <h2 style="margin:10px 0 6px">${L('ما في مطعم بهالعنوان','There is no restaurant at this address')}</h2>
+      <p class="lede" style="margin:0">${L('الرابط اللي فتحته ما بيوصّل لمطعم على Sofra. يمكن الرابط قديم، أو انكتب غلط، أو المطعم غيّر عنوانه.','The link you opened does not lead to a restaurant on Sofra. It may be old, mistyped, or the restaurant changed its address.')}</p>
+      <div class="tiny muted" style="margin-top:10px;direction:ltr;text-align:start;word-break:break-all">${esc(slug)}</div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="${location.pathname}">${L('روح لصفحة Sofra','Go to Sofra')}</a>
+        <button class="btn btn-ghost" data-act="reload">${L('جرّب مرة تانية','Try again')}</button>
+      </div>
+    </div>
+  </section></div></div>`;
+}
 function renderLanding(){
   const demo=REG.restaurants[0];
   $('#app').innerHTML=`<div class="lp">
@@ -6037,6 +6059,7 @@ function handleAct(act,val){
   }
   switch(act){
     case 'lang': setLang(S.lang==='ar'?'en':'ar'); return;
+    case 'reload': location.reload(); return;
     case 'jump': {const el=document.getElementById('cat-'+val); if(el){const bar=document.querySelector('.catbar'); const off=(bar?bar.offsetHeight:64)+8; const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-off; window.scrollTo({top:(y>0?y:0),behavior:'auto'});} setActiveCat(val); return}
     case 'item': openItem(val); return;
     case 'pickdish': {
@@ -6971,7 +6994,12 @@ async function boot(){
       if(hit){ entry={slug:hit.slug, name_ar:hit.name_ar, name_en:hit.name_en, seed:null, topics:{menu:'sofra-mn-'+hit.slug, orders:'sofra-od-'+hit.slug}}; REG.restaurants.push(entry); }
     }catch(e){}
   }
-  if(!entry){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';renderLanding();return}
+  if(!entry){
+    document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+    /* a restaurant was asked for by name and none answers: say so here, do not show the sales page */
+    if(S.slug){ S.view='notfound'; renderNotFound(S.slug); return }
+    renderLanding();return
+  }
   S.entry=entry;
   /* the demo restaurants open clean: a remembered customer or cart from an earlier session must
      never greet an owner, so each build clears them once per restaurant */
@@ -7105,6 +7133,7 @@ function render(){
   document.documentElement.lang=S.lang;
   document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   if(S.view==='landing')renderLanding();
+  else if(S.view==='notfound')renderNotFound(S.slug);
   else if(S.view==='admin')renderAdmin();
   else renderPublic();
 }
